@@ -11,7 +11,16 @@ TOR_CACHE="${TOR_CACHE:?set TOR_CACHE, e.g. /data/<user>/tor-cache (needs ~30 GB
 PIP="$ENV_PREFIX/bin/pip"
 
 # 1. Python 3.11 env. On hpc-node9 conda's libmamba solver was broken; the classic solver worked.
-CONDA_NO_PLUGINS=true conda create -y -p "$ENV_PREFIX" python=3.11 --solver classic
+#    Machines without conda (e.g. Geoffrey) use uv: a seeded venv (with pip) on a uv-managed 3.11.
+if [ -x "$ENV_PREFIX/bin/python" ]; then
+  echo "env exists: $ENV_PREFIX"
+elif command -v conda >/dev/null 2>&1; then
+  CONDA_NO_PLUGINS=true conda create -y -p "$ENV_PREFIX" python=3.11 --solver classic
+elif command -v uv >/dev/null 2>&1; then
+  uv venv --seed --python 3.11 "$ENV_PREFIX"
+else
+  echo "need conda or uv to create a Python 3.11 env" >&2; exit 1
+fi
 
 # 2. torch 2.14.1+cu126 from the PyTorch index (the lock pins this exact build).
 "$PIP" install "torch==2.14.1+cu126" --index-url https://download.pytorch.org/whl/cu126
