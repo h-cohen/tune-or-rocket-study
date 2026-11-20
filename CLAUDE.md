@@ -37,9 +37,10 @@ Roles: you are the implementation agent. A separate steering agent writes the pa
 - Work on branch `phase0-harness`. Do not push to or merge into `main` without the user's consent.
 
 ## Compute rules (shared machines)
-- At most 2 GPUs and 16 CPU cores of ours at once; a GPU is used only if it has < 1024 MiB used
+- At most 2 GPUs/16 cores on hpc-node9; 6 GPUs/36 cores on Geoffrey (user ruling 2026-11-20), configured
+  via `TOR_MAX_GPUS`/`TOR_MAX_CORES` (defaults 2/16), of ours at once; a GPU is used only if it has < 1024 MiB used
   and 0% utilisation (`tor.gpu.acquire_gpu` enforces this with flock leases).
-- One GPU per run. Run measurement CLIs one at a time with `--jobs 2` (8 threads per child).
+- One GPU per run. Run measurement CLIs one at a time with `--jobs <max GPUs>` (max cores / jobs threads per child).
 - Long runs: launch with `nohup` outside Claude Code (its background-shell reaper killed a run on
   a memory-pressured node). Never leave waiter loops like `while pgrep -f "<pattern>"` — they match
   themselves and never exit.

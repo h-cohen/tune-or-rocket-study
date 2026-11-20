@@ -1,7 +1,7 @@
 Global constraints (verbatim from plan):
 - No test split is ever read in Phase 0. `tor.data.load_test` raises `PhaseGuardError` when `TOR_PHASE=0`, with no exemption. `TOR_PHASE` defaults to `"0"`.
 - No accuracy, F1 or validation score is computed or reported. Training loss may be logged only to show that a code path trains.
-- At most 2 GPUs and 16 CPU cores in use at once. A GPU counts as idle only if it has < 1024 MiB used and 0% utilisation at launch.
+- At most 2 GPUs/16 cores on hpc-node9; 6 GPUs/36 cores on Geoffrey (user ruling 2026-11-20), configured via TOR_MAX_GPUS/TOR_MAX_CORES, in use at once. A GPU counts as idle only if it has < 1024 MiB used and 0% utilisation at launch.
 - One GPU per run. No DataParallel or sharding.
 - Secrets live only in `~/.config/tune-or-rocket/secrets.env` (`HF_TOKEN`, `TABPFN_TOKEN`). They are never logged, printed, written into run records or committed.
 - Caches (HF models, datasets, locks) go under `TOR_CACHE`, default `/data/hadar/tor-cache`; fallback repo `cache/` if /data not writable.
