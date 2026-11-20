@@ -73,9 +73,12 @@ def _other_pids(gpu_index: int) -> list[int]:
 def _torch_device(gpu_index: int) -> int:
     """Torch device ordinal for memory stats.
 
-    Inside a GpuLease CUDA_VISIBLE_DEVICES is the single physical index, so torch
-    sees it as cuda:0. Otherwise the physical index is the torch ordinal.
+    Inside a GpuLease CUDA_VISIBLE_DEVICES is a single UUID (or index) and TOR_GPU_INDEX
+    the physical index, so torch sees it as cuda:0. Otherwise the physical index is the
+    torch ordinal.
     """
+    if os.environ.get("TOR_GPU_INDEX", "").isdigit():
+        return 0
     cvd = os.environ.get("CUDA_VISIBLE_DEVICES", "")
     if cvd and "," not in cvd:
         return 0

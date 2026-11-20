@@ -93,8 +93,9 @@ def _probe(adapter_name, mode, shape, n_series, warmup_epochs, timed_epochs, gra
            device, gpu_index, progress=None) -> RunRecord:
     dev = torch.device(device)
     if dev.type == "cuda" and gpu_index is None:
+        tgi = os.environ.get("TOR_GPU_INDEX", "")
         cvd = os.environ.get("CUDA_VISIBLE_DEVICES", "")
-        gpu_index = int(cvd) if cvd.isdigit() else (dev.index or 0)
+        gpu_index = int(tgi) if tgi.isdigit() else int(cvd) if cvd.isdigit() else (dev.index or 0)
     meter_idx = gpu_index if dev.type == "cuda" else None
     cfg = probe_config(adapter_name, mode, shape, n_series, warmup_epochs, timed_epochs, grad_ckpt)
     extra: dict = {

@@ -71,8 +71,9 @@ def _smoke(adapter_name, mode, epochs, device, gpu_index, progress, dataset) -> 
     import os
     dev = torch.device(device)
     if dev.type == "cuda" and gpu_index is None:
+        tgi = os.environ.get("TOR_GPU_INDEX", "")
         cvd = os.environ.get("CUDA_VISIBLE_DEVICES", "")
-        gpu_index = int(cvd) if cvd.isdigit() else (dev.index or 0)
+        gpu_index = int(tgi) if tgi.isdigit() else int(cvd) if cvd.isdigit() else (dev.index or 0)
     dataset = dataset or choose_smoke_dataset(load_metadata())
     cfg = smoke_config(adapter_name, mode, epochs, dataset)
     extra: dict = {"dataset": dataset, "epochs": epochs, "mode": mode, "losses": [],

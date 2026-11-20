@@ -17,6 +17,21 @@ class Settings:
     cache_dir: Path
     repo_root: Path
     runlog_path: Path
+    max_gpus: int = 2
+    max_cores: int = 16
+
+
+def _pos_int(name: str, default: int) -> int:
+    raw = os.environ.get(name)
+    if raw is None or raw == "":
+        return default
+    try:
+        v = int(raw)
+    except ValueError:
+        raise ValueError(f"{name} must be a positive integer, got {raw!r}") from None
+    if v <= 0:
+        raise ValueError(f"{name} must be a positive integer, got {raw!r}")
+    return v
 
 
 def get_settings() -> Settings:
@@ -33,6 +48,8 @@ def get_settings() -> Settings:
         cache_dir=cache_dir,
         repo_root=repo_root,
         runlog_path=repo_root / "runs/runlog.jsonl",
+        max_gpus=_pos_int("TOR_MAX_GPUS", 2),
+        max_cores=_pos_int("TOR_MAX_CORES", 16),
     )
 
 

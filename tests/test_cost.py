@@ -114,3 +114,13 @@ def test_descendant_pid_not_counted_as_other(fake):
     finally:
         child.kill()
         child.wait()
+
+
+def test_torch_device_uses_lease_env(monkeypatch):
+    from tor.cost import _torch_device
+    monkeypatch.delenv("TOR_GPU_INDEX", raising=False)
+    monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
+    assert _torch_device(5) == 5
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "GPU-abc")
+    monkeypatch.setenv("TOR_GPU_INDEX", "5")
+    assert _torch_device(5) == 0

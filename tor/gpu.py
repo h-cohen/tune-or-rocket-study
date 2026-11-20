@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import fcntl
 import os
+import re
 import subprocess
 import time
 from dataclasses import dataclass, field
@@ -21,24 +22,43 @@ class GpuState:
     mem_used_mib: int
     util_pct: int
     other_pids: list[int] = field(default_factory=list)
+    uuid: str = ""
 
 
-def _smi(*args: str) -> list[list[str]]:
-    out = subprocess.run(
+def _smi_run(args: tuple[str, ...]) -> str:
+    return subprocess.run(
         ["nvidia-smi", *args, "--format=csv,noheader,nounits"],
         capture_output=True, text=True, check=True,
     ).stdout
+
+
+def _healthy_indices() -> list[int]:
+    """Indices that `nvidia-smi -L` lists (its exit code is ignored: it is 255 when one GPU is broken)."""
+    out = subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True).stdout
+    return [int(m.group(1)) for m in re.finditer(r"^GPU (\d+): ", out, re.MULTILINE)]
+
+
+def _smi(*args: str) -> list[list[str]]:
+    try:
+        out = _smi_run(args)
+    except subprocess.CalledProcessError as e:
+        # A broken GPU makes every query exit non-zero; retry on the GPUs `-L` still lists.
+        healthy = _healthy_indices()
+        if not healthy:
+            raise e
+        out = _smi_run(("-i", ",".join(map(str, healthy)), *args))
     return [[c.strip() for c in line.split(",")] for line in out.splitlines() if line.strip()]
 
 
 def query_gpus() -> list[GpuState]:
     uuid_to_idx = {u: int(i) for i, u in _smi("--query-gpu=index,uuid")}
+    idx_to_uuid = {i: u for u, i in uuid_to_idx.items()}
     pids: dict[int, list[int]] = {i: [] for i in uuid_to_idx.values()}
     for uuid, pid in _smi("--query-compute-apps=gpu_uuid,pid"):
         if uuid in uuid_to_idx:
             pids[uuid_to_idx[uuid]].append(int(pid))
     return [
-        GpuState(int(i), int(mem), int(util), pids.get(int(i), []))
+        GpuState(int(i), int(mem), int(util), pids.get(int(i), []), idx_to_uuid.get(int(i), ""))
         for i, mem, util in _smi("--query-gpu=index,memory.used,utilization.gpu")
     ]
 
@@ -76,19 +96,27 @@ def _count_held(d: Path) -> int:
 
 
 class GpuLease:
-    def __init__(self, index: int, fh):
+    """Lease of one physical GPU. CUDA_VISIBLE_DEVICES is set to its UUID (an integer is shifted
+    by torch when a GPU is broken and not enumerated); TOR_GPU_INDEX carries the physical index."""
+
+    _VARS = ("CUDA_VISIBLE_DEVICES", "TOR_GPU_INDEX")
+
+    def __init__(self, index: int, fh, uuid: str = ""):
         self.index = index
+        self.uuid = uuid
         self._fh = fh
-        self._prev = os.environ.get("CUDA_VISIBLE_DEVICES")
-        os.environ["CUDA_VISIBLE_DEVICES"] = str(index)
+        self._prev = {v: os.environ.get(v) for v in self._VARS}
+        os.environ["CUDA_VISIBLE_DEVICES"] = uuid or str(index)
+        os.environ["TOR_GPU_INDEX"] = str(index)
 
     def release(self) -> None:
         if self._fh is None:
             return
-        if self._prev is None:
-            os.environ.pop("CUDA_VISIBLE_DEVICES", None)
-        else:
-            os.environ["CUDA_VISIBLE_DEVICES"] = self._prev
+        for v, prev in self._prev.items():
+            if prev is None:
+                os.environ.pop(v, None)
+            else:
+                os.environ[v] = prev
         self._fh.close()  # releases the flock
         self._fh = None
 
@@ -110,12 +138,14 @@ def _attempt(d: Path, max_ours: int) -> GpuLease | None:
                 continue
             fh = _try_lock(d / f"gpu{g.index}.lock")
             if fh is not None:
-                return GpuLease(g.index, fh)
+                return GpuLease(g.index, fh, g.uuid)
     return None
 
 
-def acquire_gpu(timeout_s: float = 3600, poll_s: float = 30, max_ours: int = 2) -> GpuLease:
+def acquire_gpu(timeout_s: float = 3600, poll_s: float = 30, max_ours: int | None = None) -> GpuLease:
     """Block until an idle, unlocked GPU is leased (cap: max_ours of our leases)."""
+    if max_ours is None:
+        max_ours = get_settings().max_gpus
     d = _lock_dir()
     deadline = time.monotonic() + timeout_s
     while True:
