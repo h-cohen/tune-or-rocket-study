@@ -283,17 +283,19 @@ def isolated_runner(timeout_s: float = 1800, device: str | None = None,
 def run_plan(models: list[str], modes: list[str], meta, runner: Runner, runlog: Path | None = None,
              fits_only: bool = False, jobs: int = 2, n_series: int = 512, warmup_epochs: int = 1,
              timed_epochs: int = 3, rerun_shared: bool = False,
-             force: bool = False) -> list[RunRecord]:
+             force: bool = False, gpu_model: str | None = None) -> list[RunRecord]:
     """Run FITS_SHAPE for every (model, mode) first (with ckpt retry on oom), then the rest of
     the grid. Cells with an ok/oom/diverged record already in the log are skipped, unless
     force, or rerun_shared and all such records have cost.shared != False.
+    With gpu_model, only done records whose cost.gpu_model equals it count (as done, and for
+    rerun_shared); static not_run records are unaffected.
     Returns the records produced by this call (all are also appended to the run log)."""
     jobs = max(1, min(jobs, get_settings().max_gpus))
     runlog = Path(runlog) if runlog is not None else get_settings().runlog_path
     existing = read_all(runlog)
     done_recs: dict[str, list[RunRecord]] = {}
     for r in existing:
-        if r.status in DONE_STATUSES:
+        if r.status in DONE_STATUSES and (gpu_model is None or r.cost.get("gpu_model") == gpu_model):
             done_recs.setdefault(r.config_hash, []).append(r)
     ran: set[str] = set()
     static_done = {r.config_hash for r in existing
@@ -364,13 +366,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--rerun-shared", action="store_true",
                     help="re-run cells whose existing records all have cost.shared != False")
     ap.add_argument("--force", action="store_true", help="re-run cells regardless of the log")
+    ap.add_argument("--gpu-model", default=None,
+                    help="count only done records measured on this GPU model (cost.gpu_model) "
+                         "when skipping / re-running; default: any")
     ap.add_argument("--runlog", type=Path, default=None)
     args = ap.parse_args(argv)
     models = available_adapters() if args.model == "all" else [args.model]
     jobs = max(1, min(args.jobs, cfg.max_gpus))
     runner = isolated_runner(args.timeout, threads=max(1, cfg.max_cores // jobs))  # core cap across children
     recs = run_plan(models, args.modes, load_metadata(), runner, args.runlog, args.fits_only,
-                    jobs, rerun_shared=args.rerun_shared, force=args.force)
+                    jobs, rerun_shared=args.rerun_shared, force=args.force, gpu_model=args.gpu_model)
     print(dict(Counter(r.status for r in recs)))
     return 0
 

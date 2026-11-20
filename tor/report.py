@@ -20,6 +20,7 @@ from tor.config import get_settings
 from tor.probes.shapes import FITS_SHAPE, ProbeShape, probe_grid
 from tor.runlog import NOT_RUN_PREFIX, RunRecord, read_all
 
+_STATIC_NOT_RUN = ("not_run: mode unsupported", "not_run: no grad ckpt support")
 MODES = ("head", "lora", "full", "scratch")
 DONE = ("ok", "oom", "diverged")
 PHASE0 = Path(__file__).resolve().parent.parent / "reports" / "phase0"
@@ -58,6 +59,25 @@ def _missing(reason: str) -> str:
 
 
 # ------------------------------------------------------------------ record selection
+
+def filter_gpu_model(records: list[RunRecord], gpu_model: str | None
+                     ) -> tuple[list[RunRecord], dict[str, int]]:
+    """Drop probe/smoke records whose cost.gpu_model is not `gpu_model` (None: keep all).
+    Static not_run records (mode unsupported / no grad ckpt support) depend on no hardware and
+    are kept; other records of those kinds without cost.gpu_model (e.g. timeouts) cannot be
+    attributed to the GPU model and are excluded. Returns (kept, excluded count per kind)."""
+    excluded = {"probe": 0, "smoke": 0}
+    if gpu_model is None:
+        return records, excluded
+    kept = []
+    for r in records:
+        if r.kind in excluded and r.status not in _STATIC_NOT_RUN \
+                and r.cost.get("gpu_model") != gpu_model:
+            excluded[r.kind] += 1
+        else:
+            kept.append(r)
+    return kept, excluded
+
 
 def shared_label(rec: RunRecord) -> str:
     s = rec.cost.get("shared")
@@ -450,14 +470,15 @@ def _models_modes(table: pd.DataFrame, availability_modes: dict[str, tuple] | No
 
 def render_report(runlog: Path | None = None, availability_csv: Path | None = None,
                   meta: pd.DataFrame | None = None, adapter_info: Callable[[str], dict] | None = None,
-                  grid_csv_link: str = "phase0/probe_grid.csv", phase0_dir: Path | None = None) -> str:
+                  grid_csv_link: str = "phase0/probe_grid.csv", phase0_dir: Path | None = None,
+                  gpu_model: str | None = None) -> str:
     runlog = Path(runlog) if runlog is not None else get_settings().runlog_path
     phase0_dir = Path(phase0_dir) if phase0_dir is not None else PHASE0
     availability_csv = Path(availability_csv) if availability_csv else phase0_dir / "models_availability.csv"
     if meta is None:
         from tor.data.metadata import load_metadata
         meta = load_metadata()
-    records = read_all(runlog)
+    records, excluded = filter_gpu_model(read_all(runlog), gpu_model)
     avail = pd.read_csv(availability_csv)
     fits_shape = FITS_SHAPE(meta)
     table = model_table(records, avail, fits_shape, adapter_info)
@@ -473,6 +494,12 @@ def render_report(runlog: Path | None = None, availability_csv: Path | None = No
            "Measurements only: no model-quality score appears anywhere in this report. Every number "
            "is read from a run record (`runs/runlog.jsonl`) or a committed CSV; a missing value is "
            "shown as `missing: <reason>` and is never imputed.", ""]
+    if gpu_model is not None:
+        out += [f"GPU filter: probe and smoke records are restricted to cost.gpu_model = `{gpu_model}`; "
+                f"excluded from this report: {excluded['probe']} probe and {excluded['smoke']} smoke "
+                "records (counted from the log; includes records without a recorded GPU model, e.g. "
+                "timeouts). Static not_run records (unsupported mode, no grad-ckpt support) and "
+                "non-GPU records (baselines, availability, TabPFN) are not filtered.", ""]
     out += ["## 1. What was run", "",
             "Run records by kind: " + ", ".join(f"{k} {n}" for k, n in sorted(by_kind.items())) + f" (total {len(records)}).",
             f"Git commits recorded in the log: {', '.join(commits) if commits else _missing('no records')}.",
@@ -563,13 +590,15 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--runlog", type=Path, default=None)
     ap.add_argument("--out", type=Path, default=None, help="write the report here (default stdout)")
+    ap.add_argument("--gpu-model", default=None,
+                    help="only probe/smoke records measured on this GPU model (cost.gpu_model)")
     ap.add_argument("--grid-csv", type=Path, default=None, help="probe-grid appendix CSV (default reports/phase0/probe_grid.csv)")
     args = ap.parse_args(argv)
     runlog = args.runlog or get_settings().runlog_path
     grid_csv = args.grid_csv or PHASE0 / "probe_grid.csv"
     grid_csv.parent.mkdir(parents=True, exist_ok=True)
-    probe_grid_table(read_all(runlog)).to_csv(grid_csv, index=False)
-    text = render_report(runlog)
+    probe_grid_table(filter_gpu_model(read_all(runlog), args.gpu_model)[0]).to_csv(grid_csv, index=False)
+    text = render_report(runlog, gpu_model=args.gpu_model)
     if args.out:
         args.out.write_text(text, encoding="utf-8")
     else:

@@ -259,3 +259,31 @@ def test_cli_cap_from_env(monkeypatch):
     assert seen == {"threads": 6, "jobs": 6}
     mt.main(["--model", "x", "--jobs", "9"])
     assert seen["jobs"] == 6
+
+
+def test_gpu_model_scoped_resume(fake, tmp_path):
+    from tor.runlog import append
+    log = tmp_path / "log.jsonl"
+    cfg = probe_config("fake_probe", "head", FITS_SHAPE(_meta()), 128, 1, 1, False)
+    append(new_record("a6000", "probe", cfg, "ok", cost={"gpu_model": "A6000", "shared": False}), log)
+    calls = []
+
+    def runner(c):
+        calls.append(1)
+        return new_record("ti", "probe", c, "ok", cost={"gpu_model": "2080 Ti", "shared": False})
+
+    assert _plan(["fake_probe"], tmp_path, runner=runner, fits_only=True) == []  # unscoped: skipped
+    assert len(_plan(["fake_probe"], tmp_path, runner=runner, fits_only=True, gpu_model="2080 Ti")) == 1
+    assert _plan(["fake_probe"], tmp_path, runner=runner, fits_only=True, gpu_model="2080 Ti") == []
+    assert len(calls) == 1
+    # rerun_shared is also scoped: an idle 2080 Ti record is not re-run
+    assert _plan(["fake_probe"], tmp_path, runner=runner, fits_only=True, gpu_model="2080 Ti",
+                 rerun_shared=True) == []
+
+
+def test_gpu_model_static_not_run_unaffected(fake, tmp_path):
+    new = _plan(["fake_nockpt"], tmp_path, modes=("head", "lora"), fits_only=True, gpu_model="X",
+                runner=lambda c: new_record("x", "probe", c, "ok", cost={"gpu_model": "X"}))
+    again = _plan(["fake_nockpt"], tmp_path, modes=("head", "lora"), fits_only=True, gpu_model="X",
+                  runner=lambda c: new_record("x", "probe", c, "ok", cost={"gpu_model": "X"}))
+    assert again == [] and new

@@ -86,3 +86,21 @@ def test_plan_skips_unsupported_resumes_and_forces(monkeypatch, tmp_path):
     sm.run_plan(["inceptiontime"], modes, "DS", runner, log, epochs=4, jobs=1, force=True)
     assert len(calls) == 2
     assert len(read_all(log)) == 3 if "head" not in sup else True
+
+
+def test_plan_gpu_model_scoped_resume(tmp_path):
+    from tor.runlog import append, config_hash, new_record
+    log = tmp_path / "log.jsonl"
+    cfg = sm.smoke_config("inceptiontime", "scratch", 4, "DS")
+    append(new_record("old", "smoke", cfg, "ok", cost={"gpu_model": "A6000"}), log)
+    calls = []
+
+    def runner(c):
+        calls.append(c)
+        return new_record("new", "smoke", c, "ok", cost={"gpu_model": "2080 Ti"})
+
+    run = lambda **k: sm.run_plan(["inceptiontime"], ["scratch"], "DS", runner, log, epochs=4, jobs=1, **k)
+    assert run() == []
+    assert len(run(gpu_model="2080 Ti")) == 1
+    assert run(gpu_model="2080 Ti") == []
+    assert len(calls) == 1

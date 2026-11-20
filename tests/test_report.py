@@ -192,3 +192,37 @@ def test_deviations_file_has_required_entries():
 def test_probe_grid_table_flattens(tmp_path):
     df = report.probe_grid_table([probe("m", "head", shared=None)])
     assert df.iloc[0]["shared"] == "unmeasured" and df.iloc[0]["length"] == 100
+
+
+def _gm(rec, name):
+    rec.cost["gpu_model"] = name
+    return rec
+
+
+def test_gpu_model_filter_counts_and_scopes(tmp_path):
+    ti, a6 = "NVIDIA GeForce RTX 2080 Ti", "NVIDIA RTX A6000"
+    smoke_cfg = {"model": "m", "mode": "head", "dataset": "DS", "epochs": 4}
+    recs = [_gm(probe("m", "head"), ti), _gm(probe("m", "full"), a6),
+            _gm(probe("m", "head", extra={"s_per_epoch": 9.0}), a6),
+            new_record("s1", "smoke", smoke_cfg, "ok", cost={"gpu_model": a6}),
+            new_record("s2", "smoke", smoke_cfg, "ok", cost={"gpu_model": ti}),
+            new_record("st", "probe", {"model": "m", "mode": "lora"}, "not_run: mode unsupported"),
+            new_record("b", "baseline", {"model": "minirocket"}, "ok", cost={"gpu_model": a6})]
+    kept, ex = report.filter_gpu_model(recs, ti)
+    assert ex == {"probe": 2, "smoke": 1}
+    assert [(r.kind, r.run_id) for r in kept] == [
+        ("probe", "p-m-head"), ("smoke", "s2"), ("probe", "st"), ("baseline", "b")]
+    assert report.filter_gpu_model(recs, None) == (recs, {"probe": 0, "smoke": 0})
+    csv = _avail_csv(tmp_path)
+    text = report.render_report(_log(tmp_path, recs), csv, META, info, phase0_dir=tmp_path,
+                                gpu_model=ti)
+    assert f"`{ti}`" in text and "2 probe and 1 smoke records" in text
+    other = tmp_path / "unfiltered"
+    other.mkdir()
+    assert "GPU filter" not in _render(other, recs)
+
+
+def _avail_csv(tmp_path):
+    csv = tmp_path / "avail.csv"
+    AVAIL.to_csv(csv, index=False)
+    return csv

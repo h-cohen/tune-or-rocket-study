@@ -146,14 +146,16 @@ def _run_cfg(cfg: dict, device: str | None, gpu_index: int | None = None,
 
 def run_plan(models: list[str], modes: list[str], dataset: str, runner: Runner,
              runlog: Path | None = None, epochs: int = SMOKE_EPOCHS, jobs: int = 2,
-             force: bool = False) -> list[RunRecord]:
+             force: bool = False, gpu_model: str | None = None) -> list[RunRecord]:
     """Smoke every supported (model, mode) via `runner`; skip ones already ok/oom/diverged in
-    the log (unless force) and record unsupported modes as not_run. Returns new records."""
+    the log (unless force) and record unsupported modes as not_run. With gpu_model, only done
+    records whose cost.gpu_model equals it count. Returns new records."""
     from concurrent.futures import ThreadPoolExecutor
     jobs = max(1, min(jobs, get_settings().max_gpus))
     runlog = Path(runlog) if runlog is not None else get_settings().runlog_path
     existing = read_all(runlog)
-    done = {r.config_hash for r in existing if r.status in DONE_STATUSES}
+    done = {r.config_hash for r in existing if r.status in DONE_STATUSES
+            and (gpu_model is None or r.cost.get("gpu_model") == gpu_model)}
     static_done = {r.config_hash for r in existing if r.status == "not_run: mode unsupported"}
     new: list[RunRecord] = []
     tasks = []
@@ -191,6 +193,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--jobs", type=int, default=1, help="concurrent children (clamped to [1, TOR_MAX_GPUS])")
     ap.add_argument("--timeout", type=float, default=1800, help="per-run seconds (default 1800)")
     ap.add_argument("--force", action="store_true", help="re-run regardless of the log")
+    ap.add_argument("--gpu-model", default=None,
+                    help="count only done records measured on this GPU model (cost.gpu_model) "
+                         "when skipping; default: any")
     ap.add_argument("--runlog", type=Path, default=None)
     args = ap.parse_args(argv)
     models = available_adapters() if args.model == "all" else [args.model]
@@ -199,7 +204,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"smoke dataset (declared pilot-exposed): {dataset}")
     runner = isolated_runner(args.timeout, threads=max(1, cfg.max_cores // jobs), run_cfg=_run_cfg, kind="smoke")
     recs = run_plan(models, args.modes, dataset, runner, args.runlog, args.epochs, jobs,
-                    args.force)
+                    args.force, gpu_model=args.gpu_model)
     for r in recs:
         print(r.config["model"], r.config["mode"], r.config["dataset"], r.status,
               r.extra.get("losses"))
