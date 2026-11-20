@@ -150,7 +150,7 @@ def run_plan(models: list[str], modes: list[str], dataset: str, runner: Runner,
     """Smoke every supported (model, mode) via `runner`; skip ones already ok/oom/diverged in
     the log (unless force) and record unsupported modes as not_run. Returns new records."""
     from concurrent.futures import ThreadPoolExecutor
-    jobs = max(1, min(jobs, 2))
+    jobs = max(1, min(jobs, get_settings().max_gpus))
     runlog = Path(runlog) if runlog is not None else get_settings().runlog_path
     existing = read_all(runlog)
     done = {r.config_hash for r in existing if r.status in DONE_STATUSES}
@@ -181,22 +181,23 @@ def run_plan(models: list[str], modes: list[str], dataset: str, runner: Runner,
 
 
 def main(argv: list[str] | None = None) -> int:
-    limit_threads(16)
+    cfg = get_settings()
+    limit_threads(cfg.max_cores)
     load_secrets()
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--model", required=True, help="adapter name or 'all'")
     ap.add_argument("--modes", nargs="+", default=list(ALL_MODES), choices=list(ALL_MODES))
     ap.add_argument("--epochs", type=int, default=SMOKE_EPOCHS)
-    ap.add_argument("--jobs", type=int, default=1, help="concurrent children (max 2)")
+    ap.add_argument("--jobs", type=int, default=1, help="concurrent children (clamped to [1, TOR_MAX_GPUS])")
     ap.add_argument("--timeout", type=float, default=1800, help="per-run seconds (default 1800)")
     ap.add_argument("--force", action="store_true", help="re-run regardless of the log")
     ap.add_argument("--runlog", type=Path, default=None)
     args = ap.parse_args(argv)
     models = available_adapters() if args.model == "all" else [args.model]
-    jobs = max(1, min(args.jobs, 2))
+    jobs = max(1, min(args.jobs, cfg.max_gpus))
     dataset = choose_smoke_dataset(load_metadata())
     print(f"smoke dataset (declared pilot-exposed): {dataset}")
-    runner = isolated_runner(args.timeout, threads=16 // jobs, run_cfg=_run_cfg, kind="smoke")
+    runner = isolated_runner(args.timeout, threads=max(1, cfg.max_cores // jobs), run_cfg=_run_cfg, kind="smoke")
     recs = run_plan(models, args.modes, dataset, runner, args.runlog, args.epochs, jobs,
                     args.force)
     for r in recs:

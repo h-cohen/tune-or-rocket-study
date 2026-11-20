@@ -288,7 +288,7 @@ def run_plan(models: list[str], modes: list[str], meta, runner: Runner, runlog: 
     the grid. Cells with an ok/oom/diverged record already in the log are skipped, unless
     force, or rerun_shared and all such records have cost.shared != False.
     Returns the records produced by this call (all are also appended to the run log)."""
-    jobs = max(1, min(jobs, 2))
+    jobs = max(1, min(jobs, get_settings().max_gpus))
     runlog = Path(runlog) if runlog is not None else get_settings().runlog_path
     existing = read_all(runlog)
     done_recs: dict[str, list[RunRecord]] = {}
@@ -352,13 +352,14 @@ def run_plan(models: list[str], modes: list[str], meta, runner: Runner, runlog: 
 
 
 def main(argv: list[str] | None = None) -> int:
-    limit_threads(16)
+    cfg = get_settings()
+    limit_threads(cfg.max_cores)
     load_secrets()
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--model", required=True, help="adapter name or 'all'")
     ap.add_argument("--modes", nargs="+", default=list(ALL_MODES), choices=list(ALL_MODES))
     ap.add_argument("--fits-only", action="store_true")
-    ap.add_argument("--jobs", type=int, default=2, help="concurrent children (max 2)")
+    ap.add_argument("--jobs", type=int, default=2, help="concurrent children (clamped to [1, TOR_MAX_GPUS])")
     ap.add_argument("--timeout", type=float, default=1800, help="per-run seconds (default 1800)")
     ap.add_argument("--rerun-shared", action="store_true",
                     help="re-run cells whose existing records all have cost.shared != False")
@@ -366,8 +367,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--runlog", type=Path, default=None)
     args = ap.parse_args(argv)
     models = available_adapters() if args.model == "all" else [args.model]
-    jobs = max(1, min(args.jobs, 2))
-    runner = isolated_runner(args.timeout, threads=16 // jobs)  # 16-core cap across children
+    jobs = max(1, min(args.jobs, cfg.max_gpus))
+    runner = isolated_runner(args.timeout, threads=max(1, cfg.max_cores // jobs))  # core cap across children
     recs = run_plan(models, args.modes, load_metadata(), runner, args.runlog, args.fits_only,
                     jobs, rerun_shared=args.rerun_shared, force=args.force)
     print(dict(Counter(r.status for r in recs)))

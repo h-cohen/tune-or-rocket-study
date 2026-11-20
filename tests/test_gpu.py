@@ -131,3 +131,13 @@ def test_query_gpus_raises_when_no_gpu_listed(monkeypatch):
     monkeypatch.setattr(gpu.subprocess, "run", run)
     with pytest.raises(subprocess.CalledProcessError):
         gpu.query_gpus()
+
+
+def test_acquire_cap_comes_from_settings(monkeypatch):
+    monkeypatch.setenv("TOR_MAX_GPUS", "3")
+    monkeypatch.setattr(gpu, "query_gpus", _fake())
+    with acquire_gpu(timeout_s=1, poll_s=0.05) as a, acquire_gpu(timeout_s=1, poll_s=0.05) as b, \
+            acquire_gpu(timeout_s=1, poll_s=0.05) as c:
+        assert {a.index, b.index, c.index} == {0, 1, 2}
+        with pytest.raises(NoGpuAvailable):
+            acquire_gpu(timeout_s=0.2, poll_s=0.05)

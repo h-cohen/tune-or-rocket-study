@@ -245,3 +245,17 @@ def test_child_crash_is_error(monkeypatch):
     cfg = probe_config("fake_sleep", "head", ProbeShape(40, 1, 8), 64, 1, 1)
     rec = isolated_runner(timeout_s=30, device="cpu")(cfg)
     assert rec.status == "error" and "code" in rec.extra["error"]
+
+
+def test_cli_cap_from_env(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(mt, "isolated_runner", lambda t, device=None, threads=16: seen.update(
+        threads=threads) or "r")
+    monkeypatch.setattr(mt, "run_plan", lambda *a, **k: seen.update(jobs=a[6]) or [])
+    monkeypatch.setattr(mt, "load_metadata", lambda: None)
+    monkeypatch.setenv("TOR_MAX_GPUS", "6")
+    monkeypatch.setenv("TOR_MAX_CORES", "36")
+    mt.main(["--model", "x", "--jobs", "6"])
+    assert seen == {"threads": 6, "jobs": 6}
+    mt.main(["--model", "x", "--jobs", "9"])
+    assert seen["jobs"] == 6

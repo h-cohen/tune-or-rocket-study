@@ -168,3 +168,10 @@ def test_masht_estimator_deviation_recorded(fake_tabpfn, monkeypatch):
     assert rec.config["n_estimators_paper"] == 88 and rec.config["n_estimators_used"] == 8
     assert rec.extra["n_estimators_paper"] == 88 and rec.extra["n_estimators_used"] == 8
     assert "typo" in rec.extra["n_estimators_paper_note"]
+
+
+def test_threads_above_core_cap_refused(monkeypatch):
+    import tor.baselines as bl
+    monkeypatch.setenv("TOR_MAX_CORES", "8")
+    with pytest.raises(SystemExit):
+        bl.main(["--threads", "9"])

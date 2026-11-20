@@ -179,7 +179,8 @@ def main(argv: list[str] | None = None) -> int:
                     choices=["all", "minirocket", "mr_hydra", "quant", "rocketpfn", "masht"])
     ap.add_argument("--shapes", default="fits,p50", help="comma list of fits,p50")
     ap.add_argument("--hosted", action="store_true", help="TabPFN recipes via tabpfn-client")
-    ap.add_argument("--threads", type=int, default=16)
+    ap.add_argument("--threads", type=int, default=get_settings().max_cores,
+                    help="CPU threads (default and maximum: TOR_MAX_CORES)")
     ap.add_argument("--timeout", type=float, default=3600)
     ap.add_argument("--n-series", type=int, default=N_SERIES)
     ap.add_argument("--masht-budget", type=int, default=None,
@@ -187,7 +188,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--runlog", type=Path, default=None)
     args = ap.parse_args(argv)
-    threads = max(1, min(args.threads, 16))
+    max_cores = get_settings().max_cores
+    if args.threads > max_cores:
+        ap.error(f"--threads {args.threads} exceeds the core cap TOR_MAX_CORES={max_cores}")
+    threads = max(1, args.threads)
     limit_threads(threads)
     load_secrets()
     meta = load_metadata()

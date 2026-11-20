@@ -51,3 +51,16 @@ def test_redact_masks_env_secrets_without_load(monkeypatch):
     monkeypatch.setenv("HF_TOKEN", "sekret")
     monkeypatch.delenv("TABPFN_TOKEN", raising=False)
     assert config.redact("x sekret y") == "x *** y"
+
+
+@pytest.mark.parametrize("var,attr,default", [("TOR_MAX_GPUS", "max_gpus", 2), ("TOR_MAX_CORES", "max_cores", 16)])
+def test_cap_settings(monkeypatch, var, attr, default):
+    from tor.config import get_settings
+    monkeypatch.delenv(var, raising=False)
+    assert getattr(get_settings(), attr) == default
+    monkeypatch.setenv(var, "6")
+    assert getattr(get_settings(), attr) == 6
+    for bad in ("0", "-1", "x", "1.5"):
+        monkeypatch.setenv(var, bad)
+        with pytest.raises(ValueError):
+            get_settings()
