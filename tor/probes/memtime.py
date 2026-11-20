@@ -27,11 +27,11 @@ import torch
 from tor.config import get_settings, load_secrets
 from tor.cost import limit_threads, measure
 from tor.data.metadata import load_metadata
-from tor.gpu import NoGpuAvailable, acquire_gpu
+from tor.gpu import NoGpuAvailable, acquire_gpu, node_gpu_model
 from tor.models import available_adapters, get_adapter
 from tor.models.base import ALL_MODES
 from tor.probes.shapes import FITS_SHAPE, ProbeShape, probe_grid
-from tor.runlog import RunRecord, append, config_hash, new_record, read_all
+from tor.runlog import STATIC_NOT_RUN, RunRecord, append, config_hash, new_record, read_all
 from tor.train import count_params, train_epochs
 
 N_CLASSES = 5
@@ -209,6 +209,21 @@ def _progress_writer(out_path: str):
     return write
 
 
+def _lease_gpu_model() -> str | None:
+    """Name of the leased GPU (child sees it as cuda:0), or None if it cannot be read."""
+    try:
+        return torch.cuda.get_device_name(0)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _marker_gpu_model(marker: Path) -> str | None:
+    try:
+        return marker.read_text().strip() or None
+    except OSError:
+        return None
+
+
 def _child_main(cfg: dict, out_path: str, marker_path: str, device: str | None,
                 threads: int = 16, run_cfg=None, kind: str = "probe") -> None:
     run_cfg = run_cfg or _run_cfg
@@ -222,10 +237,10 @@ def _child_main(cfg: dict, out_path: str, marker_path: str, device: str | None,
             try:
                 lease = acquire_gpu()
             except NoGpuAvailable as e:
-                rec = _not_run(cfg, f"no idle GPU ({e})", kind=kind)
+                rec = _not_run(cfg, f"no idle GPU ({e})", {"gpu_model": node_gpu_model()}, kind)
                 Path(out_path).write_text(json.dumps(asdict(rec), default=str))
                 return
-            Path(marker_path).touch()  # GPU held: the timeout clock starts now
+            Path(marker_path).write_text(_lease_gpu_model() or "")  # GPU held: the timeout clock starts now
             rec = run_cfg(cfg, "cuda", lease.index, _progress_writer(out_path))
         else:
             Path(marker_path).touch()
@@ -263,12 +278,14 @@ def isolated_runner(timeout_s: float = 1800, device: str | None = None,
                         partial = json.loads(Path(str(out) + ".progress").read_text())
                     except (OSError, ValueError):
                         pass
-                    return _not_run(cfg, f"timeout ({timeout_s:g} s)", {"partial": partial,
-                                    "epoch_times_s": partial.get("epoch_times_s", [])}, kind)
+                    return _not_run(cfg, f"timeout ({timeout_s:g} s)", {
+                        "partial": partial, "epoch_times_s": partial.get("epoch_times_s", []),
+                        "gpu_model": _marker_gpu_model(marker)}, kind)
             if out.exists():
                 return RunRecord(**json.loads(out.read_text()))
             return new_record(_rid(cfg, kind), kind, cfg, "error",
-                              extra={"error": f"child exited with code {p.exitcode} without a result"})
+                              extra={"error": f"child exited with code {p.exitcode} without a result",
+                                     "gpu_model": _marker_gpu_model(marker)})
         finally:
             if p.is_alive():
                 p.kill()
@@ -299,14 +316,15 @@ def run_plan(models: list[str], modes: list[str], meta, runner: Runner, runlog: 
             done_recs.setdefault(r.config_hash, []).append(r)
     ran: set[str] = set()
     static_done = {r.config_hash for r in existing
-                   if r.status in ("not_run: mode unsupported", "not_run: no grad ckpt support")}
+                   if r.status in STATIC_NOT_RUN}
     new: list[RunRecord] = []
     fits = FITS_SHAPE(meta)
 
     def emit(rec: RunRecord) -> RunRecord:
         append(rec, runlog)
         new.append(rec)
-        if rec.status in DONE_STATUSES:
+        if rec.status in DONE_STATUSES and (gpu_model is None
+                                            or rec.cost.get("gpu_model") == gpu_model):
             done_recs.setdefault(rec.config_hash, []).append(rec)
         return rec
 

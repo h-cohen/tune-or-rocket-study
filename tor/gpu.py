@@ -155,3 +155,12 @@ def acquire_gpu(timeout_s: float = 3600, poll_s: float = 30, max_ours: int | Non
         if time.monotonic() >= deadline:
             raise NoGpuAvailable(f"no idle GPU within {timeout_s}s (cap {max_ours})")
         time.sleep(min(poll_s, max(0.0, deadline - time.monotonic())))
+
+
+def node_gpu_model() -> str | None:
+    """GPU model of this node (nvidia-smi name of the healthy GPUs), or None if unknown/mixed."""
+    try:
+        names = {row[0] for row in _smi("--query-gpu=name") if row}
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return names.pop() if len(names) == 1 else None

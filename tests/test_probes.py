@@ -287,3 +287,44 @@ def test_gpu_model_static_not_run_unaffected(fake, tmp_path):
     again = _plan(["fake_nockpt"], tmp_path, modes=("head", "lora"), fits_only=True, gpu_model="X",
                   runner=lambda c: new_record("x", "probe", c, "ok", cost={"gpu_model": "X"}))
     assert again == [] and new
+
+
+def test_cpu_timeout_record_has_gpu_model_key(monkeypatch):
+    monkeypatch.setenv(mt.EXTRA_MODULES_ENV, "probe_fakes")
+    cfg = probe_config("fake_sleep", "head", ProbeShape(40, 1, 8), 64, 1, 1)
+    rec = isolated_runner(timeout_s=2, device="cpu")(cfg)
+    assert rec.status.startswith("not_run: timeout") and rec.extra["gpu_model"] is None
+
+
+def test_marker_gpu_model_roundtrip(tmp_path):
+    m = tmp_path / "started"
+    assert mt._marker_gpu_model(m) is None
+    m.write_text("")
+    assert mt._marker_gpu_model(m) is None
+    m.write_text("NVIDIA GeForce RTX 2080 Ti")
+    assert mt._marker_gpu_model(m) == "NVIDIA GeForce RTX 2080 Ti"
+
+
+def test_no_idle_gpu_record_tagged(monkeypatch, tmp_path):
+    from tor.gpu import NoGpuAvailable
+    monkeypatch.setattr(mt, "acquire_gpu", lambda: (_ for _ in ()).throw(NoGpuAvailable("x")))
+    monkeypatch.setattr(mt, "node_gpu_model", lambda: "NVIDIA GeForce RTX 2080 Ti")
+    cfg = probe_config("fake_probe", "head", ProbeShape(40, 1, 8), 16, 1, 1)
+    out = tmp_path / "out.json"
+    mt._child_main(cfg, str(out), str(tmp_path / "m"), None)
+    import json
+    d = json.loads(out.read_text())
+    assert d["status"].startswith("not_run: no idle GPU") and d["extra"]["gpu_model"].endswith("2080 Ti")
+
+
+def test_gpu_model_emit_scoped(fake, tmp_path):
+    # a new record from another GPU model must not count as done for later cells of this plan
+    calls = []
+
+    def runner(c):
+        calls.append(1)
+        return new_record("x", "probe", c, "ok", cost={"gpu_model": "OTHER"})
+
+    cfg = probe_config("fake_probe", "head", FITS_SHAPE(_meta()), 128, 1, 1, False)
+    assert len(_plan(["fake_probe"], tmp_path, runner=runner, fits_only=True, gpu_model="WANT")) == 1
+    assert len(_plan(["fake_probe"], tmp_path, runner=runner, fits_only=True, gpu_model="WANT")) == 1

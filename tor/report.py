@@ -18,9 +18,8 @@ import pandas as pd
 
 from tor.config import get_settings
 from tor.probes.shapes import FITS_SHAPE, ProbeShape, probe_grid
-from tor.runlog import NOT_RUN_PREFIX, RunRecord, read_all
+from tor.runlog import NOT_RUN_PREFIX, STATIC_NOT_RUN, RunRecord, read_all
 
-_STATIC_NOT_RUN = ("not_run: mode unsupported", "not_run: no grad ckpt support")
 MODES = ("head", "lora", "full", "scratch")
 DONE = ("ok", "oom", "diverged")
 PHASE0 = Path(__file__).resolve().parent.parent / "reports" / "phase0"
@@ -60,20 +59,28 @@ def _missing(reason: str) -> str:
 
 # ------------------------------------------------------------------ record selection
 
+def record_gpu_model(r: RunRecord) -> str | None:
+    """GPU model a probe/smoke record was measured or attempted on: cost.gpu_model, else the
+    extra.gpu_model tag that the runner puts on timeout/error/no-idle-GPU records."""
+    return r.cost.get("gpu_model") or r.extra.get("gpu_model")
+
+
 def filter_gpu_model(records: list[RunRecord], gpu_model: str | None
                      ) -> tuple[list[RunRecord], dict[str, int]]:
-    """Drop probe/smoke records whose cost.gpu_model is not `gpu_model` (None: keep all).
-    Static not_run records (mode unsupported / no grad ckpt support) depend on no hardware and
-    are kept; other records of those kinds without cost.gpu_model (e.g. timeouts) cannot be
-    attributed to the GPU model and are excluded. Returns (kept, excluded count per kind)."""
-    excluded = {"probe": 0, "smoke": 0}
+    """Drop probe/smoke records whose GPU model (record_gpu_model) is not `gpu_model` (None: keep
+    all). Static not_run records (mode unsupported / no grad ckpt support) depend on no hardware
+    and are kept. Records whose GPU model is unknown are excluded and counted under
+    "unattributed". Returns (kept, counts) with counts per kind plus "unattributed"."""
+    excluded = {"probe": 0, "smoke": 0, "unattributed": 0}
     if gpu_model is None:
         return records, excluded
     kept = []
     for r in records:
-        if r.kind in excluded and r.status not in _STATIC_NOT_RUN \
-                and r.cost.get("gpu_model") != gpu_model:
+        if r.kind in ("probe", "smoke") and r.status not in STATIC_NOT_RUN \
+                and record_gpu_model(r) != gpu_model:
             excluded[r.kind] += 1
+            if record_gpu_model(r) is None:
+                excluded["unattributed"] += 1
         else:
             kept.append(r)
     return kept, excluded
@@ -497,8 +504,8 @@ def render_report(runlog: Path | None = None, availability_csv: Path | None = No
     if gpu_model is not None:
         out += [f"GPU filter: probe and smoke records are restricted to cost.gpu_model = `{gpu_model}`; "
                 f"excluded from this report: {excluded['probe']} probe and {excluded['smoke']} smoke "
-                "records (counted from the log; includes records without a recorded GPU model, e.g. "
-                "timeouts). Static not_run records (unsupported mode, no grad-ckpt support) and "
+                f"records (counted from the log), of which {excluded['unattributed']} have no recorded GPU "
+                "model and could not be attributed. Static not_run records (unsupported mode, no grad-ckpt support) and "
                 "non-GPU records (baselines, availability, TabPFN) are not filtered.", ""]
     out += ["## 1. What was run", "",
             "Run records by kind: " + ", ".join(f"{k} {n}" for k, n in sorted(by_kind.items())) + f" (total {len(records)}).",

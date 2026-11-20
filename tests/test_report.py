@@ -209,10 +209,10 @@ def test_gpu_model_filter_counts_and_scopes(tmp_path):
             new_record("st", "probe", {"model": "m", "mode": "lora"}, "not_run: mode unsupported"),
             new_record("b", "baseline", {"model": "minirocket"}, "ok", cost={"gpu_model": a6})]
     kept, ex = report.filter_gpu_model(recs, ti)
-    assert ex == {"probe": 2, "smoke": 1}
+    assert ex == {"probe": 2, "smoke": 1, "unattributed": 0}
     assert [(r.kind, r.run_id) for r in kept] == [
         ("probe", "p-m-head"), ("smoke", "s2"), ("probe", "st"), ("baseline", "b")]
-    assert report.filter_gpu_model(recs, None) == (recs, {"probe": 0, "smoke": 0})
+    assert report.filter_gpu_model(recs, None) == (recs, {"probe": 0, "smoke": 0, "unattributed": 0})
     csv = _avail_csv(tmp_path)
     text = report.render_report(_log(tmp_path, recs), csv, META, info, phase0_dir=tmp_path,
                                 gpu_model=ti)
@@ -226,3 +226,26 @@ def _avail_csv(tmp_path):
     csv = tmp_path / "avail.csv"
     AVAIL.to_csv(csv, index=False)
     return csv
+
+
+def test_gpu_model_filter_keeps_tagged_timeouts(tmp_path):
+    ti, a6 = "NVIDIA GeForce RTX 2080 Ti", "NVIDIA RTX A6000"
+
+    def rec(rid, status, extra, model="mantis8m"):
+        cfg = {"model": model, "mode": "head", "length": 100, "channels": 1, "batch": 8,
+               "n_series": 512, "grad_ckpt": False}
+        return new_record(rid, "probe", cfg, status, extra=extra)
+
+    to_ti = rec("t1", "not_run: timeout (1800 s)", {"gpu_model": ti, "epoch_times_s": [5.0]})
+    to_a6 = rec("t2", "not_run: timeout (1800 s)", {"gpu_model": a6})
+    unk = rec("t3", "error", {"gpu_model": None}, "unishape")
+    ok_a6 = _gm(probe("mantis8m", "full"), a6)
+    allr = [to_ti, to_a6, unk, ok_a6]
+    kept, ex = report.filter_gpu_model(allr, ti)
+    assert kept == [to_ti]  # A6000 records (timeout and ok) excluded
+    assert ex == {"probe": 3, "smoke": 0, "unattributed": 1}
+    t = table(kept)
+    assert t.loc["mantis8m", "fits_head"].startswith("timeout")
+    text = report.render_report(_log(tmp_path, allr), _avail_csv(tmp_path), META, info,
+                                phase0_dir=tmp_path, gpu_model=ti)
+    assert "of which 1 have no recorded GPU model" in text

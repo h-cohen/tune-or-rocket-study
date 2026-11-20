@@ -16,6 +16,8 @@ from tor.config import get_settings, redact
 KINDS = ("probe", "smoke", "baseline", "tabpfn_limits", "availability")
 STATUSES = ("ok", "oom", "diverged", "error")
 NOT_RUN_PREFIX = "not_run: "
+# Hardware-independent not_run statuses written by the probe/smoke planners.
+STATIC_NOT_RUN = ("not_run: mode unsupported", "not_run: no grad ckpt support")
 _BASE_PACKAGES = ("torch", "aeon", "peft", "tabpfn")
 _MODEL_PACKAGES = ("momentfm", "chronos", "mantis", "uni2ts", "timesfm")
 

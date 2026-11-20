@@ -27,7 +27,7 @@ from tor.gpu import acquire_gpu
 from tor.models import available_adapters, get_adapter
 from tor.models.base import ALL_MODES
 from tor.probes.memtime import DONE_STATUSES, Runner, _is_oom, _not_run, _peaks, isolated_runner
-from tor.runlog import RunRecord, append, config_hash, new_record, read_all
+from tor.runlog import STATIC_NOT_RUN, RunRecord, append, config_hash, new_record, read_all
 from tor.splits import support_draw
 from tor.train import count_params, train_epochs
 
@@ -156,7 +156,7 @@ def run_plan(models: list[str], modes: list[str], dataset: str, runner: Runner,
     existing = read_all(runlog)
     done = {r.config_hash for r in existing if r.status in DONE_STATUSES
             and (gpu_model is None or r.cost.get("gpu_model") == gpu_model)}
-    static_done = {r.config_hash for r in existing if r.status == "not_run: mode unsupported"}
+    static_done = {r.config_hash for r in existing if r.status in STATIC_NOT_RUN}
     new: list[RunRecord] = []
     tasks = []
     for m in models:

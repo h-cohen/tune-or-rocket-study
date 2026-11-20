@@ -65,3 +65,19 @@ cap-relative).
 - No real nvidia-smi/GPU was exercised (fakes only), per instructions.
 - Timeout records are excluded from a filtered report (no gpu_model); a timeout on Geoffrey will appear only in
   the excluded count. Consider recording gpu_model on timeout records if that matters.
+
+## Fix round 1
+1. Report filter vs. timeouts/errors/no-idle-GPU: the runner now tags these records with `extra["gpu_model"]`.
+   The child writes the leased GPU's `torch.cuda.get_device_name(0)` into the started-marker file; the parent
+   reads it for timeout and crashed-child records (`_marker_gpu_model`). A no-idle-GPU record gets
+   `tor.gpu.node_gpu_model()` (nvidia-smi names via the broken-GPU-tolerant `_smi`; None if unknown or mixed).
+   CPU-device runs record None. `report.record_gpu_model` = `cost.gpu_model` or `extra.gpu_model`;
+   `filter_gpu_model` uses it, and records with no model are excluded and counted separately; the report line
+   states "of which N have no recorded GPU model". Tests: Geoffrey timeout survives and renders as `timeout`,
+   A6000 timeout and ok records are excluded, unattributed count; marker round trip; no-idle record tagged;
+   CPU timeout has the key; `node_gpu_model`.
+2. `STATIC_NOT_RUN` now lives in `tor/runlog.py` and is used by report, memtime and smoke.
+3. `run_phase0.sh` exits 1 at the top if THREADS > TOR_MAX_CORES (default 16) or JOBS > TOR_MAX_GPUS (default 2);
+   verified by running it with THREADS=9 TOR_MAX_CORES=8 (rc=1, message printed).
+4. memtime `emit` adds a new DONE record to `done_recs` only when its gpu_model matches (test `test_gpu_model_emit_scoped`).
+Fast suite: 140 passed, 81 deselected.

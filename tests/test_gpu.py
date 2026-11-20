@@ -141,3 +141,18 @@ def test_acquire_cap_comes_from_settings(monkeypatch):
         assert {a.index, b.index, c.index} == {0, 1, 2}
         with pytest.raises(NoGpuAvailable):
             acquire_gpu(timeout_s=0.2, poll_s=0.05)
+
+
+def test_node_gpu_model(monkeypatch):
+    def run(cmd, capture_output, text, check=False):
+        if "-i" not in cmd[1:] and cmd[1:] != ["-L"]:
+            raise subprocess.CalledProcessError(255, cmd, "")
+        out = _BROKEN_L if cmd[1:] == ["-L"] else "RTX 2080 Ti\nRTX 2080 Ti\n"
+        return subprocess.CompletedProcess(cmd, 0, out, "")
+    monkeypatch.setattr(gpu.subprocess, "run", run)
+    assert gpu.node_gpu_model() == "RTX 2080 Ti"
+
+    def boom(cmd, capture_output, text, check=False):
+        raise subprocess.CalledProcessError(9, cmd, "")
+    monkeypatch.setattr(gpu.subprocess, "run", boom)
+    assert gpu.node_gpu_model() is None

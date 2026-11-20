@@ -16,6 +16,10 @@ cd "$(dirname "$0")/.."
 PY="${PY:?set PY to the environment python}"
 export TOR_CACHE="${TOR_CACHE:?set TOR_CACHE}"
 JOBS="${JOBS:-2}"; THREADS="${THREADS:-16}"
+if [ "$THREADS" -gt "${TOR_MAX_CORES:-16}" ] || [ "$JOBS" -gt "${TOR_MAX_GPUS:-2}" ]; then
+  echo "THREADS=$THREADS must be <= TOR_MAX_CORES=${TOR_MAX_CORES:-16} and JOBS=$JOBS <= TOR_MAX_GPUS=${TOR_MAX_GPUS:-2}" >&2
+  exit 1
+fi
 GM=(); [ -n "${GPU_MODEL:-}" ] && GM=(--gpu-model "$GPU_MODEL")
 L="${LOGS:-$TOR_CACHE/logs}"; mkdir -p "$L"
 step(){ echo "== $* $(date -u +%FT%TZ)"; "$@"; echo "exit $? $(date -u +%FT%TZ)"; }
