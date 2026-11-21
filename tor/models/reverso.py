@@ -206,7 +206,7 @@ class _ReversoBase(FMAdapter):
         "pretraining per the paper (notes from reading part of the paper only; not fully verified)."
     )
     recipe_source = (
-        "Jain et al. arXiv 2611.06988 Sec. 3 + App. B/C (as summarised by a fetch tool, not raw text): AdamW, "
+        "third-party protocol (Jain et al., not the model authors): Jain et al. arXiv 2611.06988 Sec. 3 + App. B/C (as summarised by a fetch tool, not raw text): AdamW, "
         "lr 1e-4 (head 1e-3), wd 0.01, cosine, clip 1.0, ~64 series/update; epochs for full labels not stated "
         "-> harness default epochs=100; head lr/cosine/clip not representable in Recipe"
     )

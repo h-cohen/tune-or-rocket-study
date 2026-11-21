@@ -249,3 +249,62 @@ def test_gpu_model_filter_keeps_tagged_timeouts(tmp_path):
     text = report.render_report(_log(tmp_path, allr), _avail_csv(tmp_path), META, info,
                                 phase0_dir=tmp_path, gpu_model=ti)
     assert "of which 1 have no recorded GPU model" in text
+
+
+def test_model_without_full_mode_uses_first_supported_mode_labelled():
+    def inf(name):
+        return {"supported_modes": ("scratch",), "recipe_source": "R", "pretraining_corpora": "C"}
+    t = report.model_table([probe("mantis8m", "scratch", s_ep=2.5)], AVAIL, SHAPE, inf).set_index("model")
+    assert t.loc["mantis8m", "s_per_epoch_fits (full)"] == "2.5 (scratch)"
+    assert t.loc["mantis8m", "peak_alloc_mib (full)"] == "200 (scratch)"
+    assert t.loc["mantis8m", "peak_reserved_mib (full)"] == "300 (scratch)"
+    assert "(scratch)" in t.loc["mantis8m", "fits_full_run_id"]
+
+
+def test_full_mode_values_unlabelled():
+    t = table([probe("mantis8m", "full", s_ep=2.5)])
+    assert t.loc["mantis8m", "s_per_epoch_fits (full)"] == "2.5"
+
+
+def test_loss_did_not_decrease_caveat_in_section_11(tmp_path):
+    smoke = new_record("s", "smoke", {"model": "nutime", "mode": "scratch", "dataset": "D"}, "error",
+                       cost={"shared": False}, extra={"reason": "loss did not decrease"})
+    other = new_record("s2", "smoke", {"model": "x", "mode": "full", "dataset": "D"}, "error",
+                       cost={"shared": False}, extra={"reason": "boom"})
+    text = _render(tmp_path, [smoke, other])
+    sec = text.split("## 11.")[1]
+    assert "nutime/scratch error (loss did not decrease; loss check on 1-step epochs (20 training series); see" in sec
+    assert "x/full error;" in sec or "x/full error." in sec
+
+
+def test_length_rule_and_grid_columns(tmp_path):
+    r1 = probe("mantis8m", "full", extra={"raw_len": 100, "preprocessed_len": 512})
+    r2 = probe("mantis8m", "head", extra={"raw_len": 100, "preprocessed_len": 512})
+    lt = report.length_rule_table([r1, r2])
+    assert lt.iloc[0]["preprocessed_len min-max"] == "512-512"
+    assert lt.iloc[0]["records with preprocessed_len != raw_len"] == 2
+    df = report.probe_grid_table([r1])
+    assert df.iloc[0]["raw_len"] == 100 and df.iloc[0]["preprocessed_len"] == 512
+    text = _render(tmp_path, [r1])
+    assert "preprocessed_len min-max" in text and "shared=True" in text
+
+
+def test_no_score_columns_in_report_or_grid(tmp_path):
+    recs = [probe("mantis8m", "full", extra={"raw_len": 100, "preprocessed_len": 100})]
+    banned = ("accuracy", "f1", "score", "valid", "acc")
+    cols = [c.lower() for c in report.probe_grid_table(recs).columns]
+    lines = _render(tmp_path, recs).splitlines()
+    headers = [lines[k - 1].lower() for k in range(1, len(lines)) if re.match(r"^\|[-| ]+\|$", lines[k])]
+    assert headers
+    for w in banned:
+        assert not any(w in c for c in cols), w
+        assert not any(w in h for h in headers), w
+
+
+def test_reverso_recipe_marks_third_party():
+    import tor.models.reverso as rv
+    assert rv._ReversoBase.recipe_source.startswith("third-party protocol (Jain et al., not the model authors):")
+
+
+def test_open_item_crossref():
+    assert "(see §5 TabPFN limits)" in report.OPEN_ITEMS

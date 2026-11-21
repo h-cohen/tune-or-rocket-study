@@ -245,17 +245,23 @@ def model_table(records: list[RunRecord], availability: pd.DataFrame, fits_shape
             ckpt_needed = _missing("no decisive record for " + ", ".join(undecided))
         else:
             ckpt_needed = ", ".join(ckpt_modes) if ckpt_modes else "no"
-        full = recs["full"]
+        full, fmode = recs["full"], "full"
+        if full is None:  # no full mode: first supported mode with a FITS record, labelled with the mode
+            for m in supp:
+                if recs[m] is not None:
+                    full, fmode = recs[m], m
+                    break
+        lab = "" if fmode == "full" else f" ({fmode})"
         s_ep_txt, flag, src_id = _missing("no ok full-mode FITS record"), "", _missing("no full-mode FITS record")
         mem_a = mem_r = _missing("no full-mode FITS record")
         if full is not None:
             flag = shared_label(full)
-            n_rec = len(idx.get((name, "full", fits_shape.length, fits_shape.channels, fits_shape.batch,
+            n_rec = len(idx.get((name, fmode, fits_shape.length, fits_shape.channels, fits_shape.batch,
                                  bool(full.config.get("grad_ckpt", False))), []))
-            src_id = f"{full.run_id} (chosen of {n_rec})"
+            src_id = f"{full.run_id} (chosen of {n_rec}){lab}"
             if full.status == "ok":
                 s_ep = full.extra.get("s_per_epoch")
-                s_ep_txt = _fmt_s(s_ep) if s_ep is not None else _missing("no timed epochs")
+                s_ep_txt = _fmt_s(s_ep) + lab if s_ep is not None else _missing("no timed epochs")
             part = full.extra.get("partial") or {}
             pa = full.cost.get("peak_gpu_mem_mib")
             pr = full.extra.get("peak_gpu_mem_reserved_mib")
@@ -267,8 +273,8 @@ def model_table(records: list[RunRecord], availability: pd.DataFrame, fits_shape
                 pr, tag_r = part["peak_gpu_mem_reserved_mib"], True
             else:
                 tag_r = False
-            mem_a = (f"\u2265{pa:.0f} (partial, timeout)" if tag_a else f"{pa:.0f}") if pa is not None else _missing("peak not measured")
-            mem_r = (f"\u2265{pr:.0f} (partial, timeout)" if tag_r else f"{pr:.0f}") if pr is not None else _missing("peak not measured")
+            mem_a = (f"\u2265{pa:.0f} (partial, timeout)" if tag_a else f"{pa:.0f}") + lab if pa is not None else _missing("peak not measured")
+            mem_r = (f"\u2265{pr:.0f} (partial, timeout)" if tag_r else f"{pr:.0f}") + lab if pr is not None else _missing("peak not measured")
         total, unused, used, psrc = _params(idx, name, fits_shape)
         hosted = any(r.cost.get("hosted") for r in records if r.config.get("model") == name)
         modes = info.get("supported_modes")
@@ -331,7 +337,8 @@ def probe_grid_table(records: list[RunRecord]) -> pd.DataFrame:
         rows.append({
             "model": c.get("model"), "mode": c.get("mode"), "length": c.get("length"),
             "channels": c.get("channels"), "batch": c.get("batch"),
-            "grad_ckpt": c.get("grad_ckpt"), "status": r.status, "shared": shared_label(r),
+            "grad_ckpt": c.get("grad_ckpt"), "raw_len": e.get("raw_len"),
+            "preprocessed_len": e.get("preprocessed_len"), "status": r.status, "shared": shared_label(r),
             "s_per_epoch": e.get("s_per_epoch"), "s_per_1000_series": e.get("s_per_1000_series"),
             "inference_s_per_1000": e.get("inference_s_per_1000"),
             "peak_alloc_mib": r.cost.get("peak_gpu_mem_mib"),
@@ -340,6 +347,22 @@ def probe_grid_table(records: list[RunRecord]) -> pd.DataFrame:
             "wall_s": r.cost.get("wall_s"), "gpu": e.get("device"),
             "git_commit": r.git_commit, "run_id": r.run_id, "chosen_for_cell": r.run_id in chosen,
         })
+    return pd.DataFrame(rows)
+
+
+def length_rule_table(records: list[RunRecord]) -> pd.DataFrame:
+    """Per model: raw_len and preprocessed_len ranges over ok probe records, as recorded."""
+    acc: dict[str, dict] = {}
+    for r in records:
+        e = r.extra
+        if not _is_probe(r) or r.status != "ok" or e.get("raw_len") is None or e.get("preprocessed_len") is None:
+            continue
+        a = acc.setdefault(r.config.get("model"), {"raw": [], "pre": [], "n": 0, "trunc": 0})
+        a["raw"].append(e["raw_len"]); a["pre"].append(e["preprocessed_len"]); a["n"] += 1
+        a["trunc"] += e["raw_len"] != e["preprocessed_len"]
+    rows = [{"model": m, "ok records": a["n"], "raw_len min-max": f"{min(a['raw'])}-{max(a['raw'])}",
+             "preprocessed_len min-max": f"{min(a['pre'])}-{max(a['pre'])}",
+             "records with preprocessed_len != raw_len": a["trunc"]} for m, a in sorted(acc.items())]
     return pd.DataFrame(rows)
 
 
@@ -456,7 +479,7 @@ def _literature_section(path: Path) -> str:
 OPEN_ITEMS = """\
 1. UniShape licence: the repository has no licence file (research-use terms unclear). Whether UniShape stays in the study is the user's decision; it is measured here but flagged.
 2. Training-free newcomers (TIGER, MASHT, TS2TabPFN, TimEE, ChorusTIC, SwitchPFN) versus the definition of "best training-free pipeline": fixed by preregistration to MR-Hydra and ROCKET+TabPFN with HC2 as reference, or widened to include them (TIGER in particular, which also uses a different tabular model)?
-3. TabPFN version: v2.5 local, v3 local, or hosted v3.5. The hosted service caps MASHT at 2000 columns; the choice changes the arms' limits (see TabPFN limits).
+3. TabPFN version: v2.5 local, v3 local, or hosted v3.5. The hosted service caps MASHT at 2000 columns; the choice changes the arms' limits (see §5 TabPFN limits).
 4. RocketPFN arXiv ID discrepancy: 2606.21786 in the brief versus 2606.21776 in the literature notes. Unresolved; one check would settle whether they are one paper.
 5. UEA HC2 resample convention: that `HC2_TESTFOLDS.csv` resample 0 is the official split is assumed from tsml practice and not verified (UCR is verified).
 6. Mantis v1 pretraining corpus size is unreconciled: 7M series (v1 paper, Sec. 2.4) versus 1.89M (v2 text). Name the version whenever a figure is quoted.
@@ -496,6 +519,11 @@ def render_report(runlog: Path | None = None, availability_csv: Path | None = No
         by_kind[r.kind] = by_kind.get(r.kind, 0) + 1
     commits = sorted({r.git_commit[:7] + ("+dirty" if r.git_commit.endswith("+dirty") else "")
                       for r in records if r.git_commit})
+
+    lt = length_rule_table(records)
+    probes_in = [r for r in records if _is_probe(r) and "length" in r.config]
+    n_probe = len(probes_in)
+    n_shared_probe = sum(r.cost.get("shared") is True for r in probes_in)
 
     out = ["# Phase 0 report", "",
            "Measurements only: no model-quality score appears anywhere in this report. Every number "
@@ -545,6 +573,12 @@ def render_report(runlog: Path | None = None, availability_csv: Path | None = No
             f"diverged {int(comp['diverged'].sum())}, timeout {int(comp['timeout'].sum())}, "
             f"error {int(comp['error'].sum())}, not_run {int(comp['not_run'].sum())}, "
             f"no_record {int(comp['no_record'].sum())}. The grid is partial unless no_record is 0.", "",
+            "Length rule as observed in the ok probe records (`extra.raw_len` is the series length given "
+            "to the model, `extra.preprocessed_len` the length after the adapter's truncation, "
+            "resizing or padding):", "",
+            md_table(lt) if len(lt) else _missing("no ok probe record with raw_len and preprocessed_len"), "",
+            f"Probe records measured with another GPU tenant present (shared=True) among the included "
+            f"records: {n_shared_probe} of {n_probe}.", "",
             f"Appendix: every probe record as CSV, [{grid_csv_link}]({grid_csv_link}).", ""]
     tf = baseline_table(records, tabpfn=False)
     out += ["## 4. Training-free timing (CPU, synthetic data)", "",
@@ -585,12 +619,18 @@ def render_report(runlog: Path | None = None, availability_csv: Path | None = No
     odd = [r for r in records if r.status in ("error", "diverged")]
     out += ["## 11. Anything unexpected", "",
             (f"{len(odd)} records ended in error or diverged: " + "; ".join(
-                f"{r.config.get('model')}/{r.config.get('mode')} {r.status}" for r in odd[:20]) + ".")
+                f"{r.config.get('model')}/{r.config.get('mode')} {r.status}" + _odd_note(r) for r in odd[:20]) + ".")
             if odd else "No error or diverged records in the log.", ""]
     out += ["## 12. Next steps", "",
             "Complete the remaining probe cells (see section 3), resolve the open items above, then "
             "freeze the model list and training-free arms before any scored run.", ""]
     return "\n".join(out)
+
+
+def _odd_note(r: RunRecord) -> str:
+    if r.kind == "smoke" and r.status == "error" and r.extra.get("reason") == "loss did not decrease":
+        return " (loss did not decrease; loss check on 1-step epochs (20 training series); see \u00a79)"
+    return ""
 
 
 def main(argv: list[str] | None = None) -> int:
