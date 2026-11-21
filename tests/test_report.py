@@ -155,8 +155,10 @@ def test_report_has_no_score_words(tmp_path):
         "| a | b |\n\nNo accuracy value, F1 or val_loss here.\n\n## Usage restriction\n\nfull-label accuracy only\n")
     (tmp_path / "literature.md").write_text("## 1. Search coverage\n\nCould NOT be accessed:\n- X: accuracy 0.9\n\n")
     text = _render(tmp_path, [probe("mantis8m", "full")])
-    for w in ("accuracy", "F1", "val_"):
-        assert w.lower() not in text.lower()
+    # Word-boundary match: a raw substring check also hits hex commit hashes the report prints
+    # (e.g. "340f134" contains "f1").
+    for w in (r"\baccuracy", r"\bF1\b", r"\bval_"):
+        assert not re.search(w, text, re.IGNORECASE), w
 
 
 def test_report_sections_missing_when_no_records(tmp_path):

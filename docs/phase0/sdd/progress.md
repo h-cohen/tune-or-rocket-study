@@ -214,3 +214,4 @@ Global constraints file: $W/constraints.md
 - Final fix wave dispatched (sonnet, BASE 6d01369): docs/phase0/sdd/final-review-fix-brief.md.
 - Final fix wave: 084c954, 46933e0 (147 passed). Scoped re-review (opus): Approved. Reviewer withdrew the 16.07 quote (it was the scratch record at length 17984).
 - Final review: minor (parked): report `_odd_note` hard-codes "20 training series" (ShapeletSim only); §3 length table calls preprocessed_len "padding" though Reverso pads inside the model (deviation bullet covers it).
+- Merge to main (user chose option 1): first local merge 340f134 failed tests/test_report.py::test_report_has_no_score_words because the test used a raw substring check and the merge hash "340f134" contains "f1" (the report prints recorded commit hashes). Fixed the test to word-boundary regexes on the branch; local merge redone (340f134 was never pushed).
