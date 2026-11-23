@@ -30,3 +30,8 @@ Common rules: docs/phase0/sdd/implementer-common.md + path overrides in docs/pha
 - Task 2 review: Approved (reviewer re-derived dataset order and two splits independently; channels==1 filter is a no-op on the eligible list).
 - Task 2: minor (deferred): no RED captured; no CLI/JSON-schema test; local pandas imports; redundant RULE_TEXT wording.
 - Task 2: complete (commits 7febc4c..f846daf, review clean)
+- Task 3: dispatched (BASE 9e6db5d)
+- Task 3: implementer DONE 299cd67 (RED captured; 10 fast + 1 slow pass; 164 passed). Review (opus, load-bearing) dispatched.
+- Task 3 review (opus): Approved. Reviewer check on real MantisV2 backbone: every control changes all 4,188,672 elements (0 tensors unchanged); no learned positional params; scalar_encoders (1,32) rank-1 under spectrum (norm kept only).
+- Task 3: minor (deferred): meanvar computes in float32; slow test asserts any() not all() changed; meanvar change-assert only for >=1000-element tensors. Disclosure for the methods: a constant tensor passes unchanged through meanvar/shuffle (not the case for MantisV2).
+- Task 3: complete (commits 9e6db5d..299cd67, review clean)
