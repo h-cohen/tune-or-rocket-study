@@ -41,3 +41,13 @@ Common rules: docs/phase0/sdd/implementer-common.md + path overrides in docs/pha
 - Ruling (T4, before any score): support draw index = seed (draws 0,1,2) instead of draw 0 for all seeds — with a fixed draw the seed spread omits support-sampling variance, understating noise and biasing S1/S2 toward "holds" — arms stay paired within a seed — cost if wrong: none for 100% budget (identical); slightly noisier 5/class estimates. Spec/plan text updated.
 - Task 4: minor (deferred): probe embeds support rows only (intended: same labels as other arms; spec note added); resume test covers only ok/timeout; no success-path tests for spectrum/shuffle/rocketpfn/mr_hydra or diverged branch.
 - Task 4: fix round 1/5 sent (support draw = seed).
+- Task 4: fix round 1/5 (1 addressed, 0 open; 8ae59d7..5936c55; 171 passed). Scoped re-review dispatched.
+- Task 5: dispatched (BASE 5936c55)
+- Task 4 fix re-review: Approved (reviewer verified by reading that the test fails without the fix; a temporary revert to run it was denied by the classifier and not retried).
+- Task 4: complete (commits b17111f..5936c55, review clean)
+- Task 5: implementer DONE_WITH_CONCERNS 6d0f203 (178 passed; budget key opaque — run.py uses its own budget_key 'per_class_5', consistent; S3 = signed mean gap / mean pooled SD). Review (opus) dispatched.
+- Task 5 review (opus): Needs fixes — no rule-boundary tests (wins 3/4, gap == 2*spread, S2 count 2/3); duplicate/retried records resolved silently (last wins) and superseded failures inflate excluded counts. Minors sent too. Fix round 1/5 sent.
+- Task 5: fix round 1/5 (2 Important + minors addressed; 6d0f203..45fdf36; 183 passed). Scoped re-review dispatched.
+- Task 5 re-review (opus): Approved.
+- Task 5: minor (parked): ok-with-accuracy-None records labelled "ok" in the excluded breakdown (better "ok_no_accuracy").
+- Task 5: complete (commits 5936c55..45fdf36, review clean). All 5 implementation tasks complete; Task 6 (dry run, launch, verdict) is controller work.
