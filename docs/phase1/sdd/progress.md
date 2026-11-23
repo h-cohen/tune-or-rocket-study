@@ -19,3 +19,9 @@ Common rules: docs/phase0/sdd/implementer-common.md + path overrides in docs/pha
 - Ruling: meanvar arm added after the novelty check (user approved 2026-11-23).
 
 ## Progress
+- Task 1: dispatched (BASE 2f8577d)
+- Ruling (user, 2026-11-23): all implementation subagents run on Sonnet 5.5 (Agent model alias "sonnet" = claude-sonnet-5-5, the current Sonnet).
+- Task 1: implementer DONE_WITH_CONCERNS 72bc2bb (149 passed; runlog kind list gained 'signal'; toy-model init seeded in test). Review dispatched.
+- Task 1 review: Approved.
+- Task 1: minor (deferred): seed-order test asserts only inequality; no seed=None/amp test; torch.manual_seed is global (note for T4 run_cell).
+- Task 1: complete (commits d1c059a..72bc2bb, review clean)
