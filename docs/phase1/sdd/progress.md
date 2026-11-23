@@ -25,3 +25,8 @@ Common rules: docs/phase0/sdd/implementer-common.md + path overrides in docs/pha
 - Task 1 review: Approved.
 - Task 1: minor (deferred): seed-order test asserts only inequality; no seed=None/amp test; torch.manual_seed is global (note for T4 run_cell).
 - Task 1: complete (commits d1c059a..72bc2bb, review clean)
+- Task 2: dispatched (BASE 7febc4c)
+- Task 2: implementer DONE_WITH_CONCERNS f846daf (datasets: Car, TwoPatterns, DistalPhalanxOutlineAgeGroup, ElectricDevices, Lightning2, SemgHandGenderCh2; 'univariate' read as channels==1; no RED captured). Controller ran full fast suite: 154 passed. Review dispatched.
+- Task 2 review: Approved (reviewer re-derived dataset order and two splits independently; channels==1 filter is a no-op on the eligible list).
+- Task 2: minor (deferred): no RED captured; no CLI/JSON-schema test; local pandas imports; redundant RULE_TEXT wording.
+- Task 2: complete (commits 7febc4c..f846daf, review clean)
