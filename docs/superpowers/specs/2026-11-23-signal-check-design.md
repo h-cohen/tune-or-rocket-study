@@ -53,6 +53,9 @@ check answers: is there a gain to decompose, and does the decomposition say anyt
     W' = U_r · diag(σ(W)) · V_rᵀ, with U_r and V_r Haar-random orthogonal matrices (seeded). This
     keeps each matrix's singular values and Frobenius norm and destroys its singular vectors.
     1-D tensors (biases, norm scales) are permuted within the tensor.
+  - `meanvar` (added 2026-11-23 after the novelty check; Transfusion's control, Raghu et al. 2019,
+    arXiv 1902.07208): every parameter tensor is replaced by iid Normal draws with that tensor's
+    mean and standard deviation. This keeps the first two moments and destroys everything else.
   - `shuffle`: every parameter tensor's entries are permuted within that tensor (seeded). This keeps
     each tensor's value distribution exactly and destroys its structure.
 
@@ -70,7 +73,7 @@ check answers: is there a gain to decompose, and does the decomposition say anyt
     two arms.
   - **S1 holds** if, at one budget or more, `pretrained` beats `random` (mean over seeds) on ≥ 4 of
     6 datasets AND the mean paired gap across datasets exceeds 2 × the mean seed spread.
-  - **S2 holds** if `spectrum` or `shuffle` differs from `pretrained` OR from `random` by more than
+  - **S2 holds** if `meanvar`, `spectrum` or `shuffle` differs from `pretrained` OR from `random` by more than
     2 × seed spread on ≥ 3 of 6 datasets at one budget or more.
   - **S3** is reported as effect ÷ seed spread for each pair; no threshold.
   - **Verdict:**
