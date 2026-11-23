@@ -143,3 +143,23 @@ def test_signal_config_keys():
     c = sr.signal_config("D", ("fraction", 1.0), "mr_hydra", 2)
     assert c == {"model": "mantisv2", "dataset": "D", "budget": "fraction_1.0", "arm": "mr_hydra",
                  "seed": 2, "epochs": 500, "heldout_frac": 0.3}
+
+
+def test_support_draw_follows_seed_and_is_shared_across_arms(env, monkeypatch):
+    embedded = []
+    monkeypatch.setattr(FakeAdapter, "embed",
+                        lambda self, X: (embedded.append(sorted(int(v) for v in X[:, 0, 0].tolist())),
+                                         X[:, 0, :])[1])
+    rows = {}
+    for seed in (0, 1):
+        env["seen"].clear()
+        embedded.clear()
+        for arm in ("pretrained", "random", "meanvar", "spectrum", "shuffle"):
+            rec = sr.run_cell(sr.signal_config("Fake", ("per_class", 5), arm, seed), "cpu")
+            assert rec.extra["support_draw"] == seed
+        sr.run_cell(sr.signal_config("Fake", ("per_class", 5), "probe", seed), "cpu")
+        assert len({tuple(s) for s in env["seen"]}) == 1 and len(env["seen"]) == 5
+        # probe embeds the support rows first, then the held-out rows
+        assert embedded[0] == env["seen"][0]
+        rows[seed] = env["seen"][0]
+    assert rows[0] != rows[1]

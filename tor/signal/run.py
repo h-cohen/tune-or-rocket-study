@@ -142,16 +142,19 @@ def _fit_predict(cfg, dev, X_tr, y_tr, X_ho, n_classes, extra, progress):
 
 
 def run_cell(cfg: dict, device: str, gpu_index: int | None = None, progress=None) -> RunRecord:
-    """Run one cell in-process. Trains on pool[support_draw(...)] only; scores the held-out rows."""
+    """Run one cell in-process. Trains on pool[support_draw(y[pool], budget, draw=seed, dataset)]
+    only; scores the held-out rows. All arms of one (dataset, budget, seed) share the same rows.
+    The probe arm embeds only those support rows (same labels as the other arms): intended."""
     dataset, arm = cfg["dataset"], cfg["arm"]
     budget = _budget_from_key(cfg["budget"])
     X, y = load_train(dataset)
     pool, held = _load_split(dataset)
     classes = np.unique(y)
     yi = np.searchsorted(classes, y)
-    tr = pool[support_draw(y[pool], budget, 0, dataset)]
+    tr = pool[support_draw(y[pool], budget, cfg["seed"], dataset)]
     extra: dict = {"n_train": int(len(tr)), "n_heldout": int(len(held)),
-                   "n_classes": int(len(classes)), "device": str(device)}
+                   "n_classes": int(len(classes)), "device": str(device),
+                   "support_draw": cfg["seed"]}
     rid = f"signal-{dataset}-{cfg['budget']}-{arm}-{cfg['seed']}-{int(time.time() * 1000)}"
     if arm == "rocketpfn" and len(classes) > TABPFN_MAX_CLASSES:
         extra["not_run"] = "tabpfn class limit"
