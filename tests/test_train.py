@@ -72,6 +72,21 @@ def test_train_epochs_records_times_and_losses():
     assert r.diverged is False
 
 
+def _seeded_losses(seed):
+    X, y = _data()
+    torch.manual_seed(0)  # same init for every call; only the train seed varies
+    m = ToyAdapter().classifier(3, "full", 1, 16)
+    return train_epochs(m, X, y, Recipe(1e-3, 0.0, 3, 8), 3, "cpu", seed=seed).losses
+
+
+def test_train_seed_reproducible():
+    assert _seeded_losses(3) == _seeded_losses(3)
+
+
+def test_train_seed_changes_order():
+    assert _seeded_losses(3) != _seeded_losses(4)
+
+
 def test_divergence_detected():
     X, y = _data()
     m = ToyAdapter().classifier(3, "full", 1, 16)

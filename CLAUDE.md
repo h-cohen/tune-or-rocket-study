@@ -18,6 +18,7 @@ Roles: you are the implementation agent. A separate steering agent writes the pa
   (`runs/runlog.jsonl`) or a committed CSV; a missing number is shown as `missing: <reason>`.
 - Phase 0 (current phase) computes NO accuracy, F1 or validation score of any kind. The test split
   is never read: `tor.data.load_test` raises unless `TOR_PHASE` is an integer >= 1 (default "0").
+- Signal phase (Phase 1a): accuracy only on a held-out 30% of the TRAIN split; records kind=signal; exploratory pilot data, never confirmatory; official test splits stay unread.
 - Never state an unverified claim as fact: label it "inferred", "not verified" or "abstract only".
 - Preregister before any confirmatory score exists; never change a preregistered verdict; label
   everything added later as exploratory. Disclose all pilot runs and deviations

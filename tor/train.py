@@ -34,13 +34,19 @@ def _freeze_eval(m: torch.nn.Module) -> None:
 
 
 def train_epochs(model, X, y, recipe: Recipe, epochs: int, device: str, amp: bool = True,
-                 on_epoch=None) -> TrainResult:
+                 on_epoch=None, seed: int | None = None) -> TrainResult:
     """Train for up to `epochs`. bf16 autocast only if `amp` and device is CUDA (ignored on CPU).
 
     `on_epoch(result)` (optional) is called after each epoch's time is recorded.
+    `seed` (optional): calls torch.manual_seed(seed) and draws each epoch's permutation from a
+    CPU torch.Generator seeded with `seed` (indices moved to the device); None = unseeded.
     Stops at the first non-finite loss: that epoch's loss is recorded as nan, diverged=True.
     """
     dev = torch.device(device)
+    gen = None
+    if seed is not None:
+        torch.manual_seed(seed)
+        gen = torch.Generator().manual_seed(seed)
     use_amp = amp and dev.type == "cuda"
     model.to(dev).train()
     _freeze_eval(model)
@@ -59,7 +65,10 @@ def train_epochs(model, X, y, recipe: Recipe, epochs: int, device: str, amp: boo
         if dev.type == "cuda":
             torch.cuda.synchronize(dev)
         t0 = time.perf_counter()
-        perm = torch.randperm(n, device=dev)
+        if gen is None:
+            perm = torch.randperm(n, device=dev)
+        else:
+            perm = torch.randperm(n, generator=gen).to(dev)
         total, bad = 0.0, False
         for i in range(0, n, recipe.batch_size):
             idx = perm[i : i + recipe.batch_size]

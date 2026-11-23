@@ -13,7 +13,7 @@ from pathlib import Path
 
 from tor.config import get_settings, redact
 
-KINDS = ("probe", "smoke", "baseline", "tabpfn_limits", "availability")
+KINDS = ("probe", "smoke", "baseline", "tabpfn_limits", "availability", "signal")
 STATUSES = ("ok", "oom", "diverged", "error")
 NOT_RUN_PREFIX = "not_run: "
 # Hardware-independent not_run statuses written by the probe/smoke planners.

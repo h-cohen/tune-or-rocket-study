@@ -14,3 +14,4 @@ Controller rulings binding on tasks:
 - FMAdapter: class attrs `supported_modes`, `supports_grad_ckpt`, `lora_targets`; `classifier(n_classes, mode, n_channels, seq_len, grad_ckpt=False, seed=0)`; `is_available()` classmethod; `get_adapter(name)`; registry skips only ImportError/AdapterUnavailable.
 - Env: conda env at /data/hadar/envs/tor (python 3.11). Run python/pytest via `/data/hadar/envs/tor/bin/python -m pytest`.
 - Env note: conda install requires CONDA_NO_PLUGINS=true and --solver classic (libmamba broken). torch 2.14.1+cu126 installed.
+- Signal phase (Phase 1a): accuracy only on a held-out 30% of the TRAIN split; records kind=signal; exploratory pilot data, never confirmatory; official test splits stay unread.
