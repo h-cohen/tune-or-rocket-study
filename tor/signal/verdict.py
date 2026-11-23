@@ -48,20 +48,32 @@ def _usable(r) -> bool:
 
 
 def _collect(records):
-    """accs[(dataset, budget, arm)] = {seed: accuracy}; returns accs, excluded Counter, datasets."""
+    """Rule: the last ok record (with an accuracy) per (dataset, budget, arm, seed) in file order
+    wins; earlier ok records for the same key are counted as duplicates. A failed record
+    (error/diverged/timeout/not_run/accuracy None) is excluded only if no ok record exists for
+    its key; otherwise it is counted as a superseded failure.
+    Returns accs[(dataset, budget, arm)] = {seed: accuracy}, excluded, superseded, n_dup, datasets."""
     accs = defaultdict(dict)
-    excluded = Counter()
+    ok_keys = set()
+    failed = []
+    n_dup = 0
     datasets = set()
     for r in records:
         if r.kind != "signal":
             continue
-        datasets.add(r.config["dataset"])
-        if not _usable(r):
-            excluded[r.status] += 1
-            continue
-        accs[(r.config["dataset"], r.config["budget"], r.config["arm"])][r.config["seed"]] = \
-            float(r.extra["accuracy"])
-    return accs, excluded, datasets
+        c = r.config
+        datasets.add(c["dataset"])
+        key = (c["dataset"], c["budget"], c["arm"], c["seed"])
+        if _usable(r):
+            if key in ok_keys:
+                n_dup += 1
+            ok_keys.add(key)
+            accs[key[:3]][c["seed"]] = float(r.extra["accuracy"])
+        else:
+            failed.append((key, r.status))
+    excluded = Counter(st for k, st in failed if k not in ok_keys)
+    superseded = Counter(st for k, st in failed if k in ok_keys)
+    return accs, excluded, superseded, n_dup, datasets
 
 
 def _pair_stats(accs, datasets, budget, a, b):
@@ -76,7 +88,7 @@ def _pair_stats(accs, datasets, budget, a, b):
 
 
 def verdict(records) -> dict:
-    accs, excluded, datasets = _collect(records)
+    accs, excluded, superseded, n_dup, datasets = _collect(records)
     budgets = sorted({k[1] for k in accs})
     pairs = {}
     for (d, b, arm), s in accs.items():
@@ -118,7 +130,8 @@ def verdict(records) -> dict:
                    "n_datasets": s1_n},
             "S2": {"holds": any(v["holds"] for v in s2_pb.values()), "per_budget": s2_pb,
                    "n_datasets": s2_n},
-            "S3": s3, "pairs": pairs, "excluded": dict(excluded), "n_datasets_total": len(datasets),
+            "S3": s3, "pairs": pairs, "excluded": dict(excluded), "superseded": dict(superseded),
+            "duplicates": n_dup, "n_datasets_total": len(datasets),
             "budgets": budgets}
 
 
@@ -140,13 +153,23 @@ def render(records) -> str:
                         if "tabpfn_random_state" in r.extra})
     if tabpfn_rs:
         L += [f"- Recorded tabpfn_random_state values: {tabpfn_rs}", ""]
-    n_ok = sum(1 for r in records if _usable(r))
-    L += ["## Counts", "", f"- signal records read: {len(records)}",
-          f"- usable (status ok with accuracy): {n_ok}",
-          f"- excluded records: {len(records) - n_ok}"]
+    n_ex = sum(v["excluded"].values())
+    n_sup = sum(v["superseded"].values())
+    n_ok = len(records) - n_ex - n_sup - v["duplicates"]
+    L += ["## Counts", "", "Rule: the last ok record per (dataset, budget, arm, seed) in file order "
+          "wins. A failed record is excluded only if no ok record exists for its key.", "",
+          f"- signal records read: {len(records)}",
+          f"- usable ok cells (after de-duplication): {n_ok}",
+          f"- duplicate ok records (last in file order wins): {v['duplicates']}",
+          f"- excluded records: {n_ex}"]
     for k, n in sorted(v["excluded"].items()):
         L.append(f"  - {k}: {n}")
-    L += [f"- datasets seen: {total}", ""]
+    L.append(f"- superseded failures: {n_sup}")
+    for k, n in sorted(v["superseded"].items()):
+        L.append(f"  - {k}: {n}")
+    L += [f"- datasets seen: {total}",
+          f"- S1 n_datasets (max over budgets): {v['S1']['n_datasets']}",
+          f"- S2 n_datasets (max over budgets and pairs): {v['S2']['n_datasets']}", ""]
     L += ["## S1", ""]
     for b, s in v["S1"]["per_budget"].items():
         L.append(f"- {b}: wins {s['wins']} of {s['n_datasets']} eligible datasets (of {total} seen); "
