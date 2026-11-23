@@ -1,0 +1,50 @@
+# Novelty check: statistics-vs-knowledge decomposition of pretrained-weight benefit
+
+Date of search: 2026-11-23. Sources opened: arXiv PDFs (pdftotext of full text) and arXiv API metadata. Every ID below was opened by me in this session. "Read" labels are honest: full text was downloaded for all PDFs, but only sections relevant to the question were read closely unless marked read-in-full.
+
+## 1. Verdict for time series: PARTIAL OVERLAP (decomposition itself: none found)
+
+No paper found that fine-tunes (or evaluates) a time-series model from a control init that keeps per-layer weight statistics (shuffled within layer, Mean/Var resampled, spectrum-matched, mimetic) while destroying learned structure. All time-series work found uses only a *default random init* as the control, which conflates "statistics/scale/spectrum" with "learned knowledge".
+
+Closest time-series papers:
+- Isiacik & Ifrim, arXiv:2610.30950 (NeurIPS 2026 TS-LIMITS workshop). Pretrained vs 5 default-random-init variants of 7 TSFM checkpoints (MOMENT, Mantis, UniTS, NuTime) on UEA MTSC, FROZEN encoder + ridge/LR/SVM/RF. Gain only +1.43 to +5.19 pp; ROCKET/Hydra/Quant competitive. This is the nearest and directly adjacent to "tune or rocket". It does NOT use stat-preserving controls and does NOT fine-tune.
+- Roger et al., arXiv:2511.11622 (TS forecasting, Chronos-style tokenizers): pretrained vs random init, interacts with tokenizer; no stat-preserving control.
+- Negative-control EEG benchmark, arXiv:2607.24519: fully random init of REVE beat pretrained REVE in one control (0.667 vs 0.570 AUROC); frozen probes, default random init only.
+- Also cited by 2610.30950 as related (NOT opened by me, hearsay only, do not cite without reading): Yang et al. 2026, random vs pretrained Mantis on 4 EEG benchmarks.
+- arXiv:2611.17031 (vision FM as EEG FM): has a "random init" ablation column; not a stat-preserving control. Abstract/grep only.
+
+## 2. Closest prior work, any domain
+
+| Title | Authors | Year | ID / URL | Control init used | Fine-tuned or frozen | Domain | Finding (one line) | How read |
+|---|---|---|---|---|---|---|---|---|
+| Transfusion: Understanding Transfer Learning for Medical Imaging | Raghu, Zhang, Kleinberg, Bengio | 2019 | arXiv:1902.07208 https://arxiv.org/abs/1902.07208 | "Mean Var init": per-layer iid N(mean, var of pretrained layer), destroys features. Also (App. F.2) "Sampling Init" (iid from empirical pretrained weight distribution) and "Shuffled Init" (random shuffle of pretrained weights); BN variants | Fine-tuned (trained end-to-end) | Vision (ResNet50, medical imaging) | Weight scaling alone gives much of the convergence speedup; Mean Var init reaches 95.8% vs 96.0% pretrained / 95.9% random on retina at 100k, 94.4% vs 94.6% pretrained / 92.2% random at small data | Method + results sections and App. F (text extracted); not read in full |
+| What is being transferred in transfer learning? | Neyshabur, Sedghi, Zhang | 2020 | arXiv:2008.11687 https://arxiv.org/abs/2008.11687 | Perturbs the INPUT (block-shuffled images) to separate feature reuse from low-level statistics; no weight-level control init | Fine-tuned | Vision | Part of transfer benefit is low-level data statistics; pretrained model stays in same loss basin | Abstract + intro + shuffling section (text); not full |
+| Mimetic Initialization of Self-Attention Layers | Trockman, Kolter | 2023 | arXiv:2305.09828 https://arxiv.org/abs/2305.09828 | Closed-form init mimicking structure seen in pretrained attention weights (W_Q W_K^T ~ I, W_V W_proj ~ -I); data-free | Trained from scratch (no pretraining) | Vision (ViT), some LM | Mimicking pretrained weight structure speeds training, +5% CIFAR-10, +4% ImageNet; it injects structure, not just statistics | Abstract + intro; method not read in detail |
+| Mimetic Initialization Helps State Space Models Learn to Recall | Trockman, Harutyunyan, Kolter, Kumar, Bhojanapalli | 2024 | arXiv:2410.11135 https://arxiv.org/abs/2410.11135 | Structured init making SSM layers mimic attention maps | Trained from scratch | Language/SSM (Mamba) | Init alone enables copy/recall learning | Abstract + intro only |
+| Mimetic Initialization of MLPs | Trockman, Kolter | 2026 (ICLR-W 2025) | arXiv:2602.07156 https://arxiv.org/abs/2602.07156 | Nonzero-mean first MLP layer, inspired by pretrained weights | Trained from scratch | Vision | Small speedups, additive with spatial mimetic inits | Abstract + intro (short paper, mostly read) |
+| Initializing Models with Larger Ones (weight selection) | Xu, Chen, Vishniakov, Yin et al. | 2023 | arXiv:2311.18823 https://arxiv.org/abs/2311.18823 | Subset of weights from a pretrained larger model (this is knowledge-carrying, not a control) | Fine-tuned/trained | Vision | Selected pretrained weights speed up and improve small models | Abstract only |
+| Conditioned Initialization for Attention | Saratchandran, Lucey | 2026 | arXiv:2609.07086 https://arxiv.org/abs/2609.07086 | Init that lowers condition number of Q/K/V spectra; contrasts with mimetic init | Trained from scratch | Vision/language | Spectral conditioning at init speeds convergence | Abstract + intro; spectral-init relevance |
+| Predicting trends in the quality of SOTA neural networks without access to training or testing data | Martin, Peng, Mahoney | 2020 | arXiv:2002.06716 https://arxiv.org/abs/2002.06716 | None (descriptive weight-spectrum analysis of pretrained models, heavy-tailed self-regularization) | n/a | Vision/NLP | Spectral shape of pretrained weights tracks quality; no init-control or transfer experiment | Abstract only |
+| Spectral Signatures of Large Language Models | Zhang, Prasad, Hu, Liu et al. | 2026 | arXiv:2607.03377 https://arxiv.org/abs/2607.03377 | None (HTSR spectral descriptors as data-free model signatures) | n/a | Language | Spectral signature robust through post-training | Abstract only |
+| Random Initialization as a Baseline for Time Series Foundation Models | Isiacik, Ifrim | 2026 | arXiv:2610.30950 https://arxiv.org/abs/2610.30950 | Default random init (5 seeds), architecture-matched | Frozen (random "not pretrained or fine-tuned") | Time series classification (UEA) | Pretraining gives modest +2.58 pp avg; ROCKET/Hydra/Quant competitive | Abstract, intro, related work, sec 3 method (text); results tables skimmed |
+| A Negative-Control Protocol for Clinical EEG Foundation-Model Benchmarks | (not recorded) | 2026 | arXiv:2607.24519 https://arxiv.org/abs/2607.24519 | Fully random init, label permutation | Frozen probes | EEG | Random REVE beat pretrained REVE in one control | Abstract + grep only |
+| Small Vocabularies, Big Gains: Pretraining and Tokenization in Time Series Models | Roger, Legate, Rasul, Nevmyvaka, Rish | 2025 | arXiv:2511.11622 https://arxiv.org/abs/2511.11622 | Default random init vs pretrained | Trained | TS forecasting | Pretraining helps optimisation/alignment, interacts with tokenizer | Abstract + intro |
+
+Notes: Transfusion is the single closest precedent to the proposed decomposition (per-layer statistics kept, features destroyed, fine-tuned, plus a within-layer shuffle control), but it is ResNet50 on medical imaging, convergence-speed focused, and covers only mean/variance (and empirical distribution via shuffle), not spectrum.
+
+## 3. What our contribution must add to be novel
+
+1. Domain: time series (TSFMs and TSC). Nobody has run stat-preserving controls there; 2610.30950 uses only default random init and frozen encoders.
+2. Fine-tuning regime: 2610.30950 is frozen-only. Fine-tune from each control (the "tune" in tune-or-rocket) and compare to ROCKET.
+3. A graded ladder of controls, not one: default random < Mean/Var (Transfusion) < within-layer shuffle (same marginal distribution) < spectrum-matched random (pretrained singular values, random singular vectors) < pretrained. Spectrum-matched is not in Transfusion or any paper found; it is the main new lever. Include per-layer-type handling (norms/embeddings/patch-embed) and mimetic init as an optional rung.
+4. A quantitative decomposition: report the fraction of (pretrained minus default-random) gap recovered by each rung, with paired stats across datasets (Wilcoxon + Holm, as 2610.30950 does), multiple seeds, and across several TSFMs (MOMENT, Mantis, etc.), at several data sizes and metrics (accuracy and convergence speed, since Transfusion shows scale mainly affects speed).
+5. Must cite and distinguish from: Transfusion (closest), Neyshabur et al. (input-level, not weight-level), Trockman mimetic papers (structure injected, trained from scratch, no pretrained-vs-control decomposition), 2610.30950 (TS, frozen, default random).
+6. Caveat: with shuffled/Mean-Var controls, normalisation layers and scale-sensitive heads can still carry information; document what each control preserves and destroys.
+
+## 4. Searches that failed or were blocked
+
+- Semantic Scholar API: HTTP 429 (rate limited) on first request; not retried further. OpenReview and general web search not used (WebSearch/WebFetch not loaded; time spent on arXiv API instead). Coverage is therefore arXiv-only; non-arXiv venues (OpenReview-only, ACL Anthology, Interspeech) are unchecked.
+- arXiv API over http:// returned 301; https:// worked.
+- Zero-hit arXiv queries: "spectrum + pretrained + shuffled + fine-tuning"; "weight shuffling + pretrained"; "shuffled weights + pretrained"; "permuted weights + fine-tuning"; "weight statistics + pretrained + transfer"; "data-free + initialization + pretrained statistics"; "singular values + pretrained + random + initialization + transfer"; "time series + foundation + shuffled weights"; spectrum-matched/singular-value-preserving random init for language models; "scale of pretrained weights + fine-tuning". Absence of hits is weak evidence only, since arXiv keyword search is literal.
+- Speech domain: no dedicated queries beyond the generic ones; unchecked.
+- Not opened: Yang et al. 2026 (Mantis on EEG, cited by 2610.30950), Mantis/MantisV2/UTICA papers (only titles seen), Raghu "Shuffled Init" result numbers (only the definition was read).
