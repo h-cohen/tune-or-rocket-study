@@ -41,7 +41,7 @@ check answers: is there a gain to decompose, and does the decomposition say anyt
 
   The list is committed before any run and recorded as signal-check (pilot-exposed) data. It
   excludes ShapeletSim (the smoke dataset).
-- **Budgets:** 5 per class (drawn from the 70% pool by the existing `support_draw` rule, draw 0) and
+- **Budgets:** 5 per class (drawn from the 70% pool by the existing `support_draw` rule, draw index = training seed, so seed spread includes support-sampling variance; ruling 2026-11-23) and
   100% of the 70% pool.
 - **Model:** mantisv2 (4.19M parameters; synthetic-only pretraining, so S1 cannot be inflated by
   UCR exposure).

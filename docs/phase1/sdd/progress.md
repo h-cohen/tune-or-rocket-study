@@ -35,3 +35,9 @@ Common rules: docs/phase0/sdd/implementer-common.md + path overrides in docs/pha
 - Task 3 review (opus): Approved. Reviewer check on real MantisV2 backbone: every control changes all 4,188,672 elements (0 tensors unchanged); no learned positional params; scalar_encoders (1,32) rank-1 under spectrum (norm kept only).
 - Task 3: minor (deferred): meanvar computes in float32; slow test asserts any() not all() changed; meanvar change-assert only for >=1000-element tensors. Disclosure for the methods: a constant tensor passes unchanged through meanvar/shuffle (not the case for MantisV2).
 - Task 3: complete (commits 9e6db5d..299cd67, review clean)
+- Task 4: dispatched (BASE b17111f)
+- Task 4: implementer DONE_WITH_CONCERNS 7be378d (170 passed; class-limit status not_run treated as done; probe LR on support rows — controller: correct, same labels as other arms; default --timeout 7200 implementer's choice, check vs dry run). Review (opus) dispatched.
+- Task 4 review (opus): Approved; no leakage; wiring, seeds, lease, resume, accuracy verified.
+- Ruling (T4, before any score): support draw index = seed (draws 0,1,2) instead of draw 0 for all seeds — with a fixed draw the seed spread omits support-sampling variance, understating noise and biasing S1/S2 toward "holds" — arms stay paired within a seed — cost if wrong: none for 100% budget (identical); slightly noisier 5/class estimates. Spec/plan text updated.
+- Task 4: minor (deferred): probe embeds support rows only (intended: same labels as other arms; spec note added); resume test covers only ok/timeout; no success-path tests for spectrum/shuffle/rocketpfn/mr_hydra or diverged branch.
+- Task 4: fix round 1/5 sent (support draw = seed).

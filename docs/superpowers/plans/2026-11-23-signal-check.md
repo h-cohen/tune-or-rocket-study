@@ -24,7 +24,7 @@ TRAIN split, and compute the S1/S2/S3 verdict.
 - Never read an official test split. `tor.data.load_test` is never imported by `tor/signal/`. `TOR_PHASE` stays "0".
 - Records: `kind="signal"`, statuses `ok` / `oom` / `diverged` / `error` / `not_run: <reason>`; every number in the verdict comes from records.
 - Model `mantisv2` only; recipe = `MantisV2Adapter().default_recipe()` (lr 2e-4, wd 0.05, 500 epochs, batch 128, warmup_frac 0.02), last epoch, no early stopping.
-- Budgets `("per_class", 5)` draw 0 and `("fraction", 1.0)`; seeds `(0, 1, 2)`; held-out fraction 0.3; 6 datasets.
+- Budgets `("per_class", 5)` with draw index = seed and `("fraction", 1.0)`; seeds `(0, 1, 2)`; held-out fraction 0.3; 6 datasets.
 - Dataset eligibility: archive UCR, equal_length, not missing, length ≥ 16, 2 ≤ classes ≤ 10, every class ≥ 8 series in the 70% pool, name ≠ ShapeletSim.
 - Arms: `pretrained`, `random`, `meanvar`, `spectrum`, `shuffle` (full fine-tuning) and `probe`, `rocketpfn`, `mr_hydra`.
 - Decision rules exactly as in the spec "Decision rules" bullet. Seed spread = pooled SD over seeds of the two arms compared.
