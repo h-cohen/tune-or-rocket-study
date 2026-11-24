@@ -44,7 +44,7 @@ User ruling 2026-11-24: no retention/privacy restriction on model choice.
 | Code review & verification | `opencode-go/kimi-k3.1-pro` | 15/60/20 | Different model family from the implementer so errors are not shared. |
 | Debugging & anomaly diagnosis | `opencode-go/deepseek-v4-pro` | 15/60/20 | Third family; 384K output for long diagnoses. Needs Global region per docs. |
 | Routine launching & monitoring | `opencode-go/glm-5.3` | 200/400/205 | Highest quota among the models, reliable for scripted launches and checks. |
-| Log parsing & metric extraction | `opencode-go/deepseek-v4.1-flash` | 100/200/105 | Fast, very high quota. Fallback if overloaded: `opencode-go/hy4-flash-free` (free). |
+| Log parsing & metric extraction (blocked 2026-11-24: needs the Global region setting; use `opencode-go/glm-5.3` until enabled) | `opencode-go/deepseek-v4.1-flash` | 100/200/105 | Fast, very high quota. Fallback if overloaded: `opencode-go/hy4-flash-free` (free). |
 
 Effort/variant: never pass a `#variant` suffix; every role uses the model's default effort.
 
