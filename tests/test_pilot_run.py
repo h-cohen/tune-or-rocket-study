@@ -194,6 +194,59 @@ def test_oom_retry_cells_only_latest_failed_uncheckpointed(tmp_path):
     assert oom_retry_cells(log) == []
 
 
+def test_ft_tabpfn_oom_retries_parent_full_cell(tmp_path):
+    from tor.signal.pilot import oom_retry_cells, pilot_config
+
+    log = tmp_path / "runlog.jsonl"
+    ft = pilot_config("mantisv2", "Car", ("per_class", 5), "full", 0)
+    ft["arm"] = "ft_tabpfn"
+    append(new_record("ft-oom", "pilot", ft, "oom"), log)
+
+    retries = oom_retry_cells(log)
+    expected = {**ft, "arm": "full", "grad_ckpt": True}
+    assert retries == [expected]
+
+
+def test_ft_tabpfn_and_full_oom_produce_one_full_retry(tmp_path):
+    from tor.signal.pilot import oom_retry_cells, pilot_config
+
+    log = tmp_path / "runlog.jsonl"
+    full = pilot_config("mantisv2", "Car", ("per_class", 5), "full", 0)
+    ft = {**full, "arm": "ft_tabpfn"}
+    append(new_record("full-oom", "pilot", full, "oom"), log)
+    append(new_record("ft-oom", "pilot", ft, "oom"), log)
+
+    retries = oom_retry_cells(log)
+    assert retries == [{**full, "grad_ckpt": True}]
+
+
+def test_oom_retry_never_returns_ft_tabpfn_config(tmp_path):
+    from tor.signal.pilot import oom_retry_cells, pilot_config
+
+    log = tmp_path / "runlog.jsonl"
+    full = pilot_config("mantisv2", "Car", ("per_class", 5), "full", 0)
+    ft = {**full, "arm": "ft_tabpfn"}
+    append(new_record("ft-oom", "pilot", ft, "oom"), log)
+    append(new_record("full-oom", "pilot", full, "oom"), log)
+
+    retries = oom_retry_cells(log)
+    assert retries
+    assert all(cfg["arm"] != "ft_tabpfn" for cfg in retries)
+
+
+def test_successful_ft_tabpfn_record_suppresses_parent_retry(tmp_path):
+    from tor.signal.pilot import oom_retry_cells, pilot_config
+
+    log = tmp_path / "runlog.jsonl"
+    full = pilot_config("mantisv2", "Car", ("per_class", 5), "full", 0)
+    ft = {**full, "arm": "ft_tabpfn"}
+    append(new_record("full-ok", "pilot", full, "ok"), log)
+    append(new_record("ft-ok", "pilot", ft, "ok"), log)
+    append(new_record("later-ft-oom", "pilot", ft, "oom"), log)
+
+    assert oom_retry_cells(log) == []
+
+
 def test_grad_ckpt_oom_retry_post_appends_full_and_ft_tabpfn(tmp_path):
     from tor.signal.pilot import append_result, oom_retry_cells, pilot_config, split_ft_tabpfn
     from tor.signal.run import run_plan

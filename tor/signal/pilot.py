@@ -362,16 +362,42 @@ def _pilot_key(config: dict) -> str:
 
 
 def oom_retry_cells(runlog: Path) -> list[dict]:
-    """Return one grad-checkpoint retry for each latest uncheckpointed OOM cell."""
+    """Return one grad-checkpoint retry per eligible cell, never for derived arms."""
+    cell_arms = set((*FT_MODES, "probe", *FREE_ARMS))
     latest: dict[str, RunRecord] = {}
-    for rec in read_all(Path(runlog)):
-        if rec.kind == "pilot":
-            latest[_pilot_key(rec.config)] = rec
-    retries = []
+    records = [rec for rec in read_all(Path(runlog)) if rec.kind == "pilot"]
+    successful_full_with_ft: set[str] = set()
+    checkpointed_full: set[str] = set()
+    for rec in records:
+        arm = rec.config.get("arm")
+        if arm == "full":
+            full_key = _pilot_key(rec.config)
+            if rec.config.get("grad_ckpt", False):
+                checkpointed_full.add(full_key)
+            ft_result = rec.extra.get("ft_tabpfn")
+            if rec.status == "ok" and isinstance(ft_result, dict) and ft_result.get("status") == "ok":
+                successful_full_with_ft.add(full_key)
+        elif arm == "ft_tabpfn" and rec.status == "ok":
+            full_config = {**rec.config, "arm": "full"}
+            successful_full_with_ft.add(_pilot_key(full_config))
+        latest[_pilot_key(rec.config)] = rec
+    retries: dict[str, dict] = {}
     for rec in latest.values():
-        if rec.status == "oom" and not rec.config.get("grad_ckpt", False):
-            retries.append({**rec.config, "grad_ckpt": True})
-    return retries
+        arm = rec.config.get("arm")
+        if rec.status != "oom" or rec.config.get("grad_ckpt", False):
+            continue
+        if arm == "ft_tabpfn":
+            config = {**rec.config, "arm": "full"}
+        elif arm in cell_arms:
+            config = dict(rec.config)
+        else:
+            continue
+        config["grad_ckpt"] = True
+        full_key = _pilot_key(config)
+        if full_key in successful_full_with_ft or full_key in checkpointed_full:
+            continue
+        retries.setdefault(full_key, config)
+    return list(retries.values())
 
 
 def append_result(rec: RunRecord, path: Path) -> None:
