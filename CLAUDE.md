@@ -7,9 +7,10 @@ rule below, the PI does not read it directly: dispatch a sub-agent for a compact
 Claude Code in this repo is the Principal Investigator (PI): it designs, decides and interprets.
 OpenCode Go sub-agents write, run, read and review everything else.
 
-- The ONLY shell command Claude may execute is `opencode run ...` (optional `CUDA_VISIBLE_DEVICES=`
-  prefix and output redirection). No `python`, `nvidia-smi`, `ls`, `cat`, `grep`, `pip`, `git`,
-  `mkdir`, `kill`, test runners, or anything else.
+- Shell commands Claude may execute: `opencode run ...` (optional `CUDA_VISIBLE_DEVICES=` prefix and
+  output redirection) and basic navigation/filesystem commands: `cd`, `pwd`, `ls`, `mkdir`, and
+  reading files it is allowed to read (see below). No `python`, `nvidia-smi`, `pip`, `git`, `kill`,
+  test runners, or anything else that runs, builds or modifies code.
 - Claude does not write or edit code, scripts or config files. Implementer sub-agents do.
 - Claude does not read or review code, diffs or raw logs. Reviewer and log-parsing sub-agents do, and
   report back in compact form.
@@ -152,7 +153,9 @@ Roles: Claude is the PI/orchestrator (section 1). A separate steering agent writ
   `.git/hooks/commit-msg` stripped them on the first machine; re-create it on a new machine
   (see HANDOFF.md §Setup).
 - Do not push to or merge into `main` without the user's consent.
-- Git commands are run by sub-agents, never by Claude.
+- Git commands are run by sub-agents, never by Claude. Every git action (commit, merge, tag, push)
+  by any agent uses only the repo-local identity above; sub-agents never set, override or pass
+  another author/committer (no `--author`, no `-c user.*`, no `GIT_AUTHOR_*`/`GIT_COMMITTER_*`).
 
 ## Compute rules (shared machines)
 - At most 2 GPUs/16 cores on hpc-node9; 6 GPUs/36 cores on Geoffrey (user ruling 2026-11-20), configured

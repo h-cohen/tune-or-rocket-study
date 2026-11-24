@@ -52,3 +52,7 @@ Common rules: docs/phase0/sdd/implementer-common.md + path overrides in docs/pha
 - Task 5: minor (parked): ok-with-accuracy-None records labelled "ok" in the excluded breakdown (better "ok_no_accuracy").
 - Task 5: complete (commits 5936c55..45fdf36, review clean). All 5 implementation tasks complete; Task 6 (dry run, launch, verdict) is controller work.
 - Ruling (user-approved 2026-11-23, before any score read): a cell that times out at 7200 s is retried once with --timeout 21600; no dataset swap; still timed out = reported missing with denominators. Full run launched (nohup): pass 1 --timeout 7200, pass 2 --timeout 21600.
+
+## Phase 1 pilot
+- Plan: docs/superpowers/plans/2026-11-24-phase1-pilot.md; spec: experiments/specs/phase1-pilot.md. Implementers/reviewers via opencode (CLAUDE.md §1-2).
+- Task 1: complete (commits 49f4808..a0e0b3a, review experiments/reviews/phase1-pilot_r1.md APPROVE, 190/190 fast tests)
