@@ -331,3 +331,61 @@ def test_pilot_results_log_schema_and_status_mapping(tmp_path):
     assert line["duration_sec"] == 3.5 and line["gpu"] == "Example GPU"
     assert line["status"] == "error" and "not_run: class limit" in line["notes"]
     assert "pilot-run-17" in line["notes"]
+
+
+@pytest.mark.parametrize(
+    ("failure", "expected"),
+    [
+        ("timeout", "not_run: timeout"),
+        ("no_gpu", "not_run: no idle GPU"),
+        ("crash", "error"),
+    ],
+)
+def test_isolated_pilot_failures_are_logged(tmp_path, monkeypatch, failure, expected):
+    from tor.config import Settings
+    from tor.probes import memtime
+    from tor.signal import pilot, run
+    from tests import pilot_failure_fakes
+
+    monkeypatch.setenv(memtime.EXTRA_MODULES_ENV, "tests.pilot_failure_fakes")
+    monkeypatch.setenv("TOR_PILOT_FAKE_NO_GPU", "1" if failure == "no_gpu" else "0")
+    cfg = pilot.pilot_config("mantisv2", "Car", ("per_class", 5), "head", 0)
+    timeout = 0.2 if failure == "timeout" else 10
+    run_cfg = pilot_failure_fakes.sleep_cfg if failure == "timeout" else (
+        pilot_failure_fakes.ok_cfg if failure == "no_gpu" else pilot_failure_fakes.crash_cfg
+    )
+    runner = memtime.isolated_runner(
+        timeout, device=None if failure == "no_gpu" else "cpu",
+        run_cfg=run_cfg, kind="pilot",
+    )
+    monkeypatch.setattr(run, "get_settings", lambda: Settings(
+        phase="0", cache_dir=tmp_path, repo_root=tmp_path,
+        runlog_path=tmp_path / "default.jsonl", max_gpus=1, max_cores=1,
+    ))
+    runlog, results = tmp_path / "runlog.jsonl", tmp_path / "results.jsonl"
+
+    records = run.run_plan(
+        [cfg], lambda _arm: runner, runlog, jobs=1, kind="pilot",
+        post=pilot.split_ft_tabpfn,
+        on_append=lambda rec: pilot.append_result(rec, results),
+    )
+
+    assert len(records) == 1
+    rec = records[0]
+    assert rec.kind == "pilot" and rec.config == cfg
+    assert rec.run_id.startswith("pilot-")
+    assert rec.status == "error" if expected == "error" else rec.status.startswith(expected)
+    assert read_all(runlog)[0].config == cfg
+    result = json.loads(results.read_text())
+    assert result["run_id"] == rec.run_id and result["params"] == cfg
+    assert result["status"] == "error"
+
+
+def test_signal_config_failure_run_id_falls_back_to_arm():
+    from tor.probes.memtime import _rid
+    from tor.signal.run import signal_config
+
+    cfg = signal_config("Car", ("per_class", 5), "head", 0)
+
+    assert "mode" not in cfg
+    assert _rid(cfg, "signal").startswith("signal-mantisv2-head-")

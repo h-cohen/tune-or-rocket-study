@@ -184,7 +184,8 @@ def _body(adapter_name, mode, shape, n_series, warmup_epochs, timed_epochs, grad
 # ---------------------------------------------------------------- isolation
 
 def _rid(cfg: dict, kind: str = "probe") -> str:
-    return f"{kind}-{cfg['model']}-{cfg['mode']}-{int(time.time() * 1000)}"
+    cell = cfg.get("mode", cfg.get("arm", "unknown"))
+    return f"{kind}-{cfg['model']}-{cell}-{int(time.time() * 1000)}"
 
 
 def _not_run(cfg: dict, reason: str, extra: dict | None = None, kind: str = "probe") -> RunRecord:
