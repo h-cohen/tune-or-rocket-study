@@ -55,6 +55,60 @@ def test_dedup_oom_then_ok_checkpoint_counts_one_retry(tmp_path):
     assert summary["counts"]["grad_ckpt_retries"] == 1
 
 
+def test_grad_ckpt_retry_count_uses_all_records_and_arms(tmp_path):
+    records = [
+        rec("d1", "mantisv2", "full", 0, None,
+            status="oom", grad_ckpt=True, run_id="checkpoint-retry"),
+        rec("d1", "mantisv2", "full", 0, 0.75, run_id="later-success"),
+        rec("d2", "none", "rocketpfn", 1, None,
+            status="oom", grad_ckpt=True, run_id="free-arm-retry"),
+        rec("d2", "none", "rocketpfn", 1, 0.6, run_id="free-arm-success"),
+    ]
+
+    summary = summarise(load_cells(write_log(tmp_path / "synthetic.jsonl", records)))
+
+    assert summary["counts"]["grad_ckpt_retries"] == 2
+    assert summary["counts"]["grad_ckpt_retry_keys_ok"] == 2
+
+
+def test_full_and_linked_ft_tabpfn_costs_sum_to_distinct_wall_time(tmp_path):
+    full = rec(
+        "d1", "mantisv2", "full", 0, 0.8, run_id="full-run",
+        cost={"wall_s": 100, "peak_gpu_mem_mib": 400},
+    )
+    ft = rec(
+        "d1", "mantisv2", "ft_tabpfn", 0, 0.7, run_id="ft-run",
+        cost={"wall_s": 20, "peak_gpu_mem_mib": 200},
+        extra={"from_full_run_id": "full-run"},
+    )
+
+    costs = summarise(load_cells(write_log(tmp_path / "synthetic.jsonl", [full, ft])))["costs"]
+
+    assert math.isclose(costs[("mantisv2", "full")]["total_hours"], 80 / 3600)
+    assert math.isclose(costs[("mantisv2", "ft_tabpfn")]["total_hours"], 20 / 3600)
+    assert math.isclose(
+        sum(cost["total_hours"] for cost in costs.values()),
+        100 / 3600,
+    )
+
+
+def test_unlinked_ft_tabpfn_cost_is_missing_without_adjusting_full(tmp_path):
+    full = rec(
+        "d1", "mantisv2", "full", 0, 0.8, run_id="full-run",
+        cost={"wall_s": 100, "peak_gpu_mem_mib": 400},
+    )
+    ft = rec(
+        "d1", "mantisv2", "ft_tabpfn", 0, 0.7, run_id="ft-run",
+        cost={"wall_s": 20, "peak_gpu_mem_mib": 200},
+    )
+
+    costs = summarise(load_cells(write_log(tmp_path / "synthetic.jsonl", [full, ft])))["costs"]
+
+    assert math.isclose(costs[("mantisv2", "full")]["total_hours"], 100 / 3600)
+    assert costs[("mantisv2", "ft_tabpfn")]["gpu_hours"] == "missing: unlinked"
+    assert costs[("mantisv2", "ft_tabpfn")]["total_hours"] == "missing: unlinked"
+
+
 def test_hand_computed_delta_table_and_pooled_seed_sd(tmp_path):
     records = []
     values = {

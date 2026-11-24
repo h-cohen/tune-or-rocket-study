@@ -36,10 +36,12 @@ def load_cells(runlog: Path) -> pd.DataFrame:
 
     rows = []
     duplicates = 0
+    selected_by_key = {}
     for key, group in grouped.items():
         duplicates += len(group) - 1
         ok_records = [record for record in group if record.status == "ok"]
         record = (ok_records or group)[-1]
+        selected_by_key[key] = record
         config = record.config
         extra = record.extra or {}
         cost = record.cost or {}
@@ -71,6 +73,15 @@ def load_cells(runlog: Path) -> pd.DataFrame:
         ])
     df.attrs["records_read"] = len(records)
     df.attrs["duplicates"] = duplicates
+    retry_records = [
+        record for record in records if bool(record.config.get("grad_ckpt", False))
+    ]
+    retry_keys = {_key(record.config) for record in retry_records}
+    df.attrs["grad_ckpt_retries"] = len(retry_records)
+    df.attrs["grad_ckpt_retry_keys_ok"] = sum(
+        1 for key in retry_keys
+        if key in selected_by_key and selected_by_key[key].status == "ok"
+    )
     return df
 
 
@@ -142,13 +153,49 @@ def _costs(df: pd.DataFrame) -> dict:
     for _, row in df.iterrows():
         groups[(row["model"], row["arm"])].append(row)
 
+    full_by_run_id = {
+        row["run_id"]: row
+        for _, row in df.iterrows()
+        if row["arm"] == "full" and row["run_id"] is not None
+    }
+    ft_by_full_run_id: dict[str, list] = defaultdict(list)
+    for _, row in df.iterrows():
+        if row["arm"] != "ft_tabpfn":
+            continue
+        parent_id = (row["extra"] or {}).get("from_full_run_id")
+        if parent_id in full_by_run_id:
+            ft_by_full_run_id[parent_id].append(row)
+
     result = {}
     for key, rows in groups.items():
         is_cpu = key[1] in CPU_ARMS
-        walls = [row["wall_s"] for row in rows]
-        known_walls = [float(value) for value in walls if value is not None and pd.notna(value)]
-        wall_complete = len(known_walls) == len(rows)
+        known_walls = []
+        wall_complete = True
+        has_unlinked_ft = False
+        for row in rows:
+            wall = row["wall_s"]
+            if row["arm"] == "ft_tabpfn":
+                parent_id = (row["extra"] or {}).get("from_full_run_id")
+                if parent_id not in full_by_run_id:
+                    has_unlinked_ft = True
+                    wall_complete = False
+                    continue
+            elif row["arm"] == "full":
+                linked_ft = ft_by_full_run_id.get(row["run_id"], [])
+                linked_walls = [ft["wall_s"] for ft in linked_ft]
+                if any(value is None or pd.isna(value) for value in linked_walls):
+                    wall_complete = False
+                    continue
+                wall = (
+                    float(wall) - sum(float(value) for value in linked_walls)
+                    if wall is not None and not pd.isna(wall) else None
+                )
+            if wall is None or pd.isna(wall):
+                wall_complete = False
+                continue
+            known_walls.append(float(wall))
         wall_total = sum(known_walls) if wall_complete else None
+        wall_missing = "missing: unlinked" if has_unlinked_ft else "missing: unmeasured"
 
         if is_cpu:
             core_hours = []
@@ -174,12 +221,12 @@ def _costs(df: pd.DataFrame) -> dict:
             if gpu_hours is not None and cpu_hours is not None else None
         )
         result[key] = {
-            "gpu_hours": gpu_hours if gpu_hours is not None else "missing: unmeasured",
+            "gpu_hours": gpu_hours if gpu_hours is not None else wall_missing,
             "cpu_core_hours": cpu_hours if cpu_hours is not None else "missing: unmeasured",
             "max_peak_gpu_mem_mib": (
                 peak if peak is not None else "missing: unmeasured"
             ),
-            "total_hours": total if total is not None else "missing: unmeasured",
+            "total_hours": total if total is not None else wall_missing,
         }
     return result
 
@@ -227,10 +274,6 @@ def summarise(df: pd.DataFrame) -> dict:
         1 for _, row in df.iterrows()
         if row["status"] == "ok" and not _valid_accuracy(row)
     )
-    retry_count = sum(
-        1 for _, row in df.iterrows()
-        if row["grad_ckpt"] and row["arm"] in (*FINE_TUNING_ARMS, "probe")
-    )
     datasets = sorted({str(value) for value in df.get("dataset", []) if value is not None})
     return {
         "counts": {
@@ -240,7 +283,10 @@ def summarise(df: pd.DataFrame) -> dict:
                 (status, count) for status, count in statuses.items() if status != "ok"
             )),
             "ok_without_accuracy": missing_accuracy,
-            "grad_ckpt_retries": retry_count,
+            "grad_ckpt_retries": int(df.attrs.get("grad_ckpt_retries", 0)),
+            "grad_ckpt_retry_keys_ok": int(
+                df.attrs.get("grad_ckpt_retry_keys_ok", 0)
+            ),
             "datasets": len(datasets),
             "dataset_names": datasets,
             "duplicates_removed": int(df.attrs.get("duplicates", 0)),
@@ -280,7 +326,8 @@ def render(summary: dict) -> str:
         f"- Ok cells with accuracy: {counts['ok_cells']}",
         f"- Ok cells without accuracy: {counts['ok_without_accuracy']}",
         f"- Duplicate records removed: {counts['duplicates_removed']}",
-        f"- Grad-checkpoint retry cells: {counts['grad_ckpt_retries']}",
+        f"- Grad-checkpoint retries: {counts['grad_ckpt_retries']}; "
+        f"keys ending ok: {counts['grad_ckpt_retry_keys_ok']}",
         f"- Datasets: {counts['datasets']}" +
         (f" ({', '.join(counts['dataset_names'])})" if counts["dataset_names"] else ""),
     ]
