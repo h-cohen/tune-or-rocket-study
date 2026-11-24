@@ -92,11 +92,11 @@ def choose_datasets(meta, n: int = 6, loader=load_train, rejected: list | None =
     return chosen
 
 
-def write_all(out_dir: Path = OUT_DIR) -> list[str]:
+def write_all(out_dir: Path = OUT_DIR, n: int = 6) -> list[str]:
     out_dir.mkdir(parents=True, exist_ok=True)
     meta = load_metadata()
     rejected: list[dict] = []
-    names = choose_datasets(meta, 6, rejected=rejected)
+    names = choose_datasets(meta, n, loader=load_train, rejected=rejected)
     (out_dir / "datasets.json").write_text(
         json.dumps({"datasets": names, "rule": RULE_TEXT, "rejected": rejected}, indent=2) + "\n")
     for name in names:
@@ -114,10 +114,12 @@ def write_all(out_dir: Path = OUT_DIR) -> list[str]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--write", action="store_true")
+    ap.add_argument("--n", type=int, default=6)
+    ap.add_argument("--out", type=Path, default=OUT_DIR)
     a = ap.parse_args()
     if not a.write:
         ap.error("--write required")
-    print(write_all())
+    print(write_all(a.out, n=a.n))
 
 
 if __name__ == "__main__":

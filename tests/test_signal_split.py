@@ -1,7 +1,10 @@
+import json
+
 import numpy as np
 import pandas as pd
 import pytest
 
+from tor.signal import split
 from tor.signal.split import choose_datasets, eligible, holdout_split
 
 
@@ -71,3 +74,34 @@ def test_choose_skips_small_pool():
 
     got = choose_datasets(meta, n=2, loader=loader)
     assert got == order[1:3]
+
+
+def test_write_all_supports_prefix_and_preserves_existing_files(tmp_path, monkeypatch):
+    meta = pd.DataFrame([_row(f"Dataset{i:02d}") for i in range(25)])
+    y = np.array(["a"] * 40 + ["b"] * 40)
+
+    monkeypatch.setattr(split, "load_metadata", lambda: meta)
+    monkeypatch.setattr(split, "load_train", lambda name: (np.zeros((len(y), 1, 20)), y))
+
+    first_twenty = split.write_all(tmp_path / "twenty", n=20)
+    first_six = split.write_all(tmp_path / "six", n=6)
+
+    assert first_twenty == choose_datasets(meta, 20, loader=split.load_train)
+    assert first_twenty[:6] == first_six
+    for name in first_six:
+        assert (tmp_path / "twenty" / f"{name}.json").read_bytes() == (
+            tmp_path / "six" / f"{name}.json"
+        ).read_bytes()
+
+
+def test_write_all_defaults_to_six(tmp_path, monkeypatch):
+    meta = pd.DataFrame([_row(f"Dataset{i:02d}") for i in range(10)])
+    y = np.array(["a"] * 40 + ["b"] * 40)
+
+    monkeypatch.setattr(split, "load_metadata", lambda: meta)
+    monkeypatch.setattr(split, "load_train", lambda name: (np.zeros((len(y), 1, 20)), y))
+
+    names = split.write_all(tmp_path)
+
+    assert len(names) == 6
+    assert json.loads((tmp_path / "datasets.json").read_text())["datasets"] == names

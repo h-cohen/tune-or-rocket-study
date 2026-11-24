@@ -1,0 +1,51 @@
+{
+  "datasets": [
+    "Car",
+    "TwoPatterns",
+    "DistalPhalanxOutlineAgeGroup",
+    "ElectricDevices",
+    "Lightning2",
+    "SemgHandGenderCh2",
+    "UWaveGestureLibraryAll",
+    "ToeSegmentation2",
+    "HandOutlines",
+    "FreezerRegularTrain",
+    "TwoLeadECG",
+    "GunPointAgeSpan",
+    "ScreenType",
+    "UWaveGestureLibraryX",
+    "UWaveGestureLibraryZ",
+    "MiddlePhalanxOutlineAgeGroup",
+    "GunPoint",
+    "MixedShapesRegularTrain",
+    "SemgHandSubjectCh2",
+    "WormsTwoClass"
+  ],
+  "rule": "UCR univariate (channels==1), equal length, no missing values, length >= 16, 2-10 classes, ShapeletSim excluded. Order by sha256(f'{name}|signal-check|v1') ascending; accept a name if every class has >= 8 members in the 70% pool; stop at 6.",
+  "rejected": [
+    {
+      "name": "Lightning7",
+      "reason": "pool class min 3 < 8"
+    },
+    {
+      "name": "FaceFour",
+      "reason": "pool class min 2 < 8"
+    },
+    {
+      "name": "InsectEPGRegularTrain",
+      "reason": "pool class min 7 < 8"
+    },
+    {
+      "name": "ECGFiveDays",
+      "reason": "pool class min 6 < 8"
+    },
+    {
+      "name": "Chinatown",
+      "reason": "pool class min 7 < 8"
+    },
+    {
+      "name": "Rock",
+      "reason": "pool class min 3 < 8"
+    }
+  ]
+}
