@@ -56,3 +56,4 @@ Common rules: docs/phase0/sdd/implementer-common.md + path overrides in docs/pha
 ## Phase 1 pilot
 - Plan: docs/superpowers/plans/2026-11-24-phase1-pilot.md; spec: experiments/specs/phase1-pilot.md. Implementers/reviewers via opencode (CLAUDE.md §1-2).
 - Task 1: complete (commits 49f4808..a0e0b3a, review experiments/reviews/phase1-pilot_r1.md APPROVE, 190/190 fast tests)
+- Task 2: complete (commits 63b0bd2..25df988, review experiments/reviews/phase1-pilot_r2.md APPROVE; 1 minor (RULE_TEXT) fixed in Task 3 step 0); 20 datasets, signal splits identical.

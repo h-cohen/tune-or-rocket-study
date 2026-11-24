@@ -88,6 +88,8 @@ def test_write_all_supports_prefix_and_preserves_existing_files(tmp_path, monkey
 
     assert first_twenty == choose_datasets(meta, 20, loader=split.load_train)
     assert first_twenty[:6] == first_six
+    assert json.loads((tmp_path / "twenty" / "datasets.json").read_text())["rule"].endswith("stop at 20.")
+    assert json.loads((tmp_path / "six" / "datasets.json").read_text())["rule"].endswith("stop at 6.")
     for name in first_six:
         assert (tmp_path / "twenty" / f"{name}.json").read_bytes() == (
             tmp_path / "six" / f"{name}.json"
@@ -104,4 +106,6 @@ def test_write_all_defaults_to_six(tmp_path, monkeypatch):
     names = split.write_all(tmp_path)
 
     assert len(names) == 6
-    assert json.loads((tmp_path / "datasets.json").read_text())["datasets"] == names
+    written = json.loads((tmp_path / "datasets.json").read_text())
+    assert written["datasets"] == names
+    assert written["rule"].endswith("stop at 6.")

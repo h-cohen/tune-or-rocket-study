@@ -13,8 +13,8 @@ from tor.data import load_metadata, load_train
 MIN_POOL_PER_CLASS = 8
 RULE_TEXT = (
     "UCR univariate (channels==1), equal length, no missing values, length >= 16, "
-    "2-10 classes, ShapeletSim excluded. Order by sha256(f'{name}|signal-check|v1') ascending; "
-    "accept a name if every class has >= 8 members in the 70% pool; stop at 6."
+    "2-10 classes, ShapeletSim excluded. Order by sha256(f'{{name}}|signal-check|v1') ascending; "
+    "accept a name if every class has >= 8 members in the 70% pool; stop at {n}."
 )
 OUT_DIR = Path(__file__).resolve().parents[2] / "splits" / "signal"
 
@@ -98,7 +98,7 @@ def write_all(out_dir: Path = OUT_DIR, n: int = 6) -> list[str]:
     rejected: list[dict] = []
     names = choose_datasets(meta, n, loader=load_train, rejected=rejected)
     (out_dir / "datasets.json").write_text(
-        json.dumps({"datasets": names, "rule": RULE_TEXT, "rejected": rejected}, indent=2) + "\n")
+        json.dumps({"datasets": names, "rule": RULE_TEXT.format(n=n), "rejected": rejected}, indent=2) + "\n")
     for name in names:
         _, y = load_train(name)
         pool, held = holdout_split(y, name)
