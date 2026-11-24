@@ -108,4 +108,5 @@ def test_write_all_defaults_to_six(tmp_path, monkeypatch):
     assert len(names) == 6
     written = json.loads((tmp_path / "datasets.json").read_text())
     assert written["datasets"] == names
-    assert written["rule"].endswith("stop at 6.")
+    signal_rule = json.loads((split.OUT_DIR / "datasets.json").read_text())["rule"]
+    assert written["rule"] == signal_rule == split.RULE_TEXT.format(n=6)
