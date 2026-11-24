@@ -34,7 +34,6 @@ For time-series classification, training-free pipelines (ROCKET-family features 
   - LoRA;
   - full fine-tuning;
   - from scratch;
-  - statistics-matched initialisation (a and b), fine-tuned with the same recipe;
   - fine-tuned-FM embeddings + TabPFN, which answers RocketPFN directly.
 - **Training-free arms:** RocketPFN (TabPFN v2.5 now, v3.5 added later as a separate arm) and MR-Hydra. TIGER is included only if its public code runs reproducibly. HC2 published results serve as a reference at full labels.
 - **Data:**
