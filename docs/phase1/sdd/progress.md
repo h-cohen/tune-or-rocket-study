@@ -59,3 +59,5 @@ Common rules: docs/phase0/sdd/implementer-common.md + path overrides in docs/pha
 - Task 2: complete (commits 63b0bd2..25df988, review experiments/reviews/phase1-pilot_r2.md APPROVE; 1 minor (RULE_TEXT) fixed in Task 3 step 0); 20 datasets, signal splits identical.
 - Task 3: complete (commits 728b2a1..0a4712c, review experiments/reviews/phase1-pilot_r3.md APPROVE; 1 minor (grad_ckpt retry emitting full+ft_tabpfn untested) carried into Task 4).
 - Task 4: complete (commits a269626..ecd263a; review r4 CHANGES_REQUIRED (1 major: oom retry made ft_tabpfn a cell), fixed in ecd263a, scoped re-review r5 APPROVE; 208/208 fast tests). Full run 2040 cells, dry run 34.
+- Task 5: complete (commits c6765bb..744f3ca; review r6 CHANGES_REQUIRED (2 major: retry count, ft_tabpfn cost double count), fixed 744f3ca, re-review r7 APPROVE).
+- Final review: r1 CHANGES_REQUIRED (blocker: configs without mode crash isolated_runner failure paths; signal runner also affected), fixed 4a48f83, r2 APPROVE; 219/219 fast tests.
