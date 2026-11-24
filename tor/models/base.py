@@ -23,6 +23,7 @@ class Recipe:
     epochs: int
     batch_size: int
     warmup_frac: float = 0.0
+    schedule: str = "constant"
 
 
 class FMAdapter(ABC):

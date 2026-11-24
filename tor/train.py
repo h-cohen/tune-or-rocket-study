@@ -1,8 +1,9 @@
 """Training loop (AdamW, cross-entropy). Deliberately has no evaluation code."""
 from __future__ import annotations
 
+import math
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import torch
 
@@ -14,6 +15,7 @@ class TrainResult:
     losses: list[float]
     epoch_times_s: list[float]
     diverged: bool
+    lrs: list[float] = field(default_factory=list)
 
 
 def count_params(module: torch.nn.Module) -> tuple[int, int]:
@@ -55,10 +57,30 @@ def train_epochs(model, X, y, recipe: Recipe, epochs: int, device: str, amp: boo
     opt = torch.optim.AdamW(params, lr=recipe.lr, weight_decay=recipe.weight_decay)
     n = len(X)
     steps_per_epoch = max(1, -(-n // recipe.batch_size))
-    warmup = int(recipe.warmup_frac * epochs * steps_per_epoch)
-    sched = torch.optim.lr_scheduler.LambdaLR(
-        opt, lambda s: min(1.0, (s + 1) / warmup) if warmup > 0 else 1.0
-    )
+    if recipe.schedule == "constant":
+        # Keep the historical constant-schedule path unchanged.
+        warmup = int(recipe.warmup_frac * epochs * steps_per_epoch)
+        sched = torch.optim.lr_scheduler.LambdaLR(
+            opt, lambda s: min(1.0, (s + 1) / warmup) if warmup > 0 else 1.0
+        )
+    elif recipe.schedule == "warmup_cosine":
+        total_steps = epochs * steps_per_epoch
+        warmup = max(1, int(recipe.warmup_frac * total_steps))
+
+        def lr_factor(step):
+            # LambdaLR evaluates step 0 during initialization. Map that to the
+            # first optimizer update (t=1), so warmup covers exactly W updates.
+            t = step + 1
+            if t <= warmup:
+                return t / warmup
+            if total_steps <= warmup:
+                return 0.0
+            progress = min(1.0, max(0.0, (t - warmup) / (total_steps - warmup)))
+            return 0.5 * (1.0 + math.cos(math.pi * progress))
+
+        sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_factor)
+    else:
+        raise ValueError(f"unknown learning-rate schedule: {recipe.schedule!r}")
     loss_fn = torch.nn.CrossEntropyLoss()
     res = TrainResult([], [], False)
     for _ in range(epochs):
@@ -80,6 +102,7 @@ def train_epochs(model, X, y, recipe: Recipe, epochs: int, device: str, amp: boo
             opt.zero_grad(set_to_none=True)
             loss.backward()
             opt.step()
+            res.lrs.append(opt.param_groups[0]["lr"])
             sched.step()
             total += loss.item() * len(idx)
         if dev.type == "cuda":
