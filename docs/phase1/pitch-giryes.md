@@ -1,6 +1,6 @@
 # Tune or Rocket? When does fine-tuning a time-series foundation model beat training-free classification, and what does pretraining contribute?
 
-One-page plan for Prof. Raja Giryes · Hadar Cohen · 2026-11-23 · status: Phase 0 done, pilot not started
+One-page plan for Prof. Raja Giryes · Hadar Cohen · 2026-11-23 · status: Phase 0 done, signal check done
 
 ## Question
 For time-series classification, training-free pipelines (ROCKET-family features with a ridge or a tabular in-context model) remain hard to beat. Three questions follow:
@@ -17,16 +17,9 @@ For time-series classification, training-free pipelines (ROCKET-family features 
 
 ## Contribution
 1. A controlled comparison. Every arm gets the same support draws, the same tuning budget and model selection on training data only. Arms: fine-tuned FMs (head, LoRA, full) vs RocketPFN (primary) and MR-Hydra, at 5 and 20 labels per class, 10% and 100%.
-2. **A decomposition of the pretraining gain.** Today, "pretraining helps" means pretrained beats random initialisation. We add a third initialisation that keeps each layer's weight statistics but destroys the learned structure:
-   - (a) a spectrum-matched random matrix: same singular values, random singular vectors;
-   - (b) weights shuffled within each layer: the same entries in random positions.
-
-   This splits the pretraining gain into two parts:
-   - Δ_pre = acc(pretrained) − acc(random)
-   - Δ_pre = [acc(stats-matched) − acc(random)], the gain from weight statistics and scale
-   - \+ [acc(pretrained) − acc(stats-matched)], the gain from learned knowledge
-
-   It tests whether FM fine-tuning wins are knowledge transfer or a better-conditioned starting point. This links to work on initialisation of long-range recurrences.
+2. **What pretraining contributes, measured against scratch.** The same architecture, trained from random initialisation with the same recipe, isolates the pretraining gain at each label budget.
+   - A signal check on 6 UCR datasets (exploratory, held-out part of TRAIN, mantisv2, 3 seeds) is informative. RocketPFN matched or beat fine-tuned mantisv2 on all 6 at 100% labels (4 wins, 2 ties). Pretraining added 0.086 mean accuracy, under twice the seed spread.
+   - Starts that keep the weight statistics (mean/variance, spectrum, shuffle) landed near random, so we dropped a statistics-vs-knowledge decomposition as a headline claim.
 3. **Cost.** For each arm we measure GPU-hours, CPU core-hours and peak memory on one hardware type. We report Pareto fronts of accuracy against cost, and the break-even label budget at which fine-tuning stops losing to RocketPFN.
 
 ## Design
@@ -59,7 +52,7 @@ For time-series classification, training-free pipelines (ROCKET-family features 
 
 ## Expected figures
 1. Accuracy difference vs RocketPFN (Δ_TF) against label budget, one line per FM arm, with intervals.
-2. A bar chart decomposing Δ_pre into its statistics and knowledge parts, per model and budget.
+2. The pretraining gain (pretrained − scratch) per model and budget, against seed spread.
 3. Accuracy against GPU-hours (Pareto front) per benchmark.
 4. The break-even label budget per FM.
 
@@ -77,6 +70,6 @@ For time-series classification, training-free pipelines (ROCKET-family features 
   - the 11 GB cards run out of memory for the larger models on long series.
 
 ## Questions for you
-1. Is the knowledge-vs-statistics decomposition the right mechanism question? Spectrum-matched or shuffle as the primary control, or another control?
+1. Is a broad, preregistered comparison with cost (likely a negative result for fine-tuning) strong enough for TMLR, or should we add a mechanism question?
 2. Venue: TMLR, or does this angle justify a NeurIPS or ICLR main-track submission?
 3. Should the wearable or medical domain (subject splits) be in scope for this paper, or kept for a follow-up?
