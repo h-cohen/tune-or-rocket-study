@@ -6,27 +6,35 @@ splits are never loaded here.
 from __future__ import annotations
 
 import gc
+import argparse
+import fcntl
 import json
+import os
 import time
 import traceback
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
 import torch
 
-from tor.cost import measure
+from tor.config import get_settings
+from tor.cost import limit_threads, measure
 from tor.data import load_train
-from tor.probes.memtime import _is_oom
-from tor.runlog import RunRecord, new_record
+from tor.probes.memtime import _is_oom, isolated_runner
+from tor.runlog import RunRecord, new_record, read_all
 from tor.signal.recipe import pilot_recipe
 from tor.signal.run import (
+    BUDGETS,
     CLASS_LIMIT_STATUS,
+    SEEDS,
     TABPFN_MAX_CLASSES,
     _budget_from_key,
     _embed,
     _make_pfn_classifier,
     _predict,
     budget_key,
+    run_plan,
 )
 from tor.splits import support_draw
 from tor.train import train_epochs
@@ -38,6 +46,7 @@ CPU_ARMS = ("mr_hydra",)
 FT_MODES = ("head", "lora", "full", "scratch")
 HELDOUT_FRAC = 0.3
 PILOT_SPLIT_DIR = Path(__file__).resolve().parents[2] / "splits" / "pilot"
+RESULTS_PATH = Path(__file__).resolve().parents[2] / "experiments" / "results.jsonl"
 
 
 def pilot_config(model: str, dataset: str, budget, arm: str, seed: int,
@@ -326,3 +335,134 @@ def split_ft_tabpfn(rec: RunRecord) -> list[RunRecord]:
         extra=extra,
     )
     return [rec, ft]
+
+
+def all_cells(datasets: list[str], models=MODELS, seeds=SEEDS) -> list[dict]:
+    """Build the pilot grid; model-free arms occur once per dataset/budget/seed."""
+    cells = []
+    for dataset in datasets:
+        for budget in BUDGETS:
+            for seed in seeds:
+                cells.extend(
+                    pilot_config(model, dataset, budget, arm, seed)
+                    for model in models
+                    for arm in (*FT_MODES, "probe")
+                )
+                cells.extend(
+                    pilot_config("none", dataset, budget, arm, seed)
+                    for arm in FREE_ARMS
+                )
+    return cells
+
+
+def _pilot_key(config: dict) -> str:
+    key = dict(config)
+    key.pop("grad_ckpt", None)
+    return json.dumps(key, sort_keys=True, separators=(",", ":"))
+
+
+def oom_retry_cells(runlog: Path) -> list[dict]:
+    """Return one grad-checkpoint retry for each latest uncheckpointed OOM cell."""
+    latest: dict[str, RunRecord] = {}
+    for rec in read_all(Path(runlog)):
+        if rec.kind == "pilot":
+            latest[_pilot_key(rec.config)] = rec
+    retries = []
+    for rec in latest.values():
+        if rec.status == "oom" and not rec.config.get("grad_ckpt", False):
+            retries.append({**rec.config, "grad_ckpt": True})
+    return retries
+
+
+def append_result(rec: RunRecord, path: Path) -> None:
+    """Append the compact project-level result line, serialized under an exclusive flock."""
+    status = rec.status if rec.status in ("ok", "oom", "error") else "error"
+    notes = f"runlog run_id={rec.run_id}"
+    if status != rec.status:
+        notes += f"; original_status={rec.status}"
+    gpu = rec.cost.get("gpu_model")
+    if gpu is None and rec.extra.get("device") not in (None, "cpu"):
+        gpu = rec.extra.get("device")
+    line = {
+        "run_id": rec.run_id,
+        "exp_id": "phase1-pilot",
+        "timestamp": rec.started,
+        "gpu": gpu,
+        "models": {
+            "impl": "opencode-go/gpt-6-luna",
+            "review": "opencode-go/kimi-k3.1-pro",
+        },
+        "params": rec.config,
+        "metrics": {"accuracy": rec.extra.get("accuracy")},
+        "duration_sec": rec.cost.get("wall_s"),
+        "status": status,
+        "notes": notes,
+    }
+    payload = (json.dumps(line, sort_keys=True, default=str) + "\n").encode("utf-8")
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        os.write(fd, payload)
+        fcntl.flock(fd, fcntl.LOCK_UN)
+    finally:
+        os.close(fd)
+
+
+def _largest_pool_dataset(datasets: list[str], split_dir: Path) -> str:
+    if not datasets:
+        raise ValueError("pilot split list contains no datasets")
+    sizes = {}
+    for dataset in datasets:
+        payload = json.loads((split_dir / f"{dataset}.json").read_text())
+        sizes[dataset] = len(payload["pool"])
+    return max(datasets, key=lambda name: sizes[name])
+
+
+def main(argv: list[str] | None = None) -> int:
+    settings = get_settings()
+    limit_threads(settings.max_cores)
+    ap = argparse.ArgumentParser(description=__doc__)
+    run_mode = ap.add_mutually_exclusive_group()
+    run_mode.add_argument("--dry-run", action="store_true",
+                          help="run every pilot arm/budget on the largest split, seed 0")
+    ap.add_argument("--models", nargs="+", choices=MODELS, default=list(MODELS))
+    ap.add_argument("--jobs", type=int, default=1,
+                    help="concurrent children (clamped to [1, TOR_MAX_GPUS])")
+    ap.add_argument("--timeout", type=float, default=7200, help="per-cell seconds")
+    run_mode.add_argument("--oom-retry", action="store_true",
+                          help="run one grad_ckpt=True retry for latest uncheckpointed OOM cells")
+    ap.add_argument("--runlog", type=Path, default=settings.runlog_path)
+    ap.add_argument("--results", type=Path, default=RESULTS_PATH)
+    args = ap.parse_args(argv)
+
+    datasets = json.loads((PILOT_SPLIT_DIR / "datasets.json").read_text())["datasets"]
+    if args.oom_retry:
+        cells = oom_retry_cells(args.runlog)
+    elif args.dry_run:
+        largest = _largest_pool_dataset(datasets, PILOT_SPLIT_DIR)
+        cells = all_cells([largest], models=args.models, seeds=(0,))
+    else:
+        cells = all_cells(datasets, models=args.models)
+
+    jobs = max(1, min(args.jobs, settings.max_gpus))
+    threads = max(1, settings.max_cores // jobs)
+    gpu = isolated_runner(args.timeout, threads=threads, run_cfg=run_cell, kind="pilot")
+    cpu = isolated_runner(args.timeout, device="cpu", threads=threads,
+                          run_cfg=run_cell, kind="pilot")
+    records = run_plan(
+        cells,
+        lambda arm: cpu if arm in CPU_ARMS else gpu,
+        args.runlog,
+        jobs=jobs,
+        kind="pilot",
+        post=split_ft_tabpfn,
+        on_append=lambda rec: append_result(rec, args.results),
+    )
+    print(dict(Counter(rec.status for rec in records)))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

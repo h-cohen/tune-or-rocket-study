@@ -1,10 +1,12 @@
 import math
+import json
 
 import numpy as np
 import pytest
 import torch
 from torch import nn
 
+from tor.runlog import append, new_record, read_all
 from tor.train import TrainResult
 
 
@@ -144,3 +146,135 @@ def test_scratch_does_not_load(monkeypatch):
 
     assert rec.status == "ok"
     assert adapter.load_calls == []
+
+
+def test_all_cells_count_and_free_arms_once():
+    from tor.signal.pilot import all_cells
+
+    cells = all_cells(["A", "B"])
+    assert len(cells) == 204
+    assert sum(c["arm"] == "rocketpfn" for c in cells) == 12
+    assert sum(c["arm"] == "mr_hydra" for c in cells) == 12
+
+
+def test_resume_filters_by_kind_and_post_appends_all_records(tmp_path):
+    from tor.signal.run import run_plan
+    from tor.signal.pilot import pilot_config, split_ft_tabpfn
+
+    log = tmp_path / "runlog.jsonl"
+    cfg = pilot_config("mantisv2", "Car", ("per_class", 5), "full", 0)
+    append(new_record("signal-same-hash", "signal", cfg, "ok"), log)
+    calls = []
+
+    def runner(c):
+        calls.append(c)
+        return new_record(
+            "pilot-full", "pilot", c, "ok",
+            extra={"accuracy": 0.75, "ft_tabpfn": {"status": "ok", "accuracy": 0.5, "wall_s": 1.2}},
+        )
+
+    new = run_plan([cfg], lambda _arm: runner, log, jobs=1, kind="pilot", post=split_ft_tabpfn)
+    assert len(calls) == 1
+    assert [r.config["arm"] for r in new] == ["full", "ft_tabpfn"]
+    assert [r.config["arm"] for r in read_all(log)] == ["full", "full", "ft_tabpfn"]
+
+
+def test_oom_retry_cells_only_latest_failed_uncheckpointed(tmp_path):
+    from tor.signal.pilot import oom_retry_cells, pilot_config
+
+    log = tmp_path / "runlog.jsonl"
+    full = pilot_config("mantisv2", "Car", ("per_class", 5), "full", 0)
+    other = pilot_config("mantisv2", "Car", ("per_class", 5), "head", 0)
+    append(new_record("oom", "pilot", full, "oom"), log)
+    append(new_record("head-error", "pilot", other, "error"), log)
+    retries = oom_retry_cells(log)
+    assert len(retries) == 1 and retries[0]["arm"] == "full"
+    assert retries[0]["grad_ckpt"] is True
+    append(new_record("retry-ok", "pilot", retries[0], "ok"), log)
+    assert oom_retry_cells(log) == []
+
+
+def test_grad_ckpt_oom_retry_post_appends_full_and_ft_tabpfn(tmp_path):
+    from tor.signal.pilot import append_result, oom_retry_cells, pilot_config, split_ft_tabpfn
+    from tor.signal.run import run_plan
+
+    log = tmp_path / "runlog.jsonl"
+    cfg = pilot_config("mantisv2", "Car", ("per_class", 5), "full", 0)
+    append(new_record("initial-oom", "pilot", cfg, "oom"), log)
+    retry = oom_retry_cells(log)[0]
+    results = tmp_path / "results.jsonl"
+
+    def runner(c):
+        assert c["grad_ckpt"] is True
+        return new_record(
+            "retry-full", "pilot", c, "ok",
+            extra={"accuracy": 0.8, "ft_tabpfn": {"status": "ok", "accuracy": 0.6, "wall_s": 2.0}},
+        )
+
+    emitted = run_plan([retry], lambda _arm: runner, log, jobs=1, kind="pilot",
+                       post=split_ft_tabpfn, on_append=lambda rec: append_result(rec, results))
+    assert [r.config["arm"] for r in emitted] == ["full", "ft_tabpfn"]
+    assert [r.config["arm"] for r in read_all(log)] == ["full", "full", "ft_tabpfn"]
+    assert read_all(log)[1].config["grad_ckpt"] is True
+    result_rows = [json.loads(line) for line in results.read_text().splitlines()]
+    assert [r["params"]["arm"] for r in result_rows] == ["full", "ft_tabpfn"]
+    assert [r["run_id"] for r in result_rows] == ["retry-full", "retry-full-ft_tabpfn"]
+
+
+def test_dry_run_selects_largest_fake_pool_without_real_runner(monkeypatch, tmp_path):
+    from tor.signal import pilot
+    from tor.config import Settings
+
+    split_dir = tmp_path / "splits"
+    split_dir.mkdir()
+    (split_dir / "datasets.json").write_text(json.dumps({"datasets": ["Small", "Large"]}))
+    (split_dir / "Small.json").write_text(json.dumps({"pool": [0, 1], "heldout": [2]}))
+    (split_dir / "Large.json").write_text(json.dumps({"pool": [0, 1, 2, 3], "heldout": [4]}))
+    monkeypatch.setattr(pilot, "PILOT_SPLIT_DIR", split_dir)
+    monkeypatch.setattr(pilot, "get_settings", lambda: Settings(
+        phase="0", cache_dir=tmp_path, repo_root=tmp_path,
+        runlog_path=tmp_path / "default.jsonl", max_gpus=1, max_cores=1,
+    ))
+    seen = []
+
+    def fake_isolated(*_args, **kwargs):
+        def runner(cfg):
+            seen.append(cfg)
+            return new_record(f"dry-{len(seen)}", "pilot", cfg, "ok")
+        return runner
+
+    monkeypatch.setattr(pilot, "isolated_runner", fake_isolated)
+    runlog = tmp_path / "dry-runlog.jsonl"
+    results = tmp_path / "results.jsonl"
+    assert pilot.main([
+        "--dry-run", "--jobs", "1", "--runlog", str(runlog), "--results", str(results)
+    ]) == 0
+    assert len(seen) == 34
+    assert {c["dataset"] for c in seen} == {"Large"}
+    assert len(results.read_text().splitlines()) == 34
+
+
+def test_pilot_results_log_schema_and_status_mapping(tmp_path):
+    from tor.signal.pilot import append_result
+
+    path = tmp_path / "results.jsonl"
+    cfg = {"model": "none", "dataset": "Car", "budget": "per_class_5",
+           "arm": "rocketpfn", "seed": 0, "grad_ckpt": False, "heldout_frac": 0.3}
+    rec = new_record("pilot-run-17", "pilot", cfg, "not_run: class limit",
+                     cost={"wall_s": 3.5, "gpu_model": "Example GPU"},
+                     extra={"accuracy": None})
+    append_result(rec, path)
+    line = json.loads(path.read_text())
+    assert set(line) == {
+        "run_id", "exp_id", "timestamp", "gpu", "models", "params", "metrics",
+        "duration_sec", "status", "notes",
+    }
+    assert line["run_id"] == "pilot-run-17"
+    assert line["exp_id"] == "phase1-pilot"
+    assert line["models"] == {
+        "impl": "opencode-go/gpt-6-luna", "review": "opencode-go/kimi-k3.1-pro"
+    }
+    assert line["params"] == cfg and line["metrics"] == {"accuracy": None}
+    assert line["duration_sec"] == 3.5 and line["gpu"] == "Example GPU"
+    assert line["status"] == "error" and "not_run: class limit" in line["notes"]
+    assert "pilot-run-17" in line["notes"]

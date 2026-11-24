@@ -185,19 +185,30 @@ def _done(rec: RunRecord) -> bool:
 
 
 def run_plan(cells: list[dict], runner_for: Callable[[str], Runner], runlog: Path | None = None,
-             jobs: int = 1) -> list[RunRecord]:
+             jobs: int = 1, kind: str = "signal",
+             post: Callable[[RunRecord], list[RunRecord]] | None = None,
+             on_append: Callable[[RunRecord], None] | None = None) -> list[RunRecord]:
     """Run cells not yet done (ok/oom/diverged/class-limit record of the same hash); timeouts,
-    errors and other not_run records are retried. runner_for(arm) picks the runner."""
+    errors and other not_run records are retried. runner_for(arm) picks the runner.
+
+    `kind` scopes resume filtering. `post` can expand a cell into records before they are
+    appended; `on_append`, when supplied, runs after each record is written to the run log.
+    Defaults preserve the signal driver's behavior.
+    """
     jobs = max(1, min(jobs, get_settings().max_gpus))
     runlog = Path(runlog) if runlog is not None else get_settings().runlog_path
-    done = {r.config_hash for r in read_all(runlog) if r.kind == "signal" and _done(r)}
+    done = {r.config_hash for r in read_all(runlog) if r.kind == kind and _done(r)}
     todo = [c for c in cells if config_hash(c) not in done]
     new: list[RunRecord] = []
 
     def one(cfg):
         rec = runner_for(cfg["arm"])(cfg)
-        append(rec, runlog)
-        new.append(rec)
+        records = post(rec) if post is not None else [rec]
+        for item in records:
+            append(item, runlog)
+            new.append(item)
+            if on_append is not None:
+                on_append(item)
 
     with ThreadPoolExecutor(jobs) as ex:
         list(ex.map(one, todo))
