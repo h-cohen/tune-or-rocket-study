@@ -401,8 +401,13 @@ class UniShape(FMAdapter):
         length = X.shape[-1]
         if length not in self._cache:
             self._cache[length] = _Backbone(self._model_for(length)).eval()
+        backbone = self._cache[length]
+        # Probe arms move the batch to the device but cannot move this adapter's per-length
+        # cache (other adapters expose `_backbone` for that); run on the input's device.
+        if next(backbone.parameters()).device != X.device:
+            backbone.to(X.device)
         with torch.no_grad():
-            return self._cache[length](X)
+            return backbone(X)
 
     def classifier(self, n_classes, mode, n_channels, seq_len, grad_ckpt=False, seed=0):
         self._check_mode(mode, grad_ckpt)

@@ -160,3 +160,18 @@ def test_unishape_short_and_constant_inputs_finite():
     for x in (short, const, torch.zeros(2, 1, 64)):
         e = a.embed(x)
         assert tuple(e.shape) == (2, 128) and torch.isfinite(e).all()
+
+
+def test_unishape_embed_runs_backbone_on_input_device():
+    """Regression (signal2 dry run: probe/probe_random failed on cuda with a device-mismatch mm):
+    probe arms move the batch only, so embed itself must run the cached backbone on the input's
+    device. `meta` stands in for the target device; no GPU is needed."""
+    a = _adapter()
+    x = a.preprocess(np.random.default_rng(0).standard_normal((2, 1, 64)))
+    assert a.embed(x).device == x.device
+    xm = x.to("meta")
+    e = a.embed(xm)  # pre-fix: RuntimeError (cpu module, non-cpu input)
+    assert e.device == xm.device and tuple(e.shape) == (2, 128)
+    assert all(t.device.type == "meta" for _, t in a._cache[64].named_buffers())
+    a.load(("random", 0))  # E3 random re-init resets the cache; must not resurrect a CPU backbone
+    assert a.embed(xm).device == xm.device
