@@ -8,9 +8,8 @@ Claude Code in this repo is the Principal Investigator (PI): it designs, decides
 OpenCode Go sub-agents write, run, read and review everything else.
 
 - Shell commands Claude may execute: `opencode run ...` (optional `CUDA_VISIBLE_DEVICES=` prefix and
-  output redirection) and basic navigation/filesystem commands: `cd`, `pwd`, `ls`, `mkdir`, and
-  reading files it is allowed to read (see below). No `python`, `nvidia-smi`, `pip`, `git`, `kill`,
-  test runners, or anything else that runs, builds or modifies code.
+  output redirection), `cd`, reading files it is allowed to read (see below), and the lightweight
+  commands listed under "Exception: direct lightweight commands". Nothing else.
 - Claude does not write or edit code, scripts or config files. Implementer sub-agents do.
 - Claude does not read or review code, diffs or raw logs. Reviewer and log-parsing sub-agents do, and
   report back in compact form.
@@ -26,34 +25,83 @@ OpenCode Go sub-agents write, run, read and review everything else.
   user (name, email, affiliation) and no secrets. Sub-agents must never print, log or commit
   `HF_TOKEN`, `TABPFN_TOKEN` or any key.
 
+### Exception: direct lightweight commands
+
+Claude may run the commands below directly, because their output is tiny and delegating them costs more tokens than it saves. Everything else still goes through `opencode run`.
+
+**Filesystem**
+- `mkdir -p <dir>`
+- `ls`, `ls -la <dir>`, `ls <dir> | head -n 50`
+- `cp <src> <dst>`, `cp -r <src_dir> <dst_dir>`
+- `mv <src> <dst>` (only for files Claude created or for experiment artifacts; never move source code)
+- `touch <file>`
+- `pwd`, `du -sh <dir>`, `df -h`
+
+**Peeking at small, non-code files**
+- `head -n 20 <file>`, `tail -n 20 <file>`, `wc -l <file>`
+- Allowed only on non-code artifacts: `results.jsonl`, `.md` reports, `.pid` files, `fallbacks.log`, config files. Never use these on `.py` files or on training logs in `experiments/logs/` (delegate those to the log-parsing model).
+- Never use `cat` on any file over ~50 lines, and never use interactive tools (`less`, `more`, `vim`, `nano`, `top`).
+
+**GPU and process checks**
+- `nvidia-smi --query-gpu=index,memory.used,memory.total,utilization.gpu --format=csv`
+- `nvidia-smi --query-compute-apps=pid,gpu_uuid,used_memory --format=csv`
+- `ps -p <pid> -o pid,etime,stat` (checking whether a tracked job is alive)
+- `kill <pid>` only for a job Claude launched and recorded in `experiments/pids/`
+
+**Git**
+- `git status --short`
+- `git add <explicit paths>` (never `git add -A` or `git add .`)
+- `git commit -m "<message>"` (message written from what Claude already knows, such as the spec or a sub-agent summary)
+- `git log --oneline -n 10`, `git diff --stat`
+- `git tag`, `git push`, `git checkout -b <branch>`, `git switch <branch>`
+
+**Never run directly (always delegate)**
+- Anything that executes code: `python`, `pytest`, `pip`, `bash script.sh`, `make`
+- Anything that prints code or full diffs: `cat *.py`, `git diff`, `git show`, `git log -p`, `git blame`, `grep` across source files
+- Destructive or broad operations: `rm`, `rm -rf`, `git reset --hard`, `git rebase`, `git clean`, merge-conflict resolution
+- Package or environment changes: `conda`, `apt`, `pip install`
+
+**Rule of thumb:** if a command's output could exceed ~30 lines or would show code, delegate it.
+
 ### CLI facts (verified from `opencode run --help`, 2026-11-24)
-`opencode run [flags] [<message...>]`; `-m/--model provider/model` (help also allows `#variant`; unused here); `--agent`;
+`opencode run [flags] [<message...>]`; `-m/--model provider/model` (`#effort` suffix per the Model Selection Matrix); `--agent`;
 `-c/--continue`; `-s/--session`; `--fork`; `--format default|json`; `-f/--file`; `--title`;
 `--thinking`; `--auto` (auto-approves permissions not explicitly denied; needed for unattended
 tasks). No stdin flag: the prompt is the message argument. Fresh session = omit `-c`/`-s`.
 
-## 2. Model selection matrix
-Last verified: 2026-11-24 (slugs from local `opencode models`; quota from `opencode.ai/inference/go/v1/models`;
-quota shown as monthly USD allowance if used alone, Go / Plus / Teams). Rationale is inferred from the
-catalog (effort levels, context, quota), not from benchmarks: not verified by testing.
-User ruling 2026-11-24: no retention/privacy restriction on model choice.
+## Model Selection Matrix
 
-| Role | Slug (+variant) | Quota tier | Justification |
+Last verified: 2026-11-24 against `https://opencode.ai/inference/go/v1/models`.
+
+Workload: small scientific Python experiments in a private repo. Sub-agents are reliable implementers, not heavy reasoners, so we optimize for correctness per dollar and Go allowance. `max` effort is not used by default for any role.
+
+| Role | Primary | Fallback 1 | Fallback 2 |
 |---|---|---|---|
-| Core implementation, math/logic | `opencode-go/gpt-6-luna` | 15/60/20 | Strong reasoning model, 1.05M context, text+PDF. Low quota accepted: call volume is low and correctness dominates. |
-| Code review & verification | `opencode-go/kimi-k3.1-pro` | 15/60/20 | Different model family from the implementer so errors are not shared. |
-| Debugging & anomaly diagnosis | `opencode-go/deepseek-v4-pro` | 15/60/20 | Third family; 384K output for long diagnoses. Needs Global region per docs. |
-| Routine launching & monitoring | `opencode-go/glm-5.3` | 200/400/205 | Highest quota among the models, reliable for scripted launches and checks. |
-| Log parsing & metric extraction (blocked 2026-11-24: needs the Global region setting; use `opencode-go/glm-5.3` until enabled) | `opencode-go/deepseek-v4.1-flash` | 100/200/105 | Fast, very high quota. Fallback if overloaded: `opencode-go/hy4-flash-free` (free). |
+| **Implementer** | `opencode-go/deepseek-v4.1-flash#high` | `opencode-go/glm-5.3-flash#high` | `opencode-go/minimax-m3.1-flash#high` |
+| **Reviewer** | `opencode-go/mimo-v2.6-pro` | `opencode-go/glm-5.3#high` | `opencode-go/qwen4-max#high` |
+| **Debugger** | `opencode-go/glm-5.3#high` | `opencode-go/mimo-v2.6-pro` | `opencode-go/deepseek-v4-pro#high` |
+| **Launch & monitor** | `opencode-go/glm-5.3-flash#low` | `opencode-go/mimo-v2.6-flash` | `opencode-go/deepseek-v4.1-flash#low` |
+| **Log parsing** | `opencode-go/hy4-flash-free` | `opencode-go/mimo-v2.6-flash` | `opencode-go/qwen3.8-flash#low` |
 
-Effort/variant: never pass a `#variant` suffix; every role uses the model's default effort.
+Rationale:
+- **Implementer:** DeepSeek V4.1 Flash has the strongest independent agentic-coding results per dollar and a very large Go allowance. Use `#low` instead of `#high` for trivial edits (renames, flag additions, config tweaks).
+- **Reviewer:** MiMo-V2.6-Pro ranks near the top of open-weight models on independent indexes, is cheap, and is zero-retention.
+- **Debugger:** GLM-5.3 offers strong reasoning and the largest Go allowance among strong models.
+- **Launch & monitor:** cheap, fast, and needs no special region settings.
+- **Log parsing:** free and zero-retention.
 
-- Implementer and reviewer are different models. If they ever must share one, the reviewer runs in a
-  fresh session (no `-c`/`-s`) with no access to the implementer's reasoning.
-- If a slug fails, is deprecated or quotas change: dispatch a sub-agent to re-run `opencode models` and
-  re-check `https://opencode.ai/docs/go/`, then update this matrix before continuing.
-- Overload errors ("inference service is overloaded") are retried by the CLI; if a task stalls, rerun
-  with the fallback model, record the substitution in the task report.
+Effort suffixes: `mimo-v2.6-pro`, `mimo-v2.6-flash`, and `hy4-flash-free` take no `#effort` suffix. Do not add one.
+
+### Fallback rules
+
+1. **When to fall back:** move to Fallback 1 when the primary returns a model or slug error, is rate-limited, or fails the same task twice. Move to Fallback 2 when Fallback 1 also fails. Log every fallback to `experiments/agent_logs/fallbacks.log` with timestamp, role, from-slug, to-slug, and reason.
+2. **Return to primary:** at the start of each new experiment batch, try the primary again.
+3. **Reviewer independence:** the reviewer must be from a different model family than whichever model implemented the code. Families: DeepSeek, GLM, MiniMax, MiMo, Qwen, Hy. If the next reviewer option shares the implementer's family, skip to the one after.
+4. **DeepSeek peak pricing:** DeepSeek models cost 2× on weekdays 01:00–04:00 and 06:00–10:00 UTC. During those windows, start new implementation tasks on Fallback 1; don't switch models mid-session.
+5. **DeepSeek availability:** DeepSeek requires the workspace's Global region setting, and its zero-retention agreement on OpenCode is renewed monthly (current term ends 2026-11-30). If DeepSeek calls fail with an entitlement or region error, switch that role to its next fallback and tell me.
+6. **Deprecation:** if any slug stops working entirely, use the fallbacks and tell me which slug failed. Do not invent replacement slugs.
+
+### Other notes
 - Discovery report: `experiments/setup/discovery_report.md` (full model table, 31 chat models).
 - Known host fact (2026-11-24): `nvidia-smi` failed on the discovery host with an NVML error. GPU
   availability must be re-checked by an operations sub-agent before any launch.
@@ -153,7 +201,8 @@ Roles: Claude is the PI/orchestrator (section 1). A separate steering agent writ
   `.git/hooks/commit-msg` stripped them on the first machine; re-create it on a new machine
   (see HANDOFF.md §Setup).
 - Do not push to or merge into `main` without the user's consent.
-- Git commands are run by sub-agents, never by Claude. Every git action (commit, merge, tag, push)
+- Claude runs only the git commands listed under "Exception: direct lightweight commands"; all
+  others are run by sub-agents. `git push` still needs the user's consent per the rule above. Every git action (commit, merge, tag, push)
   by any agent uses only the repo-local identity above; sub-agents never set, override or pass
   another author/committer (no `--author`, no `-c user.*`, no `GIT_AUTHOR_*`/`GIT_COMMITTER_*`).
 
