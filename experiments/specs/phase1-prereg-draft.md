@@ -42,8 +42,8 @@ Proposal: δ = 0.02 absolute accuracy. Reason: about the pilot's typical seed SD
 (0.01–0.02), and smaller than the pilot's mean gap to RocketPFN (0.022) — so a true pilot-sized gap
 would fail equivalence, which keeps the test honest.
 Power caveat (computed from the pilot SD, not verified by simulation): with across-dataset SD ≈ 0.05
-and a true Δ of 0, TOST at α = 0.05 with 80% power needs roughly n ≈ 50 datasets for δ = 0.02,
-about 22 for δ = 0.03. The dataset count and δ must be chosen together.
+and a true Δ of 0, TOST at α = 0.05 with 80% power needs roughly n ≈ 54 datasets for δ = 0.02,
+about 24 for δ = 0.03 (normal approximation, n = ((1.645 + 1.282)·σ/δ)²). The dataset count and δ must be chosen together.
 
 ## Open decisions for the user
 1. δ (0.02 vs 0.03) and therefore the number of confirmatory datasets.
