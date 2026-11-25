@@ -1,0 +1,372 @@
+import json
+import math
+
+import numpy as np
+import pytest
+import torch
+from torch import nn
+
+from tor.models.base import Recipe
+from tor.runlog import RunRecord, append, new_record, read_all
+from tor.train import TrainResult
+
+
+class FakeClassifier(nn.Module):
+    """Predicts the class code stored in x[:, 0, 0] (so inner-val accuracy is deterministic)."""
+
+    def forward(self, x):
+        labels = x[:, 0, 0].long()
+        logits = torch.full((len(x), 2), -10.0, device=x.device)
+        return logits.scatter(1, labels[:, None], 10.0)
+
+
+class FakeAdapter:
+    name = "fake"
+
+    def __init__(self):
+        self.load_calls = []
+        self.classifier_args = None
+        self.backbone = nn.Identity()
+
+    def load(self, init):
+        self.load_calls.append(init)
+
+    def preprocess(self, X):
+        return torch.as_tensor(np.asarray(X), dtype=torch.float32)
+
+    def classifier(self, n_classes, mode, n_channels, seq_len, grad_ckpt=False, seed=0):
+        self.classifier_args = (n_classes, mode, n_channels, seq_len, grad_ckpt, seed)
+        model = FakeClassifier()
+        model.backbone = self.backbone
+        return model
+
+    def default_recipe(self):
+        return Recipe(lr=1e-3, weight_decay=0.0, epochs=10, batch_size=128)
+
+    def embed(self, X):
+        feats = X[:, 0, :2].clone()
+        feats[:, 1] += 1.0  # a per-row non-constant second feature
+        return feats
+
+
+def _fixture_data():
+    """16 rows, 8 per class; held-out rows 14-15; x[:, 0, 0] carries the class code."""
+    labels = np.array(["a"] * 8 + ["b"] * 8)
+    codes = np.where(labels == "a", 0, 1)
+    X = np.zeros((len(labels), 1, 2), dtype=np.float32)
+    X[:, 0, 0] = codes
+    X[:, 0, 1] = np.arange(len(labels))
+    return X, labels
+
+
+def _install_fakes(monkeypatch):
+    from tor.signal import signal2
+
+    X, y = _fixture_data()
+    adapter = FakeAdapter()
+    monkeypatch.setattr(signal2, "load_train", lambda _dataset: (X, y))
+    monkeypatch.setattr(signal2, "_load_split",
+                        lambda _dataset: (np.arange(14), np.arange(14, 16)))
+    monkeypatch.setattr(signal2, "make_adapter", lambda _model: adapter)
+
+    def train(model, X_fit, y_fit, recipe, epochs, device, amp=True, on_epoch=None, seed=None):
+        result = TrainResult([], [], False)
+        for _ in range(epochs):
+            result.epoch_times_s.append(0.01)
+            if on_epoch is not None:
+                on_epoch(result)
+            result.losses.append(math.log(2))
+        return result
+
+    monkeypatch.setattr(signal2, "train_epochs", train)
+    return signal2, adapter
+
+
+# ---------------------------------------------------------------- splits
+
+def test_inner_split_is_deterministic_and_disjoint_from_heldout_30():
+    from tor.signal.signal2 import inner_split
+    from tor.signal.split import holdout_split
+    from tor.splits import support_draw
+
+    labels = np.repeat([f"c{i}" for i in range(3)], 20)
+    pool, held = holdout_split(labels, "Car")
+    support = pool[support_draw(labels[pool], ("fraction", 1.0), 0, "Car")]
+    fit, val = inner_split(labels[support], "Car")
+
+    fit2, val2 = inner_split(labels[support], "Car")
+    assert np.array_equal(fit, fit2) and np.array_equal(val, val2)
+    assert len(np.intersect1d(fit, val)) == 0
+    assert len(fit) + len(val) == len(support)
+    # Rows of both inner parts come from the training portion only.
+    support_rows, held_rows = set(support.tolist()), set(held.tolist())
+    assert set(support[fit].tolist()) <= support_rows
+    assert set(support[val].tolist()) <= support_rows
+    assert not (set(support[val].tolist()) & held_rows)
+    assert not (set(support[fit].tolist()) & held_rows)
+    # Every class keeps rows on both sides.
+    for label in np.unique(labels[support]):
+        members = np.flatnonzero(labels[support] == label)
+        assert len(np.intersect1d(members, fit)) > 0
+        assert len(np.intersect1d(members, val)) > 0
+
+
+def test_random_init_seed_is_derived_from_cell_seed():
+    from tor.signal.signal2 import random_init_seed
+
+    assert random_init_seed(0) == random_init_seed(0)
+    assert random_init_seed(0) != random_init_seed(1)
+    assert 0 <= random_init_seed(0) < 2 ** 64
+
+
+# ---------------------------------------------------------------- selection
+
+def test_select_config_tie_breaks_smaller_lr_then_fewer_epochs():
+    from tor.signal.signal2 import select_config
+
+    candidates = [
+        {"lr": 3e-5, "epochs": 10, "best_epoch": 7, "best_inner_val_accuracy": 0.60},
+        {"lr": 3e-5, "epochs": 30, "best_epoch": 9, "best_inner_val_accuracy": 0.60},
+        {"lr": 1e-4, "epochs": 10, "best_epoch": 7, "best_inner_val_accuracy": 0.60},
+        {"lr": 1e-4, "epochs": 30, "best_epoch": 7, "best_inner_val_accuracy": 0.70},
+    ]
+    assert select_config(candidates)["lr"] == 1e-4
+    assert select_config(candidates)["epochs"] == 30
+    assert select_config(candidates[:3])["lr"] == 3e-5
+    assert select_config(candidates[:3])["epochs"] == 10
+    with pytest.raises(ValueError):
+        select_config([{"lr": 1e-4, "epochs": 10, "best_epoch": 1,
+                        "best_inner_val_accuracy": float("nan")}])
+    with pytest.raises(ValueError):
+        select_config([])
+
+
+def test_grid_cells_have_six_configs_per_model_and_dataset():
+    from tor.signal.signal2 import GRID_LRS, MODELS_E1, grid_cells
+
+    cells = grid_cells(MODELS_E1[:1], ["A"], ("fraction", 1.0), "E1")
+    assert len(cells) == 6
+    assert len(grid_cells(MODELS_E1, ["A"], ("fraction", 1.0), "E1")) == 12
+    assert {cell["lr"] for cell in cells} == set(GRID_LRS)
+    assert {cell["epoch_multiplier"] for cell in cells} == {1, 3}
+    assert all(cell["arm"] == "grid" and cell["experiment"] == "E1" for cell in cells)
+
+
+def test_config_rejects_wrong_arm_or_seed():
+    from tor.signal.signal2 import signal2_config
+
+    with pytest.raises(ValueError):
+        signal2_config("mantisv2", "Car", ("fraction", 1.0), "probe", 0, "E1")
+    with pytest.raises(ValueError):
+        signal2_config("mantisv2", "Car", ("fraction", 1.0), "tuned", 1, "E1",
+                       selected_lr=1e-4, selected_epochs=10)
+    with pytest.raises(ValueError):
+        signal2_config("mantisv2", "Car", ("fraction", 1.0), "grid", 0, "E1")
+    assert signal2_config("mantisv2", "Car", ("fraction", 1.0), "probe_random", 2, "E3")
+
+
+# ---------------------------------------------------------------- cells
+
+def test_grid_cell_records_inner_val_every_epoch(monkeypatch):
+    signal2, adapter = _install_fakes(monkeypatch)
+    cfg = signal2.signal2_config("mantisv2", "Car", ("fraction", 1.0), "grid", 0, "E1",
+                                 lr=1e-4, epoch_multiplier=1)
+
+    rec = signal2.run_cell(cfg, "cpu")
+
+    assert rec.status == "ok" and rec.kind == "signal2"
+    assert rec.run_id.startswith("signal2-Car-fraction_1.0-grid-")
+    assert rec.config == cfg
+    assert rec.extra["recipe"]["epochs"] == signal2.floor_epochs(14, 128)
+    assert len(rec.extra["inner_val_accuracy"]) == rec.extra["epochs"]
+    assert rec.extra["best_inner_val_accuracy"] == 1.0
+    assert rec.extra["best_epoch"] == 1
+    assert rec.extra["inner_val"]["n_train"] == 11 and rec.extra["inner_val"]["n_val"] == 3
+    assert rec.extra["accuracy"] == 1.0
+    assert adapter.classifier_args[1] == "full"
+
+
+def test_per_class_grid_cell_has_no_inner_validation(monkeypatch):
+    signal2, _ = _install_fakes(monkeypatch)
+    cfg = signal2.signal2_config("moment-base", "Car", ("per_class", 5), "grid", 0, "E1",
+                                 lr=3e-5, epoch_multiplier=3)
+
+    rec = signal2.run_cell(cfg, "cpu")
+
+    assert rec.status == "ok"
+    assert "inner_val_accuracy" not in rec.extra and "inner_val" not in rec.extra
+    assert rec.extra["n_train"] == 10
+    assert rec.extra["epochs"] == 3 * signal2.floor_epochs(10, 128)
+
+
+def test_tuned_cell_uses_selected_lr_and_epochs(monkeypatch):
+    signal2, adapter = _install_fakes(monkeypatch)
+    cfg = signal2.signal2_config("mantisv2", "Car", ("per_class", 5), "tuned", 0, "E1",
+                                 selected_lr=3e-4, selected_epochs=3)
+
+    rec = signal2.run_cell(cfg, "cpu")
+
+    assert rec.status == "ok"
+    assert rec.extra["recipe"]["lr"] == 3e-4
+    assert rec.extra["recipe"]["epochs"] == 3
+    assert rec.extra["selection"] == {"lr": 3e-4, "epochs": 3, "source_budget": "fraction_1.0"}
+    assert adapter.load_calls == ["pretrained"]
+
+
+def test_probe_random_cell_reinitialises_and_records_seed(monkeypatch):
+    signal2, adapter = _install_fakes(monkeypatch)
+    cfg = signal2.signal2_config("chronos-bolt-base", "Car", ("fraction", 1.0), "probe_random",
+                                 1, "E3")
+
+    rec = signal2.run_cell(cfg, "cpu")
+
+    assert rec.status == "ok"
+    assert adapter.load_calls == [("random", signal2.random_init_seed(1))]
+    assert rec.extra["random_init_seed"] == signal2.random_init_seed(1)
+    assert 0.0 <= rec.extra["accuracy"] <= 1.0
+
+
+def test_embed_checked_rejects_constant_and_non_finite(monkeypatch):
+    signal2, _ = _install_fakes(monkeypatch)
+    X = torch.zeros(4, 1, 2)
+
+    class Constant:
+        _backbone = None
+
+        def embed(self, batch):
+            return torch.zeros(len(batch), 4)
+
+    class NonFinite:
+        _backbone = None
+
+        def embed(self, batch):
+            out = torch.zeros(len(batch), 4)
+            out[:, 1] = float("nan")
+            return out
+
+    with pytest.raises(ValueError, match="constant"):
+        signal2._embed_checked(Constant(), X, torch.device("cpu"), "Car")
+    with pytest.raises(ValueError, match="non-finite"):
+        signal2._embed_checked(NonFinite(), X, torch.device("cpu"), "Car")
+
+
+# ---------------------------------------------------------------- random re-init
+
+def _inception_state(seed: int) -> dict:
+    from tor.models.inceptiontime import InceptionTime
+
+    adapter = InceptionTime()
+    adapter.load(("random", seed))
+    model = adapter.classifier(3, "scratch", 1, 32, seed=seed)
+    return {name: value.detach().clone() for name, value in model.state_dict().items()}
+
+
+def test_random_reinit_changes_weights_and_is_seed_deterministic():
+    same = _inception_state(11)
+    again = _inception_state(11)
+    other = _inception_state(12)
+
+    assert same and same.keys() == other.keys()
+    for name in same:
+        assert torch.equal(same[name], again[name]), name
+    assert any(not torch.equal(same[name], other[name]) for name in same)
+
+
+# ---------------------------------------------------------------- driver
+
+def test_oom_retry_cells_are_scoped_to_signal2(tmp_path):
+    from tor.signal.signal2 import oom_retry_cells, signal2_config
+
+    log = tmp_path / "runlog.jsonl"
+    candidates = [
+        signal2_config("mantisv2", "Car", ("per_class", 5), "grid", 0, "E1",
+                       lr=1e-4, epoch_multiplier=1),
+        signal2_config("mantisv2", "Car", ("per_class", 5), "tuned", 0, "E1",
+                       selected_lr=1e-4, selected_epochs=10),
+    ]
+    append(new_record("s2-oom", "signal2", candidates[0], "oom"), log)
+    append(new_record("pilot-oom", "pilot",
+                      {**candidates[1], "arm": "full", "heldout_frac": 0.3}, "oom"), log)
+
+    retries = oom_retry_cells(log)
+
+    assert len(retries) == 1 and retries[0]["grad_ckpt"] is True
+    assert retries[0]["arm"] == "grid" and retries[0]["lr"] == 1e-4
+    append(new_record("s2-retry-ok", "signal2", retries[0], "ok"), log)
+    assert oom_retry_cells(log) == []
+
+
+def test_append_result_schema(tmp_path):
+    from tor.signal.signal2 import append_result
+
+    path = tmp_path / "results.jsonl"
+    cfg = {"model": "moment-large", "dataset": "Car", "budget": "fraction_1.0",
+           "arm": "probe", "seed": 0, "grad_ckpt": False, "heldout_frac": 0.3,
+           "experiment": "E2"}
+    rec = new_record("signal2-run-1", "signal2", cfg, "not_run: timeout",
+                     cost={"wall_s": 4.0, "gpu_model": "Example GPU"},
+                     extra={"accuracy": None})
+    append_result(rec, path)
+
+    line = json.loads(path.read_text())
+    assert set(line) == {"run_id", "exp_id", "timestamp", "gpu", "models", "params", "metrics",
+                         "duration_sec", "status", "notes"}
+    assert line["exp_id"] == "phase1-signal2"
+    assert line["params"] == cfg and line["metrics"] == {"accuracy": None}
+    assert line["status"] == "error" and "not_run: timeout" in line["notes"]
+    assert line["models"] == {"impl": "opencode-go/deepseek-v4.1-flash",
+                              "review": "opencode-go/mimo-v2.6-pro"}
+
+
+def test_dry_run_plans_all_experiments_and_builds_tuned_cells(monkeypatch, tmp_path):
+    from tor.config import Settings
+    from tor.signal import signal2
+
+    split_dir = tmp_path / "splits"
+    split_dir.mkdir()
+    (split_dir / "datasets.json").write_text(json.dumps({"datasets": ["Small", "Large"]}))
+    (split_dir / "Small.json").write_text(json.dumps({"pool": [0, 1], "heldout": [2]}))
+    (split_dir / "Large.json").write_text(json.dumps({"pool": [0, 1, 2, 3], "heldout": [4]}))
+    monkeypatch.setattr(signal2, "PILOT_SPLIT_DIR", split_dir)
+    monkeypatch.setattr(signal2, "get_settings", lambda: Settings(
+        phase="0", cache_dir=tmp_path, repo_root=tmp_path,
+        runlog_path=tmp_path / "default.jsonl", max_gpus=1, max_cores=1,
+    ))
+    monkeypatch.setattr(signal2, "e2_status", lambda: {
+        "moment-large": {"available": True, "reason": ""},
+        "unishape": {"available": False, "reason": "clone missing"},
+    })
+    seen = []
+
+    def fake_isolated(*_args, **kwargs):
+        def runner(cfg):
+            seen.append(cfg)
+            extra = {"accuracy": 0.6}
+            if cfg["arm"] == "grid":
+                extra.update(epochs=10 * cfg["epoch_multiplier"], best_epoch=5,
+                             best_inner_val_accuracy=0.5 + cfg["lr"])
+            return new_record(f"dry-{len(seen)}", "signal2", cfg, "ok", extra=extra)
+        return runner
+
+    monkeypatch.setattr(signal2, "isolated_runner", fake_isolated)
+    runlog = tmp_path / "runlog.jsonl"
+    results = tmp_path / "results.jsonl"
+    status_path = tmp_path / "model_status.json"
+
+    assert signal2.main([
+        "--dry-run", "--jobs", "1", "--runlog", str(runlog), "--results", str(results),
+        "--status", str(status_path),
+    ]) == 0
+
+    assert {cfg["dataset"] for cfg in seen} == {"Large"}
+    # E1: 2 models x (6 fraction + 6 per_class grid + 2 tuned) = 28
+    # E2: 1 loaded model x (6 grid + 2 tuned + 2 probe + 2 full) = 12
+    # E3: 3 base models + 1 loaded E2 model, 2 budgets, seed 0 = 8
+    assert len(seen) == 48
+    assert {cfg["experiment"] for cfg in seen} == {"E1", "E2", "E3"}
+    tuned = [cfg for cfg in seen if cfg["arm"] == "tuned"]
+    assert tuned and all(cfg["selected_epochs"] == 5 for cfg in tuned)
+    assert not any(cfg["model"] == "unishape" for cfg in seen)
+    status = json.loads(status_path.read_text())
+    assert status["models"]["unishape"] == {"available": False, "reason": "clone missing"}
+    assert len(results.read_text().splitlines()) == 48
