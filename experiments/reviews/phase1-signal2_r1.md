@@ -1,0 +1,8 @@
+VERDICT: APPROVE
+dry-run: not executed (PI-gated)
+tests: 244/244
+1. [minor] tor/signal/signal2.py:342 the E3 "non-constant" sanity checks only per-row feature std, so random embeddings that are identical across rows but non-constant within a row (input-independent output) pass the per-batch assertion the spec requires.
+2. [minor] tor/signal/signal2_report.py:196 the oracle covers only fraction_1.0 grid cells, so the "best of the 6 configs" oracle over the per_class_5 configs the spec also scores is unreported (E2 grids are included even though the oracle sentence sits in E1).
+3. [minor] tor/signal/signal2_report.py:323 gate_e3 averages probe_random over all of a model's rows while gap and probe_mean use only seed-matched pairs, so the rendered E3 columns can be mutually inconsistent when pairs are missing (the verdict itself uses the paired gap and is correct).
+4. [minor] experiments/reviews/phase1-signal2_impl.md:162 concern 6 misdescribes the code: the full arm trains with the pilot recipe (lr 1e-4, wd 0.01, 10% warmup then cosine) and draws only batch_size from default_recipe(), so the code matches the spec and the claimed constant-LR schedule difference does not exist.
+Judgement calls (impl report): 1 ACCEPT (extra.epochs holds the real epoch count and drives tie-breaks and the retrain); 2 ACCEPT (a missing grid pass surfaces as missing:, never a number); 3 ACCEPT ("score all 6 configs" is an E1 requirement, E2 mandates probe/full/tuned at both budgets); 4 NOTED (dry run correctly left PI-gated, see line 2); 5 ACCEPT (seed-0-only E2 pairs disclosed via the n pairs column); 6 CHALLENGED (see issue 4); 7 ACCEPT (run artifact, not a source of numbers).
