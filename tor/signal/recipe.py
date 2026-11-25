@@ -19,19 +19,23 @@ MIN_EPOCHS = 10
 MAX_EPOCHS = 100
 
 
+def floor_epochs(n_train: int, batch_size: int) -> int:
+    """Pilot epoch floor: min(100, max(10, ceil(500 / steps_per_epoch)))."""
+    if n_train <= 0:
+        raise ValueError("n_train must be positive")
+    if batch_size <= 0:
+        raise ValueError("batch_size must be positive")
+    steps_per_epoch = math.ceil(n_train / batch_size)
+    return min(MAX_EPOCHS, max(MIN_EPOCHS, math.ceil(MIN_STEPS / steps_per_epoch)))
+
+
 def pilot_recipe(mode: str, n_train: int, batch_size: int) -> tuple[Recipe, int]:
     """Return the pilot optimizer recipe and epoch count for a fine-tuning mode."""
     try:
         lr = PILOT_LR[mode]
     except KeyError:
         raise ValueError(f"unknown pilot training mode: {mode!r}") from None
-    if n_train <= 0:
-        raise ValueError("n_train must be positive")
-    if batch_size <= 0:
-        raise ValueError("batch_size must be positive")
-
-    steps_per_epoch = math.ceil(n_train / batch_size)
-    epochs = min(MAX_EPOCHS, max(MIN_EPOCHS, math.ceil(MIN_STEPS / steps_per_epoch)))
+    epochs = floor_epochs(n_train, batch_size)
     recipe = Recipe(
         lr=lr,
         weight_decay=PILOT_WD,
