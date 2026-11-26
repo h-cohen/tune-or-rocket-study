@@ -10,12 +10,16 @@ Outputs (written to --out, default `paper/generated`):
     numbers.tex      one \\newcommand per number quoted in the text
     tab_main.tex     main accuracy table (booktabs, single column)
     tab_pretrain.tex pretraining / probe gains per model
+    tab_stats.tex    paired tests: fine-tune vs baselines, pretraining, oracle
     fig_delta.pdf    per-dataset delta of the best FM arm vs the best training-free arm
-    fig_cost.pdf     accuracy vs GPU-hours per arm (full data)
-    provenance.md    sources, filters, record counts, definitions
+    fig_cost.pdf     accuracy vs GPU-hours per arm (full data, GPU arms only)
+    fig_cd.pdf       critical-difference diagram (both budgets)
+    provenance.md    sources, filters, record counts, definitions, missing cells
 
-Determinism: no RNG, no timestamps, every iteration order sorted or fixed by a module constant.
-Run: `python scripts/paper/make_assets.py --out paper/generated`.
+Determinism: no timestamps, every iteration order sorted or fixed by a module constant.  The only
+RNG is the bootstrap, which uses `numpy.random.default_rng(0)` independently for every interval.
+Run: `python scripts/paper/make_assets.py --out paper/generated`.  Add `--strict` to exit non-zero
+when any data cell behind a paper table is missing (failed/OOM cells are excluded, never imputed).
 """
 from __future__ import annotations
 
@@ -33,9 +37,13 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+from scipy.stats import friedmanchisquare, rankdata, studentized_range, wilcoxon  # noqa: E402
 
 KINDS = ("pilot", "signal2")
 WTL_MARGIN = 0.01
+BOOTSTRAP_RESAMPLES = 10000
+BOOTSTRAP_SEED = 0
+ALPHA = 0.05
 DEFAULT_RUNLOG = Path("runs/runlog.jsonl")
 DEFAULT_METADATA = Path("data/metadata.csv")
 
@@ -75,12 +83,17 @@ ARM_LABEL = {
     "scratch": "scratch",
     "ft_tabpfn": "FT-TabPFN",
 }
-# Best-of comparison arms of the W/T/L block (three base models).
+# Best-of comparison arms (all five models where they exist).  Every "best FM" in the paper uses
+# exactly this set, scored by its seed mean per dataset before taking the maximum.
 WTL_ARMS = ("full", "lora", "ft_tabpfn")
-# Arms eligible for "best FM" (tuned = the signal2 config chosen on the inner validation split).
+# Kept for the per-seed reference deltas in tab_main; no "best FM" series uses it.
 FM_ARMS = ("probe", "head", "lora", "full", "ft_tabpfn", "tuned")
-COST_ARMS = ("probe", "head", "lora", "full", "scratch", "ft_tabpfn", "grid", "tuned",
-             "probe_random", "mr_hydra", "rocketpfn")
+# Arms with a measured GPU cost.  FT-TabPFN is a derived component of its parent full run: it is
+# reported on its own but never added to the GPU-hour total.  MR-Hydra is CPU-only.
+GPU_COST_ARMS = ("probe", "head", "lora", "full", "scratch", "grid", "tuned", "probe_random",
+                 "rocketpfn")
+DERIVED_GPU_ARM = "ft_tabpfn"
+COST_ARMS = GPU_COST_ARMS + (DERIVED_GPU_ARM, "mr_hydra")
 
 ACC_FMT = "{:.3f}"
 DELTA_FMT = "{:+.3f}"
@@ -148,6 +161,9 @@ def _row(kind: str, record: dict) -> dict:
         "cpu_cores": (cost.get("cpu_cores")
                       if isinstance(cost.get("cpu_cores"), (int, float)) else None),
         "hosted": cost.get("hosted"),
+        "gpu_model": cost.get("gpu_model"),
+        "device": extra.get("device"),
+        "from_full_run_id": extra.get("from_full_run_id"),
         "run_id": record.get("run_id"),
     }
 
@@ -164,11 +180,15 @@ def cells_frame(records: list[dict]) -> tuple[pd.DataFrame, dict]:
         grouped[(record.get("kind"), _config_key(record.get("config") or {}))].append(record)
 
     rows, dropped = [], Counter()
+    failed_detail: Counter = Counter()
     ok_raw = 0
     for (kind, _), group in sorted(grouped.items()):
         ok = [record for record in group if record.get("status") == "ok"]
         if not ok:
             dropped[kind] += 1
+            last = group[-1]
+            failed_detail[(kind, (last.get("config") or {}).get("model"),
+                           last.get("status"))] += 1
             continue
         ok_raw += 1
         plain = [record for record in ok if not (record.get("config") or {}).get("grad_ckpt", False)]
@@ -181,6 +201,7 @@ def cells_frame(records: list[dict]) -> tuple[pd.DataFrame, dict]:
         "config_keys": len(grouped),
         "cells_ok": ok_raw,
         "failed_cells": dict(sorted(dropped.items())),
+        "failed_detail": dict(sorted(failed_detail.items(), key=lambda item: str(item[0]))),
         "cells_used": len(cells),
     }
     return cells, summary
@@ -265,6 +286,9 @@ class NumberBook:
     def count(self, name: str, value: int | None, reason: str) -> None:
         self.add(name, str(int(value)) if value is not None else _missing(reason), reason)
 
+    def pvalue(self, name: str, value: float | None, reason: str) -> None:
+        self.add(name, fmt_p(value), reason)
+
     def render(self, source: str) -> str:
         lines = [
             "% Generated by scripts/paper/make_assets.py -- do not edit by hand.",
@@ -279,16 +303,102 @@ class NumberBook:
 
 # ---------------------------------------------------------------- statistics
 
-def best_fm_cells(cells: pd.DataFrame, refs: pd.DataFrame) -> pd.DataFrame:
-    """Per (dataset, budget, seed): best FM accuracy and its delta vs the best free arm."""
-    fm = cells[cells["arm"].isin(FM_ARMS) & cells["model"].isin(ALL_MODELS)]
+def best_fm_cells(cells: pd.DataFrame, refs: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Per (dataset, budget): best FM by seed mean, and its delta vs seed-mean best free.
+
+    Order matters (PI ruling R1): every candidate arm is first scored by its mean over seeds, and
+    only then is the maximum taken.  Candidates are {full, LoRA, FT-TabPFN} over all five models
+    where they exist; best free is max(seed-mean MR-Hydra, seed-mean RocketPFN).  This is the one
+    definition used by W/T/L, fig_delta, the Spearman correlations and every ``best FM`` macro.
+    """
+    columns = ["dataset", "budget", "model", "arm", "accuracy", "best_free", "delta"]
+    fm = cells[cells["arm"].isin(WTL_ARMS) & cells["model"].isin(ALL_MODELS)]
     if fm.empty:
-        return pd.DataFrame()
-    best = fm.groupby(["dataset", "budget", "seed"], as_index=False)["accuracy"].max()
-    merged = best.merge(refs[["dataset", "budget", "seed", "best_free"]],
-                        on=["dataset", "budget", "seed"], how="inner")
+        return pd.DataFrame(columns=columns)
+    seed_mean = (fm.groupby(["dataset", "budget", "model", "arm"], as_index=False)["accuracy"]
+                   .mean())
+    model_order = {model: i for i, model in enumerate(ALL_MODELS)}
+    arm_order = {arm: i for i, arm in enumerate(WTL_ARMS)}
+    seed_mean["_m"] = seed_mean["model"].map(model_order)
+    seed_mean["_a"] = seed_mean["arm"].map(arm_order)
+    seed_mean = seed_mean.sort_values(["dataset", "budget", "_m", "_a"])
+    best = seed_mean.loc[seed_mean.groupby(["dataset", "budget"])["accuracy"].idxmax()]
+    best = best[["dataset", "budget", "model", "arm", "accuracy"]]
+
+    refs_mean = (cells[cells["arm"].isin(REF_ARMS)]
+                 .groupby(["dataset", "budget", "arm"])["accuracy"].mean().unstack("arm"))
+    for arm in REF_ARMS:
+        if arm not in refs_mean.columns:
+            refs_mean[arm] = np.nan
+    best_free = (refs_mean[list(REF_ARMS)].max(axis=1).rename("best_free").reset_index())
+    merged = best.merge(best_free, on=["dataset", "budget"], how="inner")
     merged["delta"] = merged["accuracy"] - merged["best_free"]
-    return merged
+    return merged[columns].reset_index(drop=True)
+
+
+def dataset_seed_mean(cells: pd.DataFrame, arm: str, model: str | None = None,
+                      budget: str | None = None) -> pd.Series:
+    """One accuracy per dataset: mean over seeds for a single arm (and optional model/budget)."""
+    sub = cells[cells["arm"] == arm]
+    if model is not None:
+        sub = sub[sub["model"] == model]
+    if budget is not None:
+        sub = sub[sub["budget"] == budget]
+    return sub.groupby("dataset")["accuracy"].mean()
+
+
+def paired_delta(left: pd.Series, right: pd.Series) -> pd.Series:
+    """Per-dataset difference over the datasets present in both series."""
+    index = left.index.intersection(right.index)
+    return (left.reindex(index) - right.reindex(index)).dropna()
+
+
+def bootstrap_ci(values, resamples: int = BOOTSTRAP_RESAMPLES,
+                 seed: int = BOOTSTRAP_SEED) -> tuple[float | None, float | None]:
+    """Percentile 95% CI of the mean over datasets (independent default_rng(seed) per call)."""
+    array = np.asarray(list(values), dtype=float)
+    array = array[np.isfinite(array)]
+    if array.size == 0:
+        return None, None
+    rng = np.random.default_rng(seed)
+    draws = array[rng.integers(0, array.size, size=(resamples, array.size))].mean(axis=1)
+    low, high = np.percentile(draws, [2.5, 97.5])
+    return float(low), float(high)
+
+
+def wilcoxon_p(values, alternative: str = "two-sided") -> float | None:
+    """Signed-rank p on per-dataset differences; None when there is nothing to test."""
+    diffs = np.asarray(list(values), dtype=float)
+    diffs = diffs[np.isfinite(diffs)]
+    if diffs.size == 0:
+        return None
+    if np.allclose(diffs, 0.0):
+        return 1.0
+    try:
+        return float(wilcoxon(diffs, zero_method="wilcox", alternative=alternative).pvalue)
+    except ValueError:
+        return None
+
+
+def holm_adjust(pvalues: dict) -> dict:
+    """Holm step-down adjustment inside one family; None entries stay None."""
+    items = sorted(((key, p) for key, p in pvalues.items() if p is not None),
+                   key=lambda item: item[1])
+    adjusted: dict = {key: None for key in pvalues}
+    running = 0.0
+    total = len(items)
+    for position, (key, p) in enumerate(items):
+        running = max(running, min(1.0, (total - position) * p))
+        adjusted[key] = running
+    return adjusted
+
+
+def fmt_p(value: float | None) -> str:
+    if value is None:
+        return "--"
+    if not math.isfinite(value):
+        return "--"
+    return "<0.001" if value < 0.001 else f"{value:.3f}"
 
 
 def wtl_counts(deltas: pd.Series, margin: float = WTL_MARGIN) -> dict:
@@ -303,6 +413,8 @@ def wtl_counts(deltas: pd.Series, margin: float = WTL_MARGIN) -> dict:
 def spearman(x: np.ndarray, y: np.ndarray) -> float | None:
     if len(x) < 3 or len(y) < 3:
         return None
+    if np.ptp(x) == 0 or np.ptp(y) == 0:
+        return None
     from scipy.stats import spearmanr
 
     value = float(spearmanr(x, y).statistic)
@@ -310,6 +422,134 @@ def spearman(x: np.ndarray, y: np.ndarray) -> float | None:
 
 
 # ---------------------------------------------------------------- numbers
+
+def oracle_table(cells: pd.DataFrame, refs: pd.DataFrame, model: str,
+                 budget: str) -> pd.DataFrame | None:
+    """Best of the six grid configs per dataset (seed 0, held-out) vs the seed-0 best free arm."""
+    grid = cells[(cells["arm"] == "grid") & (cells["model"] == model)
+                 & (cells["budget"] == budget) & (cells["seed"] == 0)]
+    if grid.empty:
+        return None
+    best = grid.groupby("dataset", as_index=False)["accuracy"].max()
+    ref = refs[(refs["budget"] == budget) & (refs["seed"] == 0)][["dataset", "best_free"]]
+    best = best.merge(ref, on="dataset", how="inner")
+    if best.empty:
+        return None
+    best["delta"] = best["accuracy"] - best["best_free"]
+    return best
+
+
+def add_statistics(book: NumberBook, cells: pd.DataFrame, refs: pd.DataFrame,
+                   info: dict) -> None:
+    """Paired tests, bootstrap CIs and Holm adjustment (PI ruling R3)."""
+    stats: dict = {"full_refs": {}, "ft_scratch": {}, "probe_rand": {}, "best_fm": {},
+                   "oracle": info.get("oracle_all", {})}
+
+    fm = best_fm_cells(cells, refs)
+    raw = {}
+    for budget in BUDGETS:
+        sub = fm[fm["budget"] == budget] if not fm.empty else fm
+        diffs = sub["delta"] if not sub.empty else pd.Series(dtype=float)
+        if len(diffs) == 0:
+            continue
+        low, high = bootstrap_ci(diffs)
+        raw[budget] = wilcoxon_p(diffs)
+        stats["best_fm"][budget] = {
+            "mean": float(diffs.mean()), "ci_low": low, "ci_high": high,
+            "p_raw": raw[budget], "n": int(len(diffs))}
+    adjusted = holm_adjust(raw)
+    for budget, entry in stats["best_fm"].items():
+        name = f"BestFmStat{BUDGET_MACRO[budget]}"
+        reason = f"no paired best-FM cells at {budget}"
+        book.delta(name + "Mean", entry["mean"], reason)
+        book.delta(name + "CiLo", entry["ci_low"], reason)
+        book.delta(name + "CiHi", entry["ci_high"], reason)
+        book.pvalue(name + "P", adjusted.get(budget), reason)
+        entry["p"] = adjusted.get(budget)
+
+    raw = {}
+    for model in ALL_MODELS:
+        for budget in BUDGETS:
+            full = dataset_seed_mean(cells, "full", model, budget)
+            for ref in REF_ARMS:
+                diffs = paired_delta(full, dataset_seed_mean(cells, ref, None, budget))
+                if len(diffs) == 0:
+                    continue
+                low, high = bootstrap_ci(diffs)
+                raw[(model, budget, ref)] = wilcoxon_p(diffs)
+                stats["full_refs"][(model, budget, ref)] = {
+                    "mean": float(diffs.mean()), "ci_low": low, "ci_high": high,
+                    "p_raw": raw[(model, budget, ref)], "n": int(len(diffs))}
+    adjusted = holm_adjust(raw)
+    for key, entry in stats["full_refs"].items():
+        model, budget, ref = key
+        name = f"FullStat{MODEL_MACRO[model]}{BUDGET_MACRO[budget]}{REF_MACRO[ref]}"
+        reason = f"no paired full/{ref} cells for {model} at {budget}"
+        book.delta(name + "Mean", entry["mean"], reason)
+        book.delta(name + "CiLo", entry["ci_low"], reason)
+        book.delta(name + "CiHi", entry["ci_high"], reason)
+        book.pvalue(name + "P", adjusted.get(key), reason)
+        entry["p"] = adjusted.get(key)
+
+    raw = {}
+    for model in BASE_MODELS:
+        for budget in BUDGETS:
+            diffs = paired_delta(dataset_seed_mean(cells, "full", model, budget),
+                                 dataset_seed_mean(cells, "scratch", model, budget))
+            if len(diffs) == 0:
+                continue
+            low, high = bootstrap_ci(diffs)
+            raw[(model, budget)] = wilcoxon_p(diffs, alternative="greater")
+            stats["ft_scratch"][(model, budget)] = {
+                "mean": float(diffs.mean()), "ci_low": low, "ci_high": high,
+                "p_raw": raw[(model, budget)], "n": int(len(diffs))}
+    adjusted = holm_adjust(raw)
+    for key, entry in stats["ft_scratch"].items():
+        model, budget = key
+        name = f"FtScratch{MODEL_MACRO[model]}{BUDGET_MACRO[budget]}"
+        reason = f"no paired full/scratch cells for {model} at {budget}"
+        book.delta(name + "Mean", entry["mean"], reason)
+        book.delta(name + "CiLo", entry["ci_low"], reason)
+        book.delta(name + "CiHi", entry["ci_high"], reason)
+        book.pvalue(name + "P", adjusted.get(key), reason)
+        entry["p"] = adjusted.get(key)
+
+    raw = {}
+    for model in ALL_MODELS:
+        for budget in BUDGETS:
+            diffs = paired_delta(dataset_seed_mean(cells, "probe", model, budget),
+                                 dataset_seed_mean(cells, "probe_random", model, budget))
+            if len(diffs) == 0:
+                continue
+            low, high = bootstrap_ci(diffs)
+            raw[(model, budget)] = wilcoxon_p(diffs, alternative="greater")
+            stats["probe_rand"][(model, budget)] = {
+                "mean": float(diffs.mean()), "ci_low": low, "ci_high": high,
+                "p_raw": raw[(model, budget)], "n": int(len(diffs))}
+    adjusted = holm_adjust(raw)
+    for key, entry in stats["probe_rand"].items():
+        model, budget = key
+        name = f"ProbeRand{MODEL_MACRO[model]}{BUDGET_MACRO[budget]}"
+        reason = f"no paired probe/probe_random cells for {model} at {budget}"
+        book.delta(name + "Mean", entry["mean"], reason)
+        book.delta(name + "CiLo", entry["ci_low"], reason)
+        book.delta(name + "CiHi", entry["ci_high"], reason)
+        book.pvalue(name + "P", adjusted.get(key), reason)
+        entry["p"] = adjusted.get(key)
+
+    for (model, budget), entry in sorted(stats["oracle"].items()):
+        name = f"Oracle{MODEL_MACRO[model]}{BUDGET_MACRO[budget]}"
+        reason = f"no grid cells for {model} at {budget}"
+        book.delta(name + "Mean", entry["mean_delta"], reason)
+        book.delta(name + "CiLo", entry["ci_low"], reason)
+        book.delta(name + "CiHi", entry["ci_high"], reason)
+        book.count(name + "Wins", entry["wins"], reason)
+        book.count(name + "Ties", entry["ties"], reason)
+        book.count(name + "Losses", entry["losses"], reason)
+        book.count(name + "Ndatasets", entry["n_datasets"], reason)
+
+    info["stats"] = stats
+
 
 def build_numbers(cells: pd.DataFrame, metadata: pd.DataFrame) -> tuple[NumberBook, dict]:
     refs = reference_table(cells)
@@ -336,15 +576,11 @@ def build_numbers(cells: pd.DataFrame, metadata: pd.DataFrame) -> tuple[NumberBo
                     "n_datasets": int(sub["dataset"].nunique()) if not sub.empty else 0,
                 }
 
-    wtl = cells[cells["arm"].isin(WTL_ARMS) & cells["model"].isin(BASE_MODELS)]
-    best_fm = wtl.groupby(["dataset", "budget", "seed"], as_index=False)["accuracy"].max()
-    wtl_merged = best_fm.merge(refs[["dataset", "budget", "seed", "best_free"]],
-                               on=["dataset", "budget", "seed"], how="inner")
-    wtl_merged["delta"] = wtl_merged["accuracy"] - wtl_merged["best_free"]
+    fm = best_fm_cells(cells, refs)
     info["wtl"] = {}
     for budget in BUDGETS:
-        sub = wtl_merged[wtl_merged["budget"] == budget]
-        per_ds = per_dataset_mean(sub, "delta")
+        sub = fm[fm["budget"] == budget] if not fm.empty else fm
+        per_ds = sub.set_index("dataset")["delta"] if not sub.empty else pd.Series(dtype=float)
         counts = wtl_counts(per_ds)
         suffix = BUDGET_MACRO[budget]
         book.count(f"Wins{suffix}", counts["wins"], "no paired cells")
@@ -379,60 +615,77 @@ def build_numbers(cells: pd.DataFrame, metadata: pd.DataFrame) -> tuple[NumberBo
         on=["model", "dataset", "budget", "seed"], how="inner", suffixes=("_pre", "_rand"))
     probe_gain["delta"] = probe_gain["accuracy_pre"] - probe_gain["accuracy_rand"]
     book.delta("ProbeGainMean",
-               float(probe_gain["delta"].mean()) if len(probe_gain) else None,
+               _dataset_mean(probe_gain, "delta"),
                "no paired probe/probe_random cells")
     info["probe_gain"] = {"pairs": int(len(probe_gain))}
     for model in ALL_MODELS:
         sub = probe_gain[probe_gain["model"] == model]
         book.delta(f"ProbeGain{MODEL_MACRO[model]}",
-                   float(sub["delta"].mean()) if len(sub) else None,
+                   _dataset_mean(sub, "delta"),
                    f"no paired probe/probe_random cells for {model}")
         for budget in BUDGETS:
             sub_b = sub[sub["budget"] == budget]
             book.delta(f"ProbeGain{MODEL_MACRO[model]}{BUDGET_MACRO[budget]}",
-                       float(sub_b["delta"].mean()) if len(sub_b) else None,
+                       _dataset_mean(sub_b, "delta"),
                        f"no paired cells for {model} at {budget}")
 
     random_mr = random_probe.merge(refs[["dataset", "budget", "seed", "mr_hydra"]],
                                    on=["dataset", "budget", "seed"], how="inner")
     random_mr["delta"] = random_mr["accuracy"] - random_mr["mr_hydra"]
     book.delta("RandomProbeMinusMrhydraMean",
-               float(random_mr["delta"].mean()) if len(random_mr) else None,
+               _dataset_mean(random_mr, "delta"),
                "no paired probe_random/mr_hydra cells")
     info["random_probe_mr"] = {"pairs": int(len(random_mr))}
 
-    grid = cells[(cells["arm"] == "grid") & (cells["model"] == "mantisv2")
-                 & (cells["budget"] == "fraction_1.0") & (cells["seed"] == 0)]
-    oracle = None
-    if not grid.empty:
-        best = grid.groupby("dataset", as_index=False)["accuracy"].max()
-        best = best.merge(refs[(refs["budget"] == "fraction_1.0") & (refs["seed"] == 0)],
-                          on=["dataset"], how="inner")
-        best["delta"] = best["accuracy"] - best["best_free"]
-        counts = wtl_counts(best["delta"])
-        book.delta("OracleDeltaMean", float(best["delta"].mean()),
-                   "no grid cells")
-        book.count("OracleWins", counts["wins"], "no grid cells")
-        book.count("OracleTies", counts["ties"], "no grid cells")
-        book.count("OracleLosses", counts["losses"], "no grid cells")
-        book.count("OracleNdatasets", counts["n"], "no grid cells")
-        oracle = {"n_datasets": counts["n"], "mean_delta": float(best["delta"].mean()),
-                  "wins": counts["wins"], "ties": counts["ties"], "losses": counts["losses"]}
-    info["oracle"] = oracle
+    info["oracle_all"] = {}
+    for model in ALL_MODELS:
+        for budget in BUDGETS:
+            table = oracle_table(cells, refs, model, budget)
+            if table is None:
+                continue
+            counts = wtl_counts(table["delta"])
+            low, high = bootstrap_ci(table["delta"])
+            info["oracle_all"][(model, budget)] = {
+                "n_datasets": counts["n"],
+                "mean_delta": float(table["delta"].mean()),
+                "ci_low": low, "ci_high": high,
+                "wins": counts["wins"], "ties": counts["ties"], "losses": counts["losses"],
+            }
+    legacy = info["oracle_all"].get(("mantisv2", "fraction_1.0"))
+    info["oracle"] = legacy
+    if legacy:
+        book.delta("OracleDeltaMean", legacy["mean_delta"], "no grid cells")
+        book.count("OracleWins", legacy["wins"], "no grid cells")
+        book.count("OracleTies", legacy["ties"], "no grid cells")
+        book.count("OracleLosses", legacy["losses"], "no grid cells")
+        book.count("OracleNdatasets", legacy["n_datasets"], "no grid cells")
 
     gpu_hours = {}
-    for arm in COST_ARMS:
+    unmeasured = False
+    for arm in GPU_COST_ARMS:
         sub = _sel(cells, arm=arm)
-        if sub.empty or sub["wall_s"].isna().any():
+        gpu = sub[sub["gpu_model"].notna() | (sub["device"] == "cuda")]
+        if gpu.empty:
             value = None
+        elif gpu["wall_s"].isna().any():
+            value = None
+            unmeasured = True
         else:
-            value = float(sub["wall_s"].sum()) / 3600.0
+            value = float(gpu["wall_s"].sum()) / 3600.0
         gpu_hours[arm] = value
         book.hours(f"GpuHours{''.join(part.capitalize() for part in arm.split('_'))}",
-                   value, f"no measured wall time for {arm}")
-    total = None if any(v is None for v in gpu_hours.values()) else float(sum(gpu_hours.values()))
+                   value, f"no measured GPU wall time for {arm}")
+    total = (None if unmeasured
+             else float(sum(value for value in gpu_hours.values() if value is not None)))
     book.hours("GpuHoursTotal", total, "unmeasured wall time")
     info["gpu_hours"] = gpu_hours
+    info["gpu_total"] = total
+
+    derived = _sel(cells, arm=DERIVED_GPU_ARM)
+    derived_hours = (None if derived.empty or derived["wall_s"].isna().any()
+                     else float(derived["wall_s"].sum()) / 3600.0)
+    book.hours("GpuHoursFtTabpfn", derived_hours, "no measured wall time for ft_tabpfn")
+    info["derived_gpu_hours"] = derived_hours
 
     for arm in ("mr_hydra", "rocketpfn"):
         sub = _sel(cells, arm=arm)
@@ -458,6 +711,8 @@ def build_numbers(cells: pd.DataFrame, metadata: pd.DataFrame) -> tuple[NumberBo
         rho = spearman(xs[keep], ys[keep])
         book.delta(f"SpearmanBestFmNTrain{BUDGET_MACRO[budget]}", rho,
                    f"no n_train values for {budget}")
+
+    add_statistics(book, cells, refs, info)
 
     return book, info
 
@@ -599,6 +854,136 @@ def table_pretrain(cells: pd.DataFrame) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _delta_ci(entry: dict | None, key: str = "mean") -> str:
+    if not entry:
+        return "--"
+    mean = entry.get(key)
+    low, high = entry.get("ci_low"), entry.get("ci_high")
+    if mean is None:
+        return "--"
+    if low is None or high is None:
+        return DELTA_FMT.format(mean)
+    return f"{DELTA_FMT.format(mean)} [{DELTA_FMT.format(low)}, {DELTA_FMT.format(high)}]"
+
+
+def table_stats(info: dict) -> str:
+    """Paired-test summary: fine-tune vs references, pretraining, and the oracle."""
+    stats = info.get("stats", {})
+    lines = [
+        "% Generated by scripts/paper/make_assets.py -- do not edit by hand.",
+        "% Mean per-dataset differences (seeds averaged first), percentile bootstrap 95% CI",
+        "% (10000 resamples over datasets), paired Wilcoxon signed-rank p (Holm-adjusted).",
+        "",
+        "\\begin{table}[t]",
+        "\\centering",
+        "\\scriptsize",
+        "\\setlength{\\tabcolsep}{3pt}",
+        "\\caption{Full fine-tuning against the two training-free baselines. $\\Delta$ is the mean "
+        "per-dataset accuracy difference (95\\% bootstrap CI over datasets); $p$ is the paired "
+        "two-sided Wilcoxon signed-rank test, Holm-adjusted over the 5 models $\\times$ 2 "
+        "references $\\times$ 2 budgets family.}",
+        "\\label{tab:stats-full}",
+        "\\begin{tabular}{@{}llrrrr@{}}",
+        "\\toprule",
+        " & & \\multicolumn{2}{c}{vs RocketPFN} & \\multicolumn{2}{c}{vs MR-Hydra} \\\\",
+        "\\cmidrule(lr){3-4}\\cmidrule(lr){5-6}",
+        "Model & Budget & $\\Delta$ [95\\% CI] & $p$ & $\\Delta$ [95\\% CI] & $p$ \\\\",
+        "\\midrule",
+    ]
+    for model in ALL_MODELS:
+        for budget in BUDGETS:
+            rocket = stats.get("full_refs", {}).get((model, budget, "rocketpfn"))
+            hydra = stats.get("full_refs", {}).get((model, budget, "mr_hydra"))
+            lines.append(" & ".join([
+                MODEL_LABEL[model], BUDGET_LABEL[budget],
+                _delta_ci(rocket), fmt_p(rocket.get("p")) if rocket else "--",
+                _delta_ci(hydra), fmt_p(hydra.get("p")) if hydra else "--",
+            ]) + " \\\\")
+        if model != ALL_MODELS[-1]:
+            lines.append("\\midrule")
+    lines += [
+        "\\bottomrule", "\\end{tabular}", "\\end{table}", "",
+        "\\begin{table}[t]",
+        "\\centering",
+        "\\scriptsize",
+        "\\setlength{\\tabcolsep}{3pt}",
+        "\\caption{Best fine-tuned arm vs best training-free baseline, with the same definition "
+        "as the W/T/L counts (each candidate scored by its seed mean, then the maximum over "
+        "full/LoRA/FT-TabPFN and all five models). $p$ is the paired two-sided Wilcoxon "
+        "signed-rank test, Holm-adjusted over the two budgets.}",
+        "\\label{tab:stats-bestfm}",
+        "\\begin{tabular}{@{}lrrr@{}}",
+        "\\toprule",
+        "Budget & $\\Delta$ [95\\% CI] & $p$ & $n$ \\\\",
+        "\\midrule",
+    ]
+    for budget in BUDGETS:
+        entry = stats.get("best_fm", {}).get(budget)
+        lines.append(" & ".join([
+            BUDGET_LABEL[budget], _delta_ci(entry),
+            fmt_p(entry.get("p")) if entry else "--",
+            str(entry["n"]) if entry else "--",
+        ]) + " \\\\")
+    lines += [
+        "\\bottomrule", "\\end{tabular}", "\\end{table}", "",
+        "\\begin{table}[t]",
+        "\\centering",
+        "\\scriptsize",
+        "\\setlength{\\tabcolsep}{3pt}",
+        "\\caption{Pretraining effect. ``FT $-$ scratch'' is full fine-tuning minus the same "
+        "architecture trained from scratch (three base models); ``probe $-$ random'' is the "
+        "pretrained linear probe minus the random-initialised probe (five models). $\\Delta$ is "
+        "the mean per-dataset difference with a 95\\% bootstrap CI; $p$ is the one-sided paired "
+        "Wilcoxon signed-rank test (greater), Holm-adjusted within each family.}",
+        "\\label{tab:stats-pretrain}",
+        "\\begin{tabular}{@{}llrr@{}}",
+        "\\toprule",
+        "Model & Budget & $\\Delta$ [95\\% CI] & $p$ \\\\",
+        "\\midrule",
+        "\\multicolumn{4}{@{}l}{\\emph{Full fine-tune $-$ scratch}} \\\\",
+    ]
+    for model in BASE_MODELS:
+        for budget in BUDGETS:
+            entry = stats.get("ft_scratch", {}).get((model, budget))
+            lines.append(" & ".join([MODEL_LABEL[model], BUDGET_LABEL[budget],
+                                     _delta_ci(entry),
+                                     fmt_p(entry.get("p")) if entry else "--"]) + " \\\\")
+    lines.append("\\midrule")
+    lines.append("\\multicolumn{4}{@{}l}{\\emph{Pretrained probe $-$ random probe}} \\\\")
+    for model in ALL_MODELS:
+        for budget in BUDGETS:
+            entry = stats.get("probe_rand", {}).get((model, budget))
+            lines.append(" & ".join([MODEL_LABEL[model], BUDGET_LABEL[budget],
+                                     _delta_ci(entry),
+                                     fmt_p(entry.get("p")) if entry else "--"]) + " \\\\")
+    lines += [
+        "\\bottomrule", "\\end{tabular}", "\\end{table}", "",
+        "\\begin{table}[t]",
+        "\\centering",
+        "\\scriptsize",
+        "\\setlength{\\tabcolsep}{3pt}",
+        "\\caption{Oracle: the best of six learning-rate and training-length grid settings "
+        "chosen on the held-out split itself (seed 0), against the seed-0 best training-free "
+        "arm. $\\Delta$ is the mean per-dataset difference with a 95\\% bootstrap CI; W/T/L uses "
+        "the $\\pm0.01$ tie band. Rows appear only where grid cells exist.}",
+        "\\label{tab:stats-oracle}",
+        "\\begin{tabular}{@{}llrrr@{}}",
+        "\\toprule",
+        "Model & Budget & $\\Delta$ [95\\% CI] & W/T/L & $n$ \\\\",
+        "\\midrule",
+    ]
+    oracle = stats.get("oracle", {})
+    for (model, budget), entry in sorted(oracle.items(),
+                                         key=lambda item: (ALL_MODELS.index(item[0][0]),
+                                                           BUDGETS.index(item[0][1]))):
+        lines.append(" & ".join([
+            MODEL_LABEL[model], BUDGET_LABEL[budget], _delta_ci(entry, "mean_delta"),
+            f"{entry['wins']}/{entry['ties']}/{entry['losses']}", str(entry["n_datasets"]),
+        ]) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
+    return "\n".join(lines) + "\n"
+
+
 # ---------------------------------------------------------------- figures
 
 def figure_delta(cells: pd.DataFrame, refs: pd.DataFrame, path: Path) -> dict:
@@ -636,18 +1021,21 @@ def figure_delta(cells: pd.DataFrame, refs: pd.DataFrame, path: Path) -> dict:
     fig.tight_layout(pad=0.3)
     fig.savefig(path, metadata=PDF_METADATA)
     plt.close(fig)
-    return {"n_datasets": len(order),
+    return {"n_datasets": {budget: int(len(series[budget])) for budget in BUDGETS},
             "mean_delta": {budget: float(series[budget].mean()) for budget in BUDGETS}}
 
 
 def figure_cost(cells: pd.DataFrame, path: Path) -> dict:
     budget = "fraction_1.0"
-    arms = [arm for arm in COST_ARMS if arm not in ("grid", "tuned", "probe_random")]
+    # GPU-hours only: MR-Hydra is CPU-only and FT-TabPFN is a derived component of its parent
+    # full run, so neither belongs on this axis (PI ruling R2).
+    arms = ["probe", "head", "lora", "full", "scratch", "rocketpfn"]
     sub = cells[(cells["budget"] == budget) & cells["arm"].isin(arms)]
     points = []
     for model in list(ALL_MODELS) + ["none"]:
         for arm in arms:
             part = sub[(sub["model"] == model) & (sub["arm"] == arm)]
+            part = part[part["gpu_model"].notna() | (part["device"] == "cuda")]
             if part.empty or part["wall_s"].isna().any():
                 continue
             points.append({
@@ -682,9 +1070,6 @@ def figure_cost(cells: pd.DataFrame, path: Path) -> dict:
                                      else ARM_LABEL[point["arm"]]))
             arm_handles.append(handle)
     for point in points:
-        if point["arm"] == "mr_hydra":
-            ax.annotate("MR-Hydra", (point["hours"], point["accuracy"]),
-                        textcoords="offset points", xytext=(3, -7), fontsize=5.5, color="0.2")
         if point["arm"] == "rocketpfn":
             ax.annotate("RocketPFN", (point["hours"], point["accuracy"]),
                         textcoords="offset points", xytext=(-24, 3), fontsize=5.5, color="0.2")
@@ -707,6 +1092,111 @@ def figure_cost(cells: pd.DataFrame, path: Path) -> dict:
     return {"n_points": len(points), "arms": arms}
 
 
+def _cd_panel(cells: pd.DataFrame, budget: str) -> dict | None:
+    methods = [(MODEL_LABEL[model], model, "full") for model in ALL_MODELS]
+    methods += [("MR-Hydra", "none", "mr_hydra"), ("RocketPFN", "none", "rocketpfn")]
+    series = {}
+    for label, model, arm in methods:
+        values = dataset_seed_mean(cells, arm, model, budget)
+        if len(values):
+            series[label] = values
+    if len(series) < 3:
+        return None
+    common = sorted(set.intersection(*[set(values.index) for values in series.values()]))
+    if len(common) < 3:
+        return None
+    labels = list(series)
+    matrix = np.array([[float(series[label].loc[dataset]) for label in labels]
+                       for dataset in common])
+    ranks = np.apply_along_axis(rankdata, 1, matrix)
+    k, n = len(labels), len(common)
+    q = float(studentized_range.ppf(1.0 - ALPHA, k, np.inf))
+    cd = q / math.sqrt(2.0) * math.sqrt(k * (k + 1) / (6.0 * n))
+    pvalue = float(friedmanchisquare(*[matrix[:, j] for j in range(k)]).pvalue)
+    return {"labels": labels, "average_ranks": ranks.mean(axis=0), "p": pvalue, "cd": cd,
+            "k": k, "n": n}
+
+
+def _significance_groups(order: list[int], ranks: np.ndarray, cd: float) -> list[tuple[int, int]]:
+    groups, start = [], 0
+    while start < len(order):
+        end = start
+        while end + 1 < len(order) and ranks[order[end + 1]] - ranks[order[start]] <= cd:
+            end += 1
+        if end > start:
+            groups.append((start, end))
+        start = end + 1 if end > start else start + 1
+    return groups
+
+
+def _draw_cd(ax, panel: dict, title: str) -> None:
+    labels, ranks, cd, k = panel["labels"], panel["average_ranks"], panel["cd"], panel["k"]
+    order = list(np.argsort(ranks, kind="stable"))
+    mid = (1.0 + k) / 2.0
+    ax.set_axis_off()
+    ax.set_xlim(0.4, k + 1.9)
+    ax.plot([0.5, k + 0.5], [0.0, 0.0], color="0.0", linewidth=0.6)
+    for rank in range(1, k + 1):
+        ax.plot([rank, rank], [0.0, 0.08], color="0.0", linewidth=0.5)
+        ax.text(rank, -0.10, str(rank), ha="center", va="top", fontsize=6.0)
+    ax.text((0.5 + k + 0.5) / 2.0, -0.42, "average rank", ha="center", va="top", fontsize=6.5)
+
+    for row, index in enumerate(order):
+        y = k - row
+        ax.plot([ranks[index], ranks[index]], [0.05, y], color="0.65", linewidth=0.5,
+                linestyle=(0, (0.8, 1.2)))
+        marker = "o"
+        if labels[index] == "MR-Hydra":
+            marker = "s"
+        elif labels[index] == "RocketPFN":
+            marker = "^"
+        ax.plot([ranks[index]], [y], marker=marker, markersize=3.4, color="0.0",
+                linestyle="none")
+        to_right = ranks[index] <= mid
+        ax.text(ranks[index] + (0.09 if to_right else -0.09), y, labels[index],
+                ha="left" if to_right else "right", va="center", fontsize=5.8)
+
+    bar_y = k + 0.55
+    ax.plot([0.5, 0.5 + cd], [bar_y, bar_y], color="0.0", linewidth=1.6,
+            solid_capstyle="butt")
+    ax.text(0.5 + cd / 2.0, bar_y + 0.12, f"CD = {cd:.2f}", ha="center", va="bottom",
+            fontsize=5.8)
+
+    groups = _significance_groups(order, ranks, cd)
+    for level, (start, end) in enumerate(groups):
+        y = -0.75 - 0.26 * level
+        ax.plot([ranks[order[start]], ranks[order[end]]], [y, y], color="0.0", linewidth=2.2,
+                solid_capstyle="butt")
+    ax.set_ylim(-0.75 - 0.26 * max(len(groups) - 1, 0) - 0.25, k + 0.95)
+    ax.set_title(title, fontsize=6.5, pad=2)
+
+
+def figure_cd(cells: pd.DataFrame, path: Path) -> dict:
+    """Critical-difference diagrams: full fine-tune per model vs the two free baselines."""
+    panels = {budget: _cd_panel(cells, budget) for budget in BUDGETS}
+    if not any(panels.values()):
+        raise ValueError("no complete blocks for the critical-difference figure")
+    plt.rcParams.update(PLOT_RC)
+    fig, axes = plt.subplots(2, 1, figsize=(3.25, 4.2))
+    info = {}
+    for ax, budget in zip(axes, BUDGETS):
+        panel = panels[budget]
+        if panel is None:
+            ax.set_axis_off()
+            continue
+        title = (f"{BUDGET_LABEL[budget]}: Friedman $p$={fmt_p(panel['p'])}, "
+                 f"CD={panel['cd']:.2f} ($k$={panel['k']}, $N$={panel['n']})")
+        _draw_cd(ax, panel, title)
+        info[budget] = {"p": panel["p"], "cd": panel["cd"], "k": panel["k"],
+                        "n": panel["n"],
+                        "ranks": {label: float(rank) for label, rank
+                                  in zip(panel["labels"], panel["average_ranks"])}}
+    fig.tight_layout(pad=0.3)
+    fig.savefig(path, metadata=PDF_METADATA)
+    plt.close(fig)
+    return info
+
+
 # ---------------------------------------------------------------- provenance
 
 def _git_commit(path: Path) -> str:
@@ -726,24 +1216,64 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def missing_cells(cells: pd.DataFrame) -> list[dict]:
+    """Data cells behind a paper table that are absent after dedup (failed/OOM, never imputed)."""
+    datasets = sorted(str(d) for d in cells["dataset"].dropna().unique())
+    expected = set(datasets)
+    main_rows = {(model, arm) for model in BASE_MODELS for arm in MAIN_ARMS}
+    main_rows |= {("none", "mr_hydra"), ("none", "rocketpfn")}
+    stats_rows = {(model, "full") for model in ALL_MODELS}
+    pretrain_rows = ({(model, "probe") for model in ALL_MODELS}
+                     | {(model, "probe_random") for model in ALL_MODELS}
+                     | {(model, "full") for model in ALL_MODELS}
+                     | {(model, "scratch") for model in BASE_MODELS})
+    rows = sorted(main_rows | stats_rows | pretrain_rows, key=lambda item: (item[0], item[1]))
+    entries: dict[tuple, dict] = {}
+    for model, arm in rows:
+        used_by = []
+        if (model, arm) in main_rows:
+            used_by.append("tab_main")
+        if (model, arm) in stats_rows:
+            used_by.append("tab_stats")
+        if (model, arm) in pretrain_rows:
+            used_by.append("tab_pretrain")
+        for budget in BUDGETS:
+            sub = cells[(cells["arm"] == arm) & (cells["model"] == model)
+                        & (cells["budget"] == budget)]
+            absent = sorted(expected - set(sub["dataset"]))
+            if absent:
+                entries[(model, arm, budget)] = {
+                    "model": model, "arm": arm, "budget": budget, "datasets": absent,
+                    "tables": ", ".join(used_by)}
+    for model in ALL_MODELS:
+        for budget in BUDGETS:
+            grid = cells[(cells["arm"] == "grid") & (cells["model"] == model)
+                         & (cells["budget"] == budget)]
+            if grid.empty:
+                continue
+            absent = sorted(expected - set(grid["dataset"]))
+            if absent:
+                entries[(model, "grid", budget)] = {
+                    "model": model, "arm": "grid", "budget": budget, "datasets": absent,
+                    "tables": "tab_stats (oracle)"}
+    return [entries[key] for key in sorted(entries)]
+
+
 def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict,
                runlog: Path, metadata: Path) -> str:
     datasets = sorted(str(d) for d in cells["dataset"].dropna().unique())
-    raw = read_records(runlog)
-    failures = Counter((record.get("kind"), (record.get("config") or {}).get("model"),
-                        record.get("status")) for record in raw
-                       if record.get("status") != "ok")
     duplicates = summary["records_raw"] - summary["config_keys"]
     failed_cells = summary["config_keys"] - summary["cells_ok"]
+    failed_detail = summary.get("failed_detail", {})
+    missing = missing_cells(cells)
     commit = _git_commit(runlog)
     commit_line = f"- Run-log commit: `{commit}`."
     all_datasets = set(datasets)
     unishape = _sel(cells, model="unishape")
     unishape_lines = []
-    unishape_raw = [record for record in raw
-                    if (record.get("config") or {}).get("model") == "unishape"]
-    unishape_failed = Counter(record.get("status") for record in unishape_raw
-                              if record.get("status") != "ok")
+    unishape_failed = Counter(status for (kind, model, status), count
+                              in failed_detail.items() if model == "unishape"
+                              for _ in range(count))
     for arm in ("full", "probe", "probe_random", "tuned"):
         for budget in BUDGETS:
             sub = unishape[(unishape["arm"] == arm) & (unishape["budget"] == budget)]
@@ -780,10 +1310,11 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         f"- Cells with status `ok` and a finite accuracy: {summary['cells_used']}.",
         f"- Registered number macros: {len(book.items)}; macros without data (`--`): "
         f"{len(book.missing)}.",
-        "- Failed cells are excluded per cell and never imputed. Failures present in the log "
-        "(after the same dedup):",
+        "- Failed cells are excluded per cell and never imputed. Failed cells after the same "
+        "dedup (configs with no `ok` record):",
     ]
-    for (kind, model, status), count in sorted(failures.items(), key=lambda item: str(item[0])):
+    for (kind, model, status), count in sorted(failed_detail.items(),
+                                               key=lambda item: str(item[0])):
         lines.append(f"  - {kind} / {model} / {status}: {count}")
     lines += [
         "",
@@ -803,27 +1334,40 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "training split (\u201cfull\u201d).",
         "- Averaging order: average seeds first (one number per dataset), then datasets. Paired "
         "comparisons use identical (dataset, budget, seed) cells only.",
-        "- Best training-free (`best free`) = max over RocketPFN and MR-Hydra on the same "
-        "(dataset, budget, seed).",
-        "- Best FM = max over the FM arms available in that cell: probe, head, LoRA, full, "
-        "FT-TabPFN, tuned. `grid` (a 6-config oracle) and `scratch` (random init) are excluded "
-        "from \u201cbest FM\u201d; `scratch` is used only for the pretraining gain.",
-        "- W/T/L: best of {full, LoRA, FT-TabPFN} over the three base models vs best free; a win "
-        f"is a per-dataset mean delta > +{WTL_MARGIN:.2f}, a tie is |delta| <= {WTL_MARGIN:.2f}, "
-        "a loss is < -0.01.",
+        "- Best training-free (`best free`) = max(seed-mean RocketPFN, seed-mean MR-Hydra) per "
+        "(dataset, budget).",
+        "- Best FM = max over the seed means of {full, LoRA, FT-TabPFN} over all five models "
+        "(MantisV2, MOMENT-base, Chronos-Bolt-base, MOMENT-large, UniShape) where they exist. "
+        "Each candidate is scored by its mean over seeds before the maximum is taken, so the "
+        "winner is a single arm per dataset, not a different arm per seed. `grid` (a 6-config "
+        "oracle) and `scratch` (random init) are excluded from \u201cbest FM\u201d. This one "
+        "definition feeds W/T/L, fig_delta, the Spearman correlations and every `best FM` macro.",
+        "- W/T/L: the best FM above (same definition) vs best free; a win is a per-dataset mean "
+        f"delta > +{WTL_MARGIN:.2f}, a tie is |delta| <= {WTL_MARGIN:.2f}, a loss is "
+        f"< -{WTL_MARGIN:.2f}.",
         "- Pretraining gain = full fine-tune minus the same architecture trained from scratch "
         "(paired cells, three base models; mean over datasets, and the median over all pairs).",
         "- Probe gain = pretrained linear probe minus random-initialised linear probe (paired "
         "cells, all five models); listed per model and over all pairs.",
         "- Random probe - MR-Hydra = random-initialised linear probe minus MR-Hydra (paired "
         "cells, all five models).",
-        "- Oracle = mantisv2 best of the six grid configs (3 learning rates x 2 epoch "
-        "multipliers) at full data, seed 0, scored on the held-out 30% (optimistic; never used "
-        "for a gate).",
-        "- GPU-hours = sum of measured `cost.wall_s` over the cells of an arm / 3600, both "
-        "budgets, all models. CPU core-hours of a baseline = sum(`cpu_cores` x `wall_s`) / 3600 "
-        "(the host was shared, so these are upper bounds on exclusive cost).",
-        "- Spearman rho is computed across the 20 per-dataset best-FM deltas against "
+        "- Oracle = best of the six grid configs (3 learning rates x 2 epoch multipliers) at seed "
+        "0, scored on the held-out 30% (optimistic; never used for a gate). Computed for every "
+        "(model, budget) where grid cells exist, so new grid cells are picked up automatically.",
+        "- Statistics: per-dataset differences use seeds averaged first; 95% CIs are percentile "
+        f"bootstrap intervals over datasets ({BOOTSTRAP_RESAMPLES} resamples, "
+        f"`numpy.random.default_rng({BOOTSTRAP_SEED})` recomputed per interval); p-values are "
+        "paired two-sided Wilcoxon signed-rank tests (`zero_method=\"wilcox\"`) for the reference "
+        "comparisons and one-sided (greater) for the pretraining controls, Holm-adjusted within "
+        "each stated family. p-values print as three decimals or `<0.001`.",
+        "- GPU-hours = sum of measured `cost.wall_s` over GPU cells of an arm / 3600, both "
+        "budgets, all models. A cell is a GPU cell when `cost.gpu_model` is set or "
+        "`extra.device == \"cuda\"`. FT-TabPFN is a derived component of its parent full run "
+        "(`extra.from_full_run_id`, `run_id` = parent + `-ft_tabpfn`): its hours are reported "
+        "separately and excluded from every total. MR-Hydra is CPU-only and appears only as CPU "
+        "core-hours = sum(`cpu_cores` x `wall_s`) / 3600 (the host was shared, so these are upper "
+        "bounds on exclusive cost).",
+        "- Spearman rho is computed across the per-dataset best-FM deltas against "
         "`data/metadata.csv` `n_train` (the full train split size, not the 5-per-class sample).",
         "",
         "## Per output",
@@ -841,21 +1385,24 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
     lines += [
         f"- W/T/L block: n={infos['wtl']['per_class_5']['n']} datasets at 5 per class, "
         f"n={infos['wtl']['fraction_1.0']['n']} with full data; best of {len(WTL_ARMS)} arms x "
-        f"{len(BASE_MODELS)} base models vs best free.",
+        f"{len(ALL_MODELS)} models vs best free (seed means first, then the maximum).",
         f"- Pretraining gain: {infos['pretrain']['pairs']} paired cells, "
         f"models {', '.join(infos['pretrain']['models']) or 'none'}.",
         f"- Probe gain: {infos['probe_gain']['pairs']} paired cells over all five models.",
         f"- Random probe - MR-Hydra: {infos['random_probe_mr']['pairs']} paired cells.",
     ]
-    if infos["oracle"]:
-        oracle = infos["oracle"]
-        lines.append(f"- Oracle: mantisv2, full data, seed 0, n={oracle['n_datasets']} datasets, "
+    for (model, budget), oracle in sorted(infos.get("oracle_all", {}).items()):
+        lines.append(f"- Oracle {model} / {budget}: n={oracle['n_datasets']} datasets, "
                      f"mean delta={oracle['mean_delta']:.3f}, W/T/L="
                      f"{oracle['wins']}/{oracle['ties']}/{oracle['losses']}.")
     lines += [
-        "- GPU-hours per arm (both budgets, all models): "
+        "- GPU-hours per arm (GPU cells only, both budgets, all models): "
         + ", ".join(f"{arm}={value:.1f}" if value is not None else f"{arm}=missing: unmeasured"
                     for arm, value in infos["gpu_hours"].items()) + ".",
+        f"- GPU-hours total (excludes the derived FT-TabPFN fit): "
+        f"{'missing' if infos.get('gpu_total') is None else round(infos['gpu_total'], 1)}.",
+        f"- FT-TabPFN (derived from its parent full run, not added to totals): "
+        f"{infos.get('derived_gpu_hours') if infos.get('derived_gpu_hours') is None else round(infos['derived_gpu_hours'], 1)} h.",
         "",
         "### tab_main.tex",
         "",
@@ -876,29 +1423,69 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "- Fine-tune block: full vs scratch, paired cells; models without a scratch arm "
         "(moment-large, unishape) show `--`.",
         "",
+        "### tab_stats.tex",
+        "",
+        commit_line,
+        "- Full fine-tune vs each reference: per-dataset seed-mean differences, bootstrap CI, "
+        "two-sided Wilcoxon p, Holm over the 5 models x 2 references x 2 budgets family.",
+        "- Best FM vs best free: the same tests in a family of the two budgets.",
+        "- Pretraining: full minus scratch (base models) and pretrained probe minus random probe "
+        "(all models), one-sided Wilcoxon, Holm within each family.",
+        "- Oracle: best of the six grid configs on the held-out split (seed 0) vs seed-0 best "
+        "free, for every (model, budget) with grid cells.",
+        "",
         "### fig_delta.pdf",
         "",
         commit_line,
-        "- Per dataset: best FM minus best free, mean over seeds, for both budgets; datasets "
-        "sorted by the full-data delta (descending).",
-        f"- n datasets: 5 per class {infos['fig_delta']['n_datasets']}, full data "
-        f"{infos['fig_delta']['n_datasets']}.",
+        "- Per dataset: best FM (seed means first, then maximum over arms and models) minus best "
+        "free; datasets sorted by the full-data delta (descending).",
+        f"- n datasets: 5 per class {infos['fig_delta']['n_datasets']['per_class_5']}, full data "
+        f"{infos['fig_delta']['n_datasets']['fraction_1.0']}.",
+        "",
+        "### fig_cd.pdf",
+        "",
+        commit_line,
+        "- Two panels (5 per class, full data). Methods: full fine-tune of each of the five "
+        "models, MR-Hydra, RocketPFN; accuracy averaged over seeds per dataset, ranks per "
+        "dataset, then average ranks over the datasets common to every method.",
+        "- Friedman test over the same block; Nemenyi critical difference at alpha=0.05 with the "
+        "studentized range q from `scipy.stats.studentized_range` and k methods / N datasets.",
+    ]
+    for budget, entry in sorted(infos["fig_cd"].items()):
+        lines.append(f"  - {budget}: p={fmt_p(entry['p'])}, CD={entry['cd']:.3f}, "
+                     f"k={entry['k']}, N={entry['n']}.")
+    lines += [
         "",
         "### fig_cost.pdf",
         "",
         commit_line,
         "- Full data only; one point per (model, arm): mean accuracy over datasets vs mean "
-        "measured wall time per run (log x).",
+        "measured GPU wall time per run (log x).",
         "- Arms shown: " + ", ".join(infos["fig_cost"]["arms"]) + ".",
-        "- FT-TabPFN wall time is the measured TabPFN fit inside the full-fine-tune cell, as "
-        "recorded by the run; no value is estimated.",
+        "- GPU cells only (`cost.gpu_model` set or `extra.device == \"cuda\"`). MR-Hydra is "
+        "CPU-only and FT-TabPFN has no separate GPU measurement (it is inside its parent full "
+        "run), so neither is plotted on the GPU-hours axis.",
+        "",
+        "### Missing cells",
+        "",
+        "- Failed/OOM cells are read as missing and never imputed. Every missing data cell behind "
+        "a paper table is listed here; `--strict` exits non-zero while any remains.",
+    ]
+    if missing:
+        for entry in missing:
+            lines.append(f"  - {entry['tables']}: {entry['model']} / {entry['arm']} / "
+                         f"{entry['budget']} missing {len(entry['datasets'])} dataset(s): "
+                         f"{', '.join(entry['datasets'])}.")
+    else:
+        lines.append("  - None.")
+    lines += [
         "",
         "### UniShape OOM cells",
         "",
         commit_line,
         "- UniShape records with a failed status are excluded per cell; no value is imputed.",
-        "- Failures in the log: " + (", ".join(f"{status} x{count}" for status, count
-                                               in sorted(unishape_failed.items())) or "none") + ".",
+        "- Failed cells after dedup: " + (", ".join(f"{status} x{count}" for status, count
+                                                   in sorted(unishape_failed.items())) or "none") + ".",
         "- Datasets contributing after exclusion:",
     ] + unishape_lines + [
         "",
@@ -920,6 +1507,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=Path("paper/generated"))
     parser.add_argument("--runlog", type=Path, default=DEFAULT_RUNLOG)
     parser.add_argument("--metadata", type=Path, default=DEFAULT_METADATA)
+    parser.add_argument("--strict", action="store_true",
+                        help="exit non-zero when any data cell behind a paper table is missing")
     args = parser.parse_args(argv)
 
     args.out.mkdir(parents=True, exist_ok=True)
@@ -933,12 +1522,21 @@ def main(argv: list[str] | None = None) -> int:
         book.render(f"{args.runlog} @ {_git_commit(args.runlog)}"), encoding="utf-8")
     (args.out / "tab_main.tex").write_text(table_main(cells, refs), encoding="utf-8")
     (args.out / "tab_pretrain.tex").write_text(table_pretrain(cells), encoding="utf-8")
+    (args.out / "tab_stats.tex").write_text(table_stats(infos), encoding="utf-8")
     infos["fig_delta"] = figure_delta(cells, refs, args.out / "fig_delta.pdf")
     infos["fig_cost"] = figure_cost(cells, args.out / "fig_cost.pdf")
+    infos["fig_cd"] = figure_cd(cells, args.out / "fig_cd.pdf")
     (args.out / "provenance.md").write_text(
         provenance(cells, summary, book, infos, args.runlog, args.metadata), encoding="utf-8")
 
+    missing = missing_cells(cells)
     print(f"wrote {len(list(args.out.iterdir()))} files to {args.out}")
+    if missing:
+        print(f"warning: {len(missing)} missing data cell(s) behind paper tables "
+              "(listed in provenance.md); failed/OOM cells are excluded, never imputed")
+        if args.strict:
+            print("error: --strict and missing cells", flush=True)
+            return 1
     return 0
 
 

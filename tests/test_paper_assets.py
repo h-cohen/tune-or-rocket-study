@@ -22,15 +22,16 @@ spec.loader.exec_module(make_assets)
 
 
 def record(dataset, budget, model, arm, seed, accuracy, status="ok", wall_s=10.0,
-           cpu_cores=40, kind="pilot"):
+           cpu_cores=40, kind="pilot", gpu_model="Test GPU", device="cuda"):
     return {
         "kind": kind,
         "run_id": f"{kind}-{dataset}-{budget}-{model}-{arm}-{seed}",
         "config": {"dataset": dataset, "budget": budget, "model": model, "arm": arm,
                    "seed": seed, "grad_ckpt": False},
         "status": status,
-        "extra": {"accuracy": accuracy},
-        "cost": {"wall_s": wall_s, "cpu_cores": cpu_cores, "hosted": False},
+        "extra": {"accuracy": accuracy, "device": device},
+        "cost": {"wall_s": wall_s, "cpu_cores": cpu_cores, "hosted": False,
+                 "gpu_model": gpu_model},
     }
 
 
@@ -95,7 +96,35 @@ def test_wtl_thresholds_are_inclusive():
     assert info["wtl"]["per_class_5"]["n"] == 3
 
 
-def test_best_fm_pairs_split_and_scratch_excluded():
+def test_best_fm_scores_seed_means_before_taking_maximum():
+    """R1: a candidate is scored by its seed mean; the best arm may differ per seed.
+
+    MantisV2 full wins seed 0 (0.90 vs 0.80) but loses seed 1 (0.50 vs 0.80).  Per-seed
+    maximisation would report 0.85; the required seed-mean-then-max order reports 0.80 and
+    selects Moment-base LoRA.
+    """
+    records = [
+        record("A", "per_class_5", "mantisv2", "full", 0, 0.90),
+        record("A", "per_class_5", "mantisv2", "full", 1, 0.50),
+        record("A", "per_class_5", "moment-base", "lora", 0, 0.80),
+        record("A", "per_class_5", "moment-base", "lora", 1, 0.80),
+    ] + [record("A", "per_class_5", "none", arm, seed, value)
+         for arm, value in (("rocketpfn", 0.60), ("mr_hydra", 0.55))
+         for seed in (0, 1)]
+    cells, _ = cells_of(records)
+    refs = make_assets.reference_table(cells)
+    fm = make_assets.best_fm_cells(cells, refs)
+    assert float(fm["accuracy"].iloc[0]) == pytest.approx(0.80)
+    assert fm["arm"].iloc[0] == "lora"
+    assert fm["model"].iloc[0] == "moment-base"
+    assert float(fm["delta"].iloc[0]) == pytest.approx(0.20)
+    values, info, _ = numbers(cells, meta(("A", 100.0)))
+    assert values["numWtlDeltaFive"] == "+0.200"
+    assert values["numBestFmDeltaAllFive"] == "+0.200"
+    assert info["wtl"]["per_class_5"]["wins"] == 1
+
+
+
     # best FM takes the max over FM arms, never scratch.
     records = [
         record("A", "per_class_5", "mantisv2", "lora", 0, 0.70),
@@ -147,47 +176,83 @@ def test_formatting_and_macro_names():
         record(ds, "fraction_1.0", "mantisv2", "full", 0, 0.8, wall_s=7200.0)
         for ds in ("A", "B")
     ] + [
+        record(ds, "fraction_1.0", "mantisv2", "ft_tabpfn", 0, 0.75, wall_s=1800.0,
+               gpu_model=None, device=None)
+        for ds in ("A", "B")
+    ] + [
         record(ds, "fraction_1.0", "none", "rocketpfn", 0, 0.7, wall_s=3600.0)
         for ds in ("A", "B")
     ] + [
-        record(ds, "fraction_1.0", "none", "mr_hydra", 0, 0.7, wall_s=1800.0)
+        record(ds, "fraction_1.0", "none", "mr_hydra", 0, 0.7, wall_s=1800.0,
+               gpu_model=None, device="cpu")
         for ds in ("A", "B")
     ]
     cells, _ = cells_of(records)
     values, _, book = numbers(cells, meta(("A", 10.0), ("B", 20.0)))
     for name in values:
         assert name[len("num"):].isalpha(), name
-    assert values["numGpuHoursFull"] == "4.0"          # 2 cells x 7200 s
-    assert values["numGpuHoursMrHydra"] == "1.0"       # 2 cells x 1800 s
-    assert values["numMrhydraCpuCoreHours"] == "40.0"  # 2 x 1800 s x 40 cores / 3600
+    assert values["numGpuHoursFull"] == "4.0"           # 2 cells x 7200 s
+    assert values["numGpuHoursRocketpfn"] == "2.0"      # 2 cells x 3600 s
+    assert "numGpuHoursMrHydra" not in values           # CPU-only, never a GPU arm
+    assert values["numGpuHoursTotal"] == "6.0"          # CPU and derived arms excluded
+    assert values["numGpuHoursFtTabpfn"] == "1.0"       # reported, not in the total
+    assert values["numMrhydraCpuCoreHours"] == "40.0"   # 2 x 1800 s x 40 cores / 3600
     assert values["numFullDeltaMantisFullRocketpfn"] == "+0.100"
 
 
 def test_deterministic_outputs(tmp_path):
+    datasets = ("A", "B", "C")
     records = [
-        record("A", budget, "mantisv2", arm, seed, 0.8 + 0.01 * seed)
+        record(ds, budget, "mantisv2", arm, seed, 0.8 + 0.01 * seed)
+        for ds in datasets
         for budget in ("per_class_5", "fraction_1.0")
         for arm in ("full", "probe") for seed in (0, 1)
     ] + [
-        record("A", budget, "none", arm, seed, 0.7)
+        record(ds, budget, "none", arm, seed, 0.7)
+        for ds in datasets
         for budget in ("per_class_5", "fraction_1.0")
         for arm in ("rocketpfn", "mr_hydra") for seed in (0, 1)
     ]
     runlog = tmp_path / "runlog.jsonl"
     runlog.write_text("\n".join(json.dumps(row) for row in records) + "\n", encoding="utf-8")
     metadata = tmp_path / "metadata.csv"
-    metadata.write_text("name,n_train\nA,100\n", encoding="utf-8")
+    metadata.write_text("name,n_train\nA,100\nB,200\nC,300\n", encoding="utf-8")
 
     first, second = tmp_path / "a", tmp_path / "b"
     assert make_assets.main(["--out", str(first), "--runlog", str(runlog),
                              "--metadata", str(metadata)]) == 0
     assert make_assets.main(["--out", str(second), "--runlog", str(runlog),
                              "--metadata", str(metadata)]) == 0
-    for name in ("numbers.tex", "tab_main.tex", "tab_pretrain.tex", "provenance.md",
-                 "fig_delta.pdf", "fig_cost.pdf"):
+    for name in ("numbers.tex", "tab_main.tex", "tab_pretrain.tex", "tab_stats.tex",
+                 "provenance.md", "fig_delta.pdf", "fig_cost.pdf", "fig_cd.pdf"):
         assert (first / name).exists(), name
         if name.endswith((".tex", ".md")):
             assert (first / name).read_text() == (second / name).read_text(), name
     assert (first / "numbers.tex").read_text() == (second / "numbers.tex").read_text()
-    for name in ("fig_delta.pdf", "fig_cost.pdf"):
+    for name in ("fig_delta.pdf", "fig_cost.pdf", "fig_cd.pdf"):
         assert (first / name).read_bytes() == (second / name).read_bytes(), name
+
+
+def test_strict_fails_on_missing_paper_cell(tmp_path):
+    datasets = ("A", "B", "C", "D")
+    records = []
+    for ds in datasets:
+        for budget in make_assets.BUDGETS:
+            failed = ds == "B" and budget == "per_class_5"
+            records.append(record(ds, budget, "moment-large", "full", 0, 0.8,
+                                  status="oom" if failed else "ok"))
+            records.append(record(ds, budget, "moment-large", "probe", 0, 0.7))
+            for ref in make_assets.REF_ARMS:
+                records.append(record(ds, budget, "none", ref, 0, 0.6))
+    runlog = tmp_path / "runlog.jsonl"
+    runlog.write_text("\n".join(json.dumps(row) for row in records) + "\n", encoding="utf-8")
+    metadata = tmp_path / "metadata.csv"
+    metadata.write_text("name,n_train\n" + "".join(f"{ds},100\n" for ds in datasets),
+                        encoding="utf-8")
+
+    assert make_assets.main(["--out", str(tmp_path / "loose"), "--runlog", str(runlog),
+                             "--metadata", str(metadata)]) == 0
+    assert make_assets.main(["--out", str(tmp_path / "strict"), "--runlog", str(runlog),
+                             "--metadata", str(metadata), "--strict"]) == 1
+    provenance = (tmp_path / "strict" / "provenance.md").read_text()
+    assert "moment-large / full / per_class_5" in provenance
