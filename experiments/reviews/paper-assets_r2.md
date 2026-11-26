@@ -1,0 +1,4 @@
+VERDICT: APPROVE
+1. [minor] paper/generated/provenance.md:28 — the "Per-model arms present" coverage list misstates the data: moment-large and unishape also have probe_random, tuned and grid cells (the same file's oracle rows use them), and mantisv2/moment-base also have grid and probe_random, chronos-bolt-base also probe_random.
+2. [minor] paper/generated/numbers.tex:31 — the true 5-per-class best-FM mean delta is -0.0002 (recomputed), and its sign-preserving 3-decimal rounding prints as "-0.000" in numbers.tex:31/75/79 and tab_stats.tex:45, which reads as a printing artifact in the paper (round values with |v| < 0.0005 to "0.000").
+3. [minor] paper/generated/provenance.md:122 — the fig_cd entries (and the fig_cd.pdf panel titles) render fmt_p's "<0.001" after "p=" as "p=<0.001" (recomputed Friedman p = 7.1e-4 at 5 per class, 2.5e-6 at full data), i.e. one relational symbol too many; print "p<0.001".
