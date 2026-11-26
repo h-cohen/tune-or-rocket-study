@@ -125,6 +125,10 @@ class _Classifier(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.head(self.backbone(x))
 
+    def accum_stages(self):
+        """Exact OOM-recovery split (tor.train): per-row backbone, full-batch head."""
+        return [(self.backbone, True), (self.head, False)]
+
 
 class _ChronosBase(FMAdapter):
     hf_repo: str

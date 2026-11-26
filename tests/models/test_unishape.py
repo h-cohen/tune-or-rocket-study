@@ -175,3 +175,69 @@ def test_unishape_embed_runs_backbone_on_input_device():
     assert all(t.device.type == "meta" for _, t in a._cache[64].named_buffers())
     a.load(("random", 0))  # E3 random re-init resets the cache; must not resurrect a CPU backbone
     assert a.embed(xm).device == xm.device
+
+
+# ---------------------------------------------------------------- exact OOM-recovery split
+
+def test_unishape_accum_stages_compose_to_the_fused_forward():
+    """The `accum_stages()` split re-implements `forward` with the same ops in the same
+    order, and micro-batching its per-row stages reproduces the same rows in eval mode."""
+    a = _adapter()
+    x = a.preprocess(np.random.default_rng(0).standard_normal((5, 1, 120)))
+    model = a.classifier(3, "full", 1, 120).eval()
+    with torch.no_grad():
+        fused = model(x)
+        t = x
+        for fn, _chunkable in model.accum_stages():
+            t = fn(t)
+        assert torch.equal(t, fused)
+        # chunked per-row stages (eval mode: no dropout) reproduce the same rows
+        t = x
+        for fn, chunkable in model.accum_stages():
+            if chunkable:
+                t = torch.cat([fn(t[i:i + 2]) for i in range(0, len(t), 2)], dim=0)
+            else:
+                t = fn(t)
+        assert torch.allclose(t, fused, atol=1e-5)
+
+
+def test_unishape_chunked_step_keeps_full_batch_bn_statistics():
+    """Train-mode regression for the OOM accumulation recovery: the head holds the model's
+    only BatchNorm1d and is a full-batch stage, so the recovered step's gradients and BN
+    running statistics equal the full-batch step's. (Their inceptime `BN1d` is
+    InstanceNorm1d — per-row — so the head is the only batch-coupled layer.) Dropout
+    modules are eval'd to make the steps comparable (the recovery itself redraws their
+    masks per chunk); the BatchNorm layer stays in train mode."""
+    from tor.train import _batch_backward
+
+    a = _adapter()
+    x = a.preprocess(np.random.default_rng(0).standard_normal((12, 1, 100)))
+    y = torch.randint(0, 3, (12,), generator=torch.Generator().manual_seed(1))
+
+    def build():
+        m = a.classifier(3, "full", 1, 100, seed=0).train()
+        for mod in m.modules():
+            if isinstance(mod, torch.nn.Dropout):
+                mod.eval()
+        return m
+
+    full = build()
+    recovered = build()
+    loss_fn = torch.nn.CrossEntropyLoss()
+    full.zero_grad(set_to_none=True)
+    recovered.zero_grad(set_to_none=True)
+    loss = loss_fn(full(x), y)
+    loss.backward()
+    mean, ok = _batch_backward(recovered, x, y, loss_fn, micro=3)
+    assert ok and abs(mean - loss.item()) < 1e-5
+
+    full_grads = {name: p.grad for name, p in full.named_parameters()}
+    for name, p in recovered.named_parameters():
+        assert (full_grads[name] - p.grad).abs().max() < 1e-4, name
+    full_bns = {name: m for name, m in full.named_modules()
+                 if isinstance(m, torch.nn.BatchNorm1d)}
+    assert set(full_bns) == {"head.1"}  # the only BatchNorm1d in the classifier
+    for name, m in recovered.named_modules():
+        if name in full_bns:
+            assert (full_bns[name].running_mean - m.running_mean).abs().max() < 1e-5, name
+            assert (full_bns[name].running_var - m.running_var).abs().max() < 1e-5, name

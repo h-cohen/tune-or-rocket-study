@@ -366,6 +366,8 @@ def summarise(s2: pd.DataFrame, pilot: pd.DataFrame, model_status: dict | None =
         "ok_without_accuracy": sum(1 for row in _rows(s2)
                                    if row["status"] == "ok" and not _valid(row)),
         "failed_by_status": dict(sorted((k, v) for k, v in statuses.items() if k != "ok")),
+        "oom_accum_cells": sum(1 for row in _rows(s2)
+                               if (row["extra"] or {}).get("oom_accum")),
         "datasets": len(datasets),
         "dataset_names": datasets,
         "by_experiment": dict(sorted(Counter(
@@ -432,6 +434,11 @@ def render(summary: dict) -> str:
                      for status, count in counts["failed_by_status"].items())
     else:
         lines.append("- Failed/missing cells by status: none recorded")
+    if counts["oom_accum_cells"]:
+        lines.append(
+            f"- OOM-accumulation recovered cells: {counts['oom_accum_cells']} "
+            "(extra.oom_accum; stage-split micro-batching: per-row stages per chunk, "
+            "batch-coupled stages and the head full-batch; chunked stages redraw dropout masks)")
 
     lines += ["", "## E2 model status", "",
               "| model | status |", "|---|---|"]

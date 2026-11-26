@@ -82,6 +82,12 @@ S2_SEEDS = (0,)
 ARMS = ("grid", "tuned", "probe", "full", "probe_random")
 ACCUM_KS = (2, 4, 8)  # micro-batch divisors tried by the second OOM recovery, in order
 PROBE_TEXT = "StandardScaler + LogisticRegression(max_iter=1000)"
+# Provenance of the second OOM recovery: training runs the model's exact stage split at k
+# micro-batches per logical batch (batch-coupled stages and the head stay full-batch; one
+# optimizer step per logical batch).
+OOM_ACCUM_METHOD = "stage_split"
+OOM_ACCUM_NOTE = ("micro-batched per-row stages; full-batch BatchNorm head; "
+                  "chunked stages redraw dropout masks")
 BASE_KEYS = frozenset({
     "model", "dataset", "budget", "arm", "seed", "grad_ckpt", "heldout_frac", "experiment",
 })
@@ -384,8 +390,11 @@ def _train_and_score(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, pr
 
     With `val_rows=(fit_idx, val_idx)` the model trains on the inner 80% and its inner-val
     accuracy is recorded every epoch; otherwise it trains on every support row.
-    `oom_accum` (second OOM recovery) keeps the logical batch and schedule but backwards it in
-    `k` micro-batches and switches grad checkpointing on; eval/embedding batches shrink too.
+    `oom_accum` (second OOM recovery) keeps the logical batch and schedule but runs the
+    model's exact `accum_stages()` split in `k` micro-batches (batch-coupled stages and
+    the head stay full-batch; one optimizer step per logical batch), switches the
+    adapter's gradient checkpointing on when it supports it (chunking only otherwise),
+    and shrinks the eval/embedding batch as well.
     """
     dataset = cfg["dataset"]
     adapter.load("pretrained")
@@ -398,14 +407,19 @@ def _train_and_score(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, pr
     if epochs <= 0:
         raise ValueError(f"{dataset}: epochs must be positive, got {epochs}")
     k, micro_batch, eval_batch = _accum_batches(oom_accum, batch_size)
+    # Runtime override only: the recovery never changes the cell's config. Checkpointing is
+    # switched on when the adapter supports it; models without support recover by chunking.
+    ckpt = bool(cfg["grad_ckpt"]) or (oom_accum is not None
+                                      and bool(getattr(adapter, "supports_grad_ckpt", False)))
     if oom_accum is not None:
+        # Recorded before training so a repeated OOM escalates k instead of restarting at 2.
         extra["oom_accum"] = {"k": k, "batch_size": batch_size, "micro_batch": micro_batch,
-                              "eval_batch": eval_batch, "grad_ckpt": True}
+                              "eval_batch": eval_batch, "grad_ckpt": ckpt,
+                              "method": OOM_ACCUM_METHOD, "note": OOM_ACCUM_NOTE}
     recipe = Recipe(lr=float(lr), weight_decay=PILOT_WD, epochs=epochs, batch_size=batch_size,
                     warmup_frac=PILOT_WARMUP, schedule="warmup_cosine")
     model = adapter.classifier(n_classes, "full", 1, int(Xtr_t.shape[-1]),
-                               grad_ckpt=bool(cfg["grad_ckpt"]) or oom_accum is not None,
-                               seed=cfg["seed"])
+                               grad_ckpt=ckpt, seed=cfg["seed"])
     inner: list[float] = []
     callback = None
     if val_rows is not None:
@@ -495,8 +509,10 @@ def _run_probe_random(cfg, adapter, Xtr, ytr, Xho, yho, dev, extra, oom_accum=No
     extra["random_init_seed"] = seed
     _, _, eval_batch = _accum_batches(oom_accum, EVAL_BATCH)
     if oom_accum is not None:
+        # This arm builds no classifier, so nothing is checkpointed; only the embedding
+        # batch shrinks. Written before the embeddings so a repeated OOM escalates k.
         extra["oom_accum"] = {"k": int(oom_accum["k"]), "eval_batch": eval_batch,
-                              "grad_ckpt": True}
+                              "grad_ckpt": False}
     Xtr_t = _check_preprocessed(adapter, Xtr, len(ytr), cfg["dataset"])
     Xho_t = _check_preprocessed(adapter, Xho, len(yho), cfg["dataset"])
     Ftr = _embed_checked(adapter, Xtr_t, dev, cfg["dataset"], batch=eval_batch)
@@ -525,8 +541,11 @@ def run_cell(cfg: dict, device: str, gpu_index: int | None = None, progress=None
              oom_accum: dict | None = None) -> RunRecord:
     """Run one signal2 cell on its frozen support rows and score its held-out TRAIN rows.
 
-    `oom_accum={"k": k}` is the second OOM recovery: same config (same hash/key) and same
-    effective recipe, but gradient accumulation over k micro-batches and grad checkpointing on.
+    `oom_accum={"k": k}` is the second OOM recovery: same config (same hash/key) and the
+    same effective recipe — training runs the model's exact `accum_stages()` split at `k`
+    micro-batches per logical batch (batch-coupled stages and the head stay full-batch;
+    one optimizer step per logical batch), with the adapter's gradient checkpointing on
+    when it supports it.
     """
     _validate_cfg(cfg)
     dataset, arm = cfg["dataset"], cfg["arm"]
@@ -558,7 +577,10 @@ def run_cell(cfg: dict, device: str, gpu_index: int | None = None, progress=None
         if k < 2:
             raise ValueError(f"oom accumulation factor must be >= 2, got {k!r}")
         # Recorded before training so a repeated OOM escalates k instead of restarting at 2.
-        extra["oom_accum"] = {"k": k, "grad_ckpt": True}
+        # Claims only what is known here: each arm overwrites it with its accurate fields
+        # (training arms in _train_and_score, probe arms below), so no arm records
+        # checkpointing it did not build.
+        extra["oom_accum"] = {"k": k}
     dev = torch.device(device)
     status = "ok"
     with measure(gpu_index if dev.type == "cuda" else None) as cost:
@@ -570,6 +592,10 @@ def run_cell(cfg: dict, device: str, gpu_index: int | None = None, progress=None
                                       dev, extra, progress, oom_accum=oom_accum)
             elif arm == "probe":
                 _, _, eval_batch = _accum_batches(oom_accum, EVAL_BATCH)
+                if oom_accum is not None:
+                    # This arm builds no module, so nothing is checkpointed.
+                    extra["oom_accum"] = {"k": int(oom_accum["k"]), "eval_batch": eval_batch,
+                                          "grad_ckpt": False}
                 pred, status = _run_probe(cfg, adapter, X[tr], ytr, X[held], dev, extra,
                                           batch=eval_batch)
             else:
@@ -620,18 +646,27 @@ def oom_retry_cells(runlog: Path) -> list[dict]:
 def oom_accum_retry_cells(runlog: Path) -> list[dict]:
     """Second OOM recovery: latest-OOM cells with the accumulation factors still to try.
 
-    Returns `{"config": <the cell's own config, unchanged>, "ks": [k, ...]}` per cell. The
-    config is not modified (no grad_ckpt flip, no k/micro-batch fields), so the recovery record
-    keeps the cell's config hash/key and supersedes the OOM record by being appended later.
-    Factors already attempted (recorded in `extra.oom_accum.k`) are not repeated.
+    Returns `{"config": <the cell's ORIGINAL config>, "ks": [k, ...]}` per cell. The
+    original is the earliest record of the cell that ran without checkpointing (the
+    planned first-pass config; a lone checkpointed record is used if no plain one
+    exists), so the recovery record's `config_hash` equals the original cell's hash and
+    its result supersedes the OOM record in the report's per-config dedup instead of
+    adding a second cell. Factors already attempted (recorded in `extra.oom_accum.k`)
+    are not repeated.
     """
     latest: dict[str, RunRecord] = {}
+    original: dict[str, RunRecord] = {}
     for rec in read_all(Path(runlog)):
         if rec.kind != KIND:
             continue
-        latest[_config_key(rec.config)] = rec
+        key = _config_key(rec.config)
+        latest[key] = rec
+        seen = original.get(key)
+        if seen is None or (seen.config.get("grad_ckpt", False)
+                            and not rec.config.get("grad_ckpt", False)):
+            original[key] = rec
     tasks = []
-    for rec in latest.values():
+    for key, rec in latest.items():
         if rec.status != "oom":
             continue
         info = rec.extra.get("oom_accum")
@@ -639,7 +674,7 @@ def oom_accum_retry_cells(runlog: Path) -> list[dict]:
         ks = [k for k in ACCUM_KS if k > tried]
         if not ks:
             continue
-        tasks.append({"config": dict(rec.config), "ks": ks})
+        tasks.append({"config": dict(original[key].config), "ks": ks})
     return tasks
 
 
@@ -767,8 +802,9 @@ def main(argv: list[str] | None = None) -> int:
     run_mode.add_argument("--oom-retry", action="store_true",
                           help="one grad_ckpt=True retry per latest uncheckpointed OOM cell")
     run_mode.add_argument("--oom-retry-accum", action="store_true",
-                          help="second OOM recovery: latest-OOM cells rerun with micro-batches "
-                               "and gradient accumulation (k=2,4,8) plus grad_ckpt, same config")
+                          help="second OOM recovery: latest-OOM cells rerun with exact "
+                               "stage-split micro-batching (k=2,4,8) plus grad_ckpt "
+                               "where supported, same config")
     ap.add_argument("--only", action="append", choices=ALL_EXPERIMENTS, default=None,
                     help="repeatable experiment filter; default all of E1, E2, E3 (E1b is opt-in)")
     ap.add_argument("--jobs", type=int, default=1,

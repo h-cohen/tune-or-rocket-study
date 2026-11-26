@@ -226,3 +226,17 @@ def test_render_handles_empty_runlog(tmp_path):
     assert all(summary["gates"][name]["verdict"].startswith("missing:")
                for name in ("E1", "E2", "E3"))
     assert text.count("missing:") >= 6
+
+
+def test_render_discloses_oom_accumulation_recovered_cells(tmp_path):
+    records = _free_refs(DATASETS[:3])
+    records += [s2("E1", "mantisv2", d, "tuned", 0.72, extra={"oom_accum": {"k": 2}})
+                for d in DATASETS[:3]]
+    s2_df, pilot_df = frame(tmp_path, records)
+    summary = summarise(s2_df, pilot_df, {})
+    text = render(summary)
+
+    assert summary["counts"]["oom_accum_cells"] == 3
+    assert "- OOM-accumulation recovered cells: 3" in text
+    assert "batch-coupled stages and the head full-batch" in text
+    assert "redraw dropout masks" in text

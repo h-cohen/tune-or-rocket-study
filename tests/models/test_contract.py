@@ -32,6 +32,14 @@ def test_adapter_contract(name):
         else:
             with pytest.raises(ValueError):
                 a.classifier(3, mode, c, x.shape[-1], grad_ckpt=True)
+        # the exact OOM-recovery split composes to the plain forward
+        stages = getattr(model, "accum_stages", None)
+        if callable(stages):
+            with torch.no_grad():
+                t = x
+                for fn, _chunkable in stages():
+                    t = fn(t)
+            assert torch.allclose(t, logits, atol=1e-6)
     if {"head", "lora", "full"} <= set(fracs):
         assert fracs["head"] < fracs["lora"] < fracs["full"]
     elif {"head", "full"} <= set(fracs):

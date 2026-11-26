@@ -73,6 +73,10 @@ class MantisClassifier(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.head(self.features(x))
 
+    def accum_stages(self):
+        """Exact OOM-recovery split (tor.train): per-row backbone, full-batch head."""
+        return [(self.features, True), (self.head, False)]
+
 
 class _MantisBase(FMAdapter):
     hf_repo: str

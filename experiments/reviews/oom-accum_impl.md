@@ -109,3 +109,55 @@ micro-batch, the eval batch and that grad checkpointing was on.
   runtime overrides lives only in `extra.oom_accum` (as required by the "same key" rule).
 - Only the signal2 driver gained the flag; the pilot runner is unchanged apart from the optional
   `batch` argument on `_run_probe`/`_embed`.
+
+## r3 correction (2026-11-26): the weighted-mean claim was false; accumulation is now exact
+
+`experiments/reviews/phase1-signal2_r3.md` (finding 1) rejected the claim above that the
+chunk-weighted gradient "equals the gradient of the full-batch mean loss": UniShape's
+trainable head holds `BatchNorm1d(256)` in train mode, so per-chunk forwards normalized with
+per-micro-batch BN statistics and updated the running stats k times per logical batch — a
+changed recipe. The accumulation was replaced wholesale:
+
+**`tor/train.py`** — `_batch_backward` now takes the historical single-shot path whenever
+`micro >= len(X)` (bit-identical to the pre-accumulation trainer) and otherwise calls the new
+`_split_backward`: the model's `accum_stages()` split is applied `micro` rows at a time;
+per-row (chunkable) stages run per micro-batch and their outputs are concatenated into one
+full-batch tensor, batch-coupled stages (marked `chunkable=False`) and the loss always see
+the whole logical batch, and a single backward follows. The recovered step therefore has the
+full-batch BN statistics, one BN running-stat update, the full-batch mean loss and one
+optimizer step — exactly the original recipe up to float round-off. Models without an
+`accum_stages()` split are rejected with a clear error (the recovery never silently changes
+the recipe). The old per-chunk weighted-loss path is gone.
+
+**Adapters** — `accum_stages()` added to all four signal2 families: mantis/moment/chronos
+split into (per-row backbone, full-batch head). UniShape splits into four stages: per-row
+token embedding (chunked), pre-transformer stage (full-batch: their `BN1d` there is
+`InstanceNorm1d`, i.e. per-row, but keeping the stage whole also keeps its dropout draw equal
+to the full-batch recipe's), per-row transformer (chunked; the memory-heavy attention is what
+OOMs on the 10.57 GiB RTX 2080 Ti), and the head (full-batch: the model's only real
+`BatchNorm1d`). The staged path re-implements `_Backbone.forward` with the same ops in the
+same order and is asserted `torch.equal` to the fused forward.
+
+**Disclosed deviation (not a recipe change)**: dropout inside the chunked stages (UniShape's
+transformer/positional dropout, T5/Mantis attention dropout) is redrawn per chunk — same
+sites and rates, a different stochastic realization than a hypothetical full-batch run; the
+head's dropout and every BatchNorm statistic stay full-batch. Recorded per record in
+`extra.oom_accum.note`.
+
+**Minors fixed** (findings 2-4): probe/probe_random recovery records no longer claim
+`grad_ckpt: True` (no module is built; `{"k", "eval_batch", "grad_ckpt": False}`), and the
+probe arm now records its shrunk `eval_batch`; `oom_accum_retry_cells` recovers with the
+cell's ORIGINAL config (earliest non-checkpointed record), so the recovery's `config_hash`
+equals the original cell's and supersedes its OOM record in the report's per-config dedup;
+`_train_and_score` forces the adapter's grad checkpointing only when the adapter supports it
+(mantisv2 recovers by chunking only, instead of erroring).
+
+**Tests** — `tests/test_train.py`: the recovered step's gradients and BN running stats equal
+the full-batch step's on a BatchNorm-head CPU model (tolerance 1e-5, uneven tails included);
+same for a BatchNorm-in-a-middle-stage model (generic regression); models without a split are
+rejected; the old gradient/step-count/defaults tests run against the new mechanism.
+`tests/models/test_unishape.py` (slow, CPU): staged composition equals the fused forward
+bitwise; on the real model the chunked step's gradients and head BN running stats match.
+`tests/models/test_contract.py` (slow): every adapter's `accum_stages()` composes to its
+plain forward. `tests/test_signal2_run.py` / `tests/test_signal2_report.py`: provenance,
+original-config recovery (report dedup end-to-end) and the report disclosure line.

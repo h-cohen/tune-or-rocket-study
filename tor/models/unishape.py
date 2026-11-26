@@ -54,7 +54,10 @@ fine-tuning model).
 * LoRA: peft on `to_qkv` (fused q,k,v Linear) and `to_out.0` (output Linear inside nn.Sequential) of each of the 6
   Transformer layers, `transformer_enc.transformer.layers.N.0.fn.*`. Head trainable.
 * Gradient checkpointing: torch.utils.checkpoint on each PreNorm attention/MLP block (their code has none),
-  training mode only.
+  training mode only. OOM accumulation recovery (`_Classifier.accum_stages`): the per-row token embedding and
+  transformer run per micro-batch; the pre-transformer stage (InstanceNorm is per-row, but its dropout draw is
+  the full-batch one when kept whole) and the fc head (the model's only BatchNorm1d + dropout) always see the
+  full logical batch, so the recovered step keeps full-batch BN statistics.
 * Recipe (`default_recipe`): `unishape_finetune.py`: AdamW, lr 1e-3, weight_decay 0.05, `--epoch 300` (matches
   R2R's "up to 300 epochs" for UniShape), batch size argparse default 512 (overridden per dataset from the
   hyp table; modal value 512), constant LR, no warmup. Script differences not reproduced: 5-model ensemble,
@@ -302,6 +305,7 @@ class _Classifier(nn.Module):
     def __init__(self, backbone: nn.Module, n_classes: int, n_channels: int):
         super().__init__()
         self.backbone = backbone
+        self.n_channels = n_channels
         self.head = nn.Sequential(  # their `fc`
             nn.Linear(_D * n_channels, 256), nn.BatchNorm1d(256), nn.ReLU(), nn.Dropout(0.1),
             nn.Linear(256, n_classes),
@@ -313,6 +317,42 @@ class _Classifier(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.head(self.backbone(x))
+
+    # ---- exact OOM-recovery split (tor.train._split_backward) --------------------
+    # The memory-heavy parts are re-implemented stage by stage with the same ops in the
+    # same order as `_Backbone.forward`, so the split composes to exactly `forward`.
+    # The token embedding and the transformer are per-row and are what micro-batching
+    # splits. The pre-transformer stage and the head stay full-batch: the head holds the
+    # model's only BatchNorm1d (batch statistics), and keeping the pre-transformer stage
+    # whole also keeps its dropout mask equal to the full-batch recipe's draw (their
+    # `BN1d` is InstanceNorm1d, i.e. per-row, so only the head is batch-coupled).
+
+    def _stage_embed(self, x: torch.Tensor) -> torch.Tensor:
+        """(n, C, L) -> (n*C, T, 128): per-row token embedding (`unit_scale_list[4]`)."""
+        n, c, length = x.shape
+        return self.backbone.unit(x.reshape(n * c, 1, length))
+
+    def _stage_seed(self, x_embed: torch.Tensor) -> torch.Tensor:
+        """Full-batch stage: (n*C, T, 128) -> (n*C, T+1, 128), class-token seed first
+        (their `pack([cls_tokens, x], 'b * d')` order). InstanceNorm + dropout."""
+        bb = self.backbone
+        t = bb.inceptime_token(x_embed.permute(0, 2, 1)).permute(0, 2, 1)
+        t = bb.act(bb.drop_token(bb.layer_norm_inc(t)))
+        seed = (t * bb.attention_head(t)).mean(dim=1).unsqueeze(1)
+        return torch.cat([seed, x_embed], dim=1)
+
+    def _stage_transformer(self, packed: torch.Tensor) -> torch.Tensor:
+        """Per-row stage: (n*C, T+1, 128) -> (n*C, 128) class token."""
+        cls_token, _ = self.backbone.transformer_enc(packed[:, 1:], cls_token_in=packed[:, :1])
+        return cls_token
+
+    def _stage_head(self, cls_token: torch.Tensor) -> torch.Tensor:
+        """Full-batch stage: (n*C, 128) -> logits (BatchNorm + dropout in the head)."""
+        return self.head(cls_token.reshape(-1, self.n_channels * _D))
+
+    def accum_stages(self):
+        return [(self._stage_embed, True), (self._stage_seed, False),
+                (self._stage_transformer, True), (self._stage_head, False)]
 
 
 @register

@@ -22,6 +22,7 @@ class FakeClassifier(nn.Module):
 
 class FakeAdapter:
     name = "fake"
+    supports_grad_ckpt = True
 
     def __init__(self):
         self.load_calls = []
@@ -296,14 +297,53 @@ def test_oom_accum_cell_keeps_config_and_uses_micro_batches(monkeypatch):
     assert rec.status == "ok"
     # A recovery, not a new config: same config object and same hash/key as the OOM record.
     assert rec.config == cfg and rec.config_hash == config_hash(cfg)
-    assert rec.extra["oom_accum"] == {"k": 2, "batch_size": 128, "micro_batch": 64,
-                                      "eval_batch": 128, "grad_ckpt": True}
+    assert rec.extra["oom_accum"] == {
+        "k": 2, "batch_size": 128, "micro_batch": 64, "eval_batch": 128, "grad_ckpt": True,
+        "method": signal2.OOM_ACCUM_METHOD, "note": signal2.OOM_ACCUM_NOTE,
+    }
     assert adapter.classifier_args[4] is True  # grad checkpointing switched on
     assert adapter.train_calls == [{"accum_steps": 2, "micro_batch": 64, "batch_size": 128}]
     # Effective batch and schedule length are those of the original cell.
     assert rec.extra["recipe"]["batch_size"] == 128
     assert rec.extra["recipe"]["epochs"] == signal2.floor_epochs(14, 128)
     assert len(rec.extra["losses"]) == rec.extra["recipe"]["epochs"]
+
+
+def test_oom_accum_without_grad_ckpt_support_uses_chunking_only(monkeypatch):
+    signal2, adapter = _install_fakes(monkeypatch)
+    adapter.supports_grad_ckpt = False
+    cfg = signal2.signal2_config("mantisv2", "Car", ("fraction", 1.0), "grid", 0, "E1",
+                                 lr=1e-4, epoch_multiplier=1)
+
+    rec = signal2.run_cell(cfg, "cpu", oom_accum={"k": 2})
+
+    # The adapter cannot checkpoint: the recovery is chunking only and never claims otherwise.
+    assert rec.status == "ok"
+    assert adapter.classifier_args[4] is False
+    assert rec.extra["oom_accum"]["grad_ckpt"] is False
+    assert adapter.train_calls == [{"accum_steps": 2, "micro_batch": 64, "batch_size": 128}]
+
+
+def test_oom_accum_probe_arm_records_true_fields(monkeypatch):
+    signal2, _adapter = _install_fakes(monkeypatch)
+    cfg = signal2.signal2_config("unishape", "Car", ("fraction", 1.0), "probe", 0, "E2")
+
+    rec = signal2.run_cell(cfg, "cpu", oom_accum={"k": 4})
+
+    assert rec.status == "ok"
+    # The probe arm builds no module: nothing is checkpointed, and the eval batch shrank.
+    assert rec.extra["oom_accum"] == {"k": 4, "eval_batch": 64, "grad_ckpt": False}
+
+
+def test_oom_accum_probe_random_records_true_fields(monkeypatch):
+    signal2, _adapter = _install_fakes(monkeypatch)
+    cfg = signal2.signal2_config("chronos-bolt-base", "Car", ("fraction", 1.0),
+                                 "probe_random", 1, "E3")
+
+    rec = signal2.run_cell(cfg, "cpu", oom_accum={"k": 2})
+
+    assert rec.status == "ok"
+    assert rec.extra["oom_accum"] == {"k": 2, "eval_batch": 128, "grad_ckpt": False}
 
 
 def test_oom_accum_batches_shrink_training_and_eval_batches(monkeypatch):
@@ -402,6 +442,7 @@ def test_oom_retry_cells_are_scoped_to_signal2(tmp_path):
 
 
 def test_oom_accum_retry_cells_only_latest_oom(tmp_path):
+    from tor.runlog import config_hash
     from tor.signal.signal2 import oom_accum_retry_cells, signal2_config
 
     log = tmp_path / "runlog.jsonl"
@@ -428,9 +469,44 @@ def test_oom_accum_retry_cells_only_latest_oom(tmp_path):
     by_dataset = {task["config"]["dataset"]: task for task in tasks}
 
     assert set(by_dataset) == {"B", "C"}  # A healed, D ok, E exhausted, pilot ignored
-    assert by_dataset["B"]["config"]["grad_ckpt"] is True
+    # The recovery keeps the ORIGINAL cell's config (the earliest plain attempt), so its
+    # config_hash equals the superseded record's and the report dedups them into one cell.
+    assert by_dataset["B"]["config"] == grid_b
+    assert config_hash(by_dataset["B"]["config"]) == config_hash(grid_b)
     assert by_dataset["C"]["config"] == tuned_c
     assert all(task["ks"] == [2, 4, 8] for task in tasks)
+
+
+def test_oom_accum_retry_supersedes_the_original_oom_cell_in_report_dedup(tmp_path):
+    """End to end: a recovered record with the original config replaces the OOM record's
+    failure in the signal2 report's per-config dedup (one cell, no stale oom count)."""
+    from tor.signal.signal2 import oom_accum_retry_cells, signal2_config
+    from tor.signal.signal2_report import load_cells, summarise
+
+    log = tmp_path / "runlog.jsonl"
+    cfg = signal2_config("unishape", "Car", ("fraction", 1.0), "grid", 0, "E2",
+                         lr=1e-4, epoch_multiplier=1)
+
+    append(new_record("b1", "signal2", cfg, "oom"), log)
+    append(new_record("b2", "signal2", {**cfg, "grad_ckpt": True}, "oom"), log)
+
+    before = summarise(*load_cells(log))["counts"]
+    assert before["records"] == 2 and before["failed_by_status"]["oom"] == 2
+
+    task = oom_accum_retry_cells(log)[0]
+    append(new_record("b3", "signal2", task["config"], "ok",
+                      extra={"accuracy": 0.9, "oom_accum": {"k": 2}}), log)
+
+    s2, _pilot = load_cells(log)
+    rows = {row["grad_ckpt"]: row for row in s2.to_dict("records")}
+    # The original cell's group now resolves to the ok recovery record (it was oom before).
+    assert rows[False]["status"] == "ok" and rows[False]["accuracy"] == 0.9
+    assert (rows[False]["extra"] or {}).get("oom_accum", {}).get("k") == 2
+    # The checkpointed retry stays its own cell (pre-existing report design); the original
+    # cell no longer contributes to the oom failure count.
+    counts = summarise(s2, _pilot)["counts"]
+    assert counts["oom_accum_cells"] == 1
+    assert counts["failed_by_status"].get("oom") == 1
 
 
 def test_run_oom_accum_escalates_until_success_and_keeps_key(tmp_path):

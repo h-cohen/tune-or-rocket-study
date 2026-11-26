@@ -142,8 +142,15 @@ class MomentClassifier(nn.Module):
             n_channels=n_channels, d_model=d_model, n_classes=n_classes, reduction="concat"
         )
 
+    def features(self, x: torch.Tensor) -> torch.Tensor:
+        return _features(self.backbone, x)
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.head(_features(self.backbone, x))
+        return self.head(self.features(x))
+
+    def accum_stages(self):
+        """Exact OOM-recovery split (tor.train): per-row backbone, full-batch head."""
+        return [(self.features, True), (self.head, False)]
 
 
 class _MomentBase(FMAdapter):

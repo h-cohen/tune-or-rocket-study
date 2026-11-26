@@ -6,7 +6,6 @@ import tor.train
 from tor.models.base import FMAdapter, Recipe
 from tor.train import _batch_backward, count_params, train_epochs
 
-
 class _ToyNet(torch.nn.Module):
     def __init__(self, n_classes, mode):
         super().__init__()
@@ -120,6 +119,65 @@ class _PlainNet(torch.nn.Module):
     def forward(self, x):
         return self.net(x)
 
+    def accum_stages(self):
+        return [(self.net, True)]
+
+
+class _NoSplitNet(torch.nn.Module):
+    """Exposes no accum_stages() split: the recovery must refuse it, not change the recipe."""
+
+    def __init__(self, n_classes):
+        super().__init__()
+        self.net = torch.nn.Linear(16, n_classes)
+
+    def forward(self, x):
+        return self.net(x)
+
+
+class _BnHeadNet(torch.nn.Module):
+    """Chunkable deterministic backbone + BatchNorm head (UniShape's `fc` shape)."""
+
+    def __init__(self, n_classes):
+        super().__init__()
+        self.backbone = torch.nn.Sequential(
+            torch.nn.Linear(16, 32), torch.nn.Tanh(), torch.nn.Linear(32, 8)
+        )
+        self.head = torch.nn.Sequential(
+            torch.nn.Linear(8, 16), torch.nn.BatchNorm1d(16), torch.nn.ReLU(),
+            torch.nn.Linear(16, n_classes),
+        )
+
+    def forward(self, x):
+        return self.head(self.backbone(x))
+
+    def accum_stages(self):
+        return [(self.backbone, True), (self.head, False)]
+
+
+class _MidBnNet(torch.nn.Module):
+    """A model with BatchNorm in a MIDDLE stage: the stage is marked full-batch, so
+    micro-batching the per-row stages around it changes no batch statistic or gradient
+    (generic regression: no current signal2 adapter has mid-batch BatchNorm, but the
+    split mechanism must keep one exact if a future adapter does)."""
+
+    def __init__(self, n_classes):
+        super().__init__()
+        self.embed = torch.nn.Linear(16, 32)
+        self.mid = torch.nn.Sequential(
+            torch.nn.Linear(32, 32), torch.nn.BatchNorm1d(32), torch.nn.ReLU()
+        )
+        self.tail = torch.nn.Sequential(torch.nn.Linear(32, 8), torch.nn.Tanh())
+        self.head = torch.nn.Sequential(
+            torch.nn.Linear(8, 16), torch.nn.BatchNorm1d(16), torch.nn.Linear(16, n_classes)
+        )
+
+    def forward(self, x):
+        return self.head(self.tail(self.mid(self.embed(x))))
+
+    def accum_stages(self):
+        return [(self.embed, True), (self.mid, False), (self.tail, True),
+                (self.head, False)]
+
 
 def _grads(model):
     return torch.cat([p.grad.reshape(-1).detach().clone() for p in model.parameters()])
@@ -147,6 +205,77 @@ def test_accumulated_gradient_matches_full_batch_with_uneven_tail():
     full = _plain_grads(X, y, micro=len(X))
     accumulated = _plain_grads(X, y, micro=4)  # chunks 4, 4, 2
     assert (full - accumulated).abs().max() < 1e-5
+
+
+def _one_step(model, X, y, micro=None):
+    """One training step; returns the mean loss. Full-batch when micro is None."""
+    model.zero_grad(set_to_none=True)
+    loss_fn = torch.nn.CrossEntropyLoss()
+    if micro is None:
+        loss = loss_fn(model(X).float(), y)
+        assert torch.isfinite(loss)
+        loss.backward()
+        return loss.item()
+    mean, ok = _batch_backward(model, X, y, loss_fn, micro)
+    assert ok
+    return mean
+
+
+def _assert_step_matches_full_batch(full, recovered, tol=1e-5):
+    for (name, p), (rec_name, q) in zip(full.named_parameters(), recovered.named_parameters()):
+        assert name == rec_name
+        assert p.grad is not None and q.grad is not None, name
+        assert (p.grad - q.grad).abs().max() < tol, name
+    pairs = zip(full.named_modules(), recovered.named_modules())
+    for (name, m), (rec_name, n) in pairs:
+        assert name == rec_name
+        if isinstance(m, torch.nn.BatchNorm1d):
+            assert (m.running_mean - n.running_mean).abs().max() < tol, name
+            assert (m.running_var - n.running_var).abs().max() < tol, name
+
+
+@pytest.mark.parametrize("micro", [4, 5, 7])  # even chunks and uneven tails
+def test_recovered_step_gradients_and_bn_running_stats_equal_full_batch(micro):
+    """The OOM-recovery requirement: with BatchNorm in the head, the recovered step's
+    gradients and BN running statistics equal the full-batch step's."""
+    X, y = _data(24)
+    torch.manual_seed(0)
+    full = _BnHeadNet(3).train()
+    torch.manual_seed(0)
+    recovered = _BnHeadNet(3).train()
+
+    full_loss = _one_step(full, X, y)
+    recovered_loss = _one_step(recovered, X, y, micro=micro)
+
+    assert abs(full_loss - recovered_loss) < 1e-5
+    _assert_step_matches_full_batch(full, recovered)
+
+
+@pytest.mark.parametrize("micro", [4, 5, 7])
+def test_recovered_step_keeps_mid_and_head_bn_full_batch(micro):
+    """Regression (UniShape topology): BatchNorm inside a middle stage is marked
+    full-batch, so micro-batching the per-row stages around it changes no statistic."""
+    X, y = _data(24)
+    torch.manual_seed(0)
+    full = _MidBnNet(3).train()
+    torch.manual_seed(0)
+    recovered = _MidBnNet(3).train()
+
+    full_loss = _one_step(full, X, y)
+    recovered_loss = _one_step(recovered, X, y, micro=micro)
+
+    assert abs(full_loss - recovered_loss) < 1e-5
+    _assert_step_matches_full_batch(full, recovered)
+
+
+def test_accumulation_refuses_models_without_a_split():
+    X, y = _data(8)
+    with pytest.raises(ValueError, match="accum_stages"):
+        train_epochs(_NoSplitNet(3), X, y, Recipe(1e-3, 0.0, 1, 4), 1, "cpu",
+                     accum_steps=2, micro_batch=2)
+    # Defaults never need the split: the historical path runs unchanged.
+    result = train_epochs(_NoSplitNet(3), X, y, Recipe(1e-3, 0.0, 1, 8), 1, "cpu")
+    assert result.losses and not result.diverged
 
 
 def test_accumulation_keeps_optimizer_steps_and_schedule():

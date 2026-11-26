@@ -35,28 +35,84 @@ def _freeze_eval(m: torch.nn.Module) -> None:
         _freeze_eval(c)
 
 
-def _batch_backward(model, X, y, loss_fn, micro: int) -> tuple[float, bool]:
-    """Backward one logical batch split into chunks of `micro` rows.
+def _stage_list(model) -> list[tuple]:
+    """Validated `accum_stages()` split of `model`: a non-empty list of (callable, chunkable).
 
-    Chunk losses are weighted by chunk_size / batch_size, so the gradient accumulated over the
-    chunks equals the gradient of the full-batch mean loss (up to float round-off).
-    Returns (sample-weighted loss sum, finite). Gradients are left in `.grad`.
+    `chunkable=True` marks stages whose computation is per-row (running them on `micro`
+    rows and concatenating reproduces the full-batch output exactly); `chunkable=False`
+    marks batch-coupled stages (BatchNorm statistics, dropout heads) that must always see
+    the whole logical batch. Models that expose no split cannot be recovered exactly and
+    are rejected instead of being trained with a silently changed recipe.
     """
-    n = len(X)
-    total, ok = 0.0, True
-    for start in range(0, n, micro):
-        size = min(micro, n - start)
-        stop = start + size
-        loss = loss_fn(model(X[start:stop]).float(), y[start:stop])
+    getter = getattr(model, "accum_stages", None)
+    if not callable(getter):
+        raise ValueError(
+            f"{type(model).__name__} exposes no accum_stages() split, so micro-batch "
+            "accumulation cannot reproduce its full-batch training step; refusing to "
+            "run it with a silently changed recipe")
+    stages = getter()
+    if (not isinstance(stages, (list, tuple)) or not stages
+            or any(not callable(fn) or not isinstance(flag, bool) for fn, flag in stages)):
+        raise ValueError(f"{type(model).__name__}.accum_stages() must return a non-empty "
+                         "list of (callable, chunkable: bool) pairs")
+    return list(stages)
+
+
+def _split_backward(model, X, y, loss_fn, micro: int) -> tuple[float, bool]:
+    """One exact micro-batched training step of a logical batch `X` (see train_epochs).
+
+    Chunkable stages run per `micro` rows and their outputs are concatenated into one
+    full-batch tensor, so only the per-row computation is split; batch-coupled stages
+    and the loss always see the WHOLE logical batch, and a single backward follows. The
+    step's gradient and every batch statistic (BatchNorm mean/var and its one
+    running-stat update) therefore equal the un-chunked recipe's up to float round-off.
+    Returns (mean loss, finite). Gradients are left in `.grad`.
+    """
+    t = X
+    for fn, chunkable in _stage_list(model):
+        if not chunkable or micro >= len(t):
+            t = fn(t)
+            continue
+        parts = []
+        for start in range(0, len(t), micro):
+            rows = min(micro, len(t) - start)
+            one = fn(t[start:start + rows])
+            if not isinstance(one, torch.Tensor) or one.shape[0] != rows:
+                raise ValueError(f"{type(model).__name__}: a chunked stage returned shape "
+                                  f"{tuple(getattr(one, 'shape', None))}, expected {rows} rows")
+            parts.append(one)
+        t = parts[0] if len(parts) == 1 else torch.cat(parts, dim=0)
+    logits = t
+    if logits.ndim != 2 or logits.shape[0] != len(X) or len(X) != len(y):
+        raise ValueError(f"{type(model).__name__}: the accumulated step produced logits of "
+                         f"shape {tuple(logits.shape)} for {len(X)} rows")
+    loss = loss_fn(logits.float(), y)
+    if not torch.isfinite(loss):
+        return 0.0, False
+    loss.backward()
+    return loss.item(), True
+
+
+def _batch_backward(model, X, y, loss_fn, micro: int) -> tuple[float, bool]:
+    """Backward one logical batch, returning (mean loss, finite). Gradients in `.grad`.
+
+    `micro >= len(X)` is the historical single-shot path: one `model(X)` forward and one
+    backward, bit-identical to the trainer before accumulation existed.
+
+    `micro < len(X)` (OOM recovery only) runs `_split_backward` instead: the model's
+    `accum_stages()` split is applied `micro` rows at a time, with batch-coupled stages
+    (BatchNorm layers, dropout heads) and the loss on the full logical batch, so the
+    recovered step's gradient and batch statistics equal the full-batch recipe's up to
+    float round-off. Dropout masks inside chunked stages are redrawn per chunk (same
+    sites and rates; a different stochastic realization).
+    """
+    if micro >= len(X):
+        loss = loss_fn(model(X).float(), y)
         if not torch.isfinite(loss):
-            return total, False
-        weight = size / n
-        if weight == 1.0:
-            loss.backward()
-        else:
-            (loss * weight).backward()
-        total += loss.item() * size
-    return total, ok
+            return 0.0, False
+        loss.backward()
+        return loss.item(), True
+    return _split_backward(model, X, y, loss_fn, micro)
 
 
 def train_epochs(model, X, y, recipe: Recipe, epochs: int, device: str, amp: bool = True,
@@ -70,8 +126,16 @@ def train_epochs(model, X, y, recipe: Recipe, epochs: int, device: str, amp: boo
     Stops at the first non-finite loss: that epoch's loss is recorded as nan, diverged=True.
 
     `accum_steps`/`micro_batch` (OOM recovery only): keep the logical batch `recipe.batch_size`
-    (same optimizer steps and lr schedule) but backward it in chunks of `micro_batch` rows,
-    stepping once per logical batch. Defaults (1, None) reproduce the historical path exactly.
+    (same optimizer steps and lr schedule) but backward each logical batch through the
+    model's `accum_stages()` split, `micro` rows at a time: chunkable (per-row) stages run
+    per micro-batch and their outputs are concatenated, while batch-coupled stages —
+    BatchNorm layers, dropout heads — and the loss see the whole logical batch once, and
+    a single backward follows. The recovered step's gradient and batch statistics (e.g.
+    BatchNorm mean/var and its running-stat update) therefore equal the full-batch
+    recipe's up to float round-off; dropout masks inside chunked stages are redrawn per
+    chunk (same sites and rates; a different stochastic realization). Models without an
+    `accum_stages()` split are rejected rather than trained with a changed recipe.
+    Defaults (1, None) reproduce the historical path exactly.
     """
     if int(accum_steps) < 1:
         raise ValueError(f"accum_steps must be >= 1, got {accum_steps!r}")
@@ -138,7 +202,7 @@ def train_epochs(model, X, y, recipe: Recipe, epochs: int, device: str, amp: boo
             opt.step()
             res.lrs.append(opt.param_groups[0]["lr"])
             sched.step()
-            total += batch_total
+            total += batch_total * len(idx)
         if dev.type == "cuda":
             torch.cuda.synchronize(dev)
         res.epoch_times_s.append(time.perf_counter() - t0)
