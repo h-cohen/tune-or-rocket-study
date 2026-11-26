@@ -68,3 +68,15 @@ P1 undertrained foundation models (E1), P3 weak model choice (E2), P2 novelty (E
   computed mechanically, cost per arm. No interpretation in the report.
 - Fast tests pass; new tests cover: inner-split determinism and disjointness from held-out 30%,
   config selection tie-breaks, random re-init changes weights and is seed-deterministic.
+
+## Addendum 2026-11-26 — E1b: complete the tuning sweep (user ruling)
+Added after the gates were computed; exploratory; does not change any gate verdict.
+- Purpose: the oracle bound ("best of 6 configs on the held-out 30%") must cover all five models at
+  both budgets.
+- Existing coverage: mantisv2, moment-base (E1, both budgets); moment-large, unishape (E2 grid,
+  fraction_1.0 only).
+- New cells: chronos-bolt-base grid at both budgets; moment-large and unishape grid at per_class_5.
+  Same 6 configs, same recipe, seed 0, same 20 datasets, `kind: "signal2"`, `--only E1b`.
+- No inner-validation selection or retrain for E1b (the validation-based rule failed for lack of data;
+  see `experiments/reviews/phase1-signal2_diag1.md`). The oracle is reported as an upper bound only.
+- OOM: use the accumulation recovery (`--oom-retry-accum`); no cell may be left missing.
