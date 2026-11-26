@@ -13,7 +13,9 @@ OpenCode Go sub-agents write, run, read and review everything else.
 - Claude does not write or edit code, scripts or config files. Implementer sub-agents do.
 - Claude does not read or review code, diffs or raw logs. Reviewer and log-parsing sub-agents do, and
   report back in compact form.
-- Claude may write only prose files: `CLAUDE.md`, `experiments/specs/*.md`, `experiments/SUMMARY.md`.
+- Claude may write only prose files: `CLAUDE.md`, `experiments/specs/*.md`, `experiments/SUMMARY.md`,
+  and paper prose under `paper/` (`.tex` text and `.md`; user ruling 2026-11-26). Tables, figures and
+  every number in the paper come from scripts run by sub-agents on run records, never typed by Claude.
 - Claude may read only compact artifacts: sub-agent summaries, review verdicts, discovery reports,
   aggregated result tables, and `CLAUDE.md`.
 - Anything needing a command, an inspection, a code change or a code judgment becomes a delegated
