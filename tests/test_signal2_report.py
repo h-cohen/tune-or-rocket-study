@@ -171,6 +171,35 @@ def test_wtl_counts_at_point_zero_one(tmp_path):
     assert (stats["wins"], stats["ties"], stats["losses"]) == (1, 1, 1)
 
 
+# ---------------------------------------------------------------- E1b
+
+def test_e1b_cells_enter_oracle_both_budgets_but_never_change_gates(tmp_path):
+    records = _free_refs(DATASETS, rocket=0.70, hydra=0.65)
+    records += _free_refs(DATASETS, budget="per_class_5", rocket=0.70, hydra=0.65)
+    records += [s2("E1", "mantisv2", d, "tuned", 0.72) for d in DATASETS]
+    base = summarise(*frame(tmp_path, records))
+
+    e1b = []
+    for d in DATASETS:
+        e1b.append(s2("E1b", "chronos-bolt-base", d, "grid", 0.66, budget="fraction_1.0"))
+        e1b.append(s2("E1b", "chronos-bolt-base", d, "grid", 0.68, budget="per_class_5"))
+        e1b.append(s2("E1b", "moment-large", d, "grid", 0.67, budget="per_class_5"))
+        e1b.append(s2("E1b", "unishape", d, "grid", 0.69, budget="per_class_5"))
+    full = summarise(*frame(tmp_path, records + e1b))
+
+    # E1b is descriptive only: adding its records must not move any gate verdict or detail.
+    assert full["gates"] == base["gates"]
+    assert base["oracle"] == {}
+    for model, budget in (("chronos-bolt-base", "fraction_1.0"),
+                          ("chronos-bolt-base", "per_class_5"),
+                          ("moment-large", "per_class_5"),
+                          ("unishape", "per_class_5")):
+        assert (model, DATASETS[0], budget) in full["oracle"]
+    text = render(full)
+    assert "| chronos-bolt-base | d00 | per_class_5 |" in text
+    assert "never used for a gate" in text
+
+
 def test_render_lists_gate_verdicts_and_missing_models(tmp_path):
     records = _free_refs(DATASETS[:3]) + [s2("E1", "mantisv2", d, "tuned", 0.72)
                                           for d in DATASETS[:3]]

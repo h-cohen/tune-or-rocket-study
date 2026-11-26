@@ -169,6 +169,59 @@ def test_config_rejects_wrong_arm_or_seed():
     assert signal2_config("mantisv2", "Car", ("fraction", 1.0), "probe_random", 2, "E3")
 
 
+def test_e1b_config_accepts_only_the_missing_grid_combinations():
+    from tor.signal.signal2 import signal2_config
+
+    grid = dict(lr=1e-4, epoch_multiplier=1)
+    assert signal2_config("chronos-bolt-base", "Car", ("fraction", 1.0), "grid", 0, "E1b",
+                          **grid)
+    assert signal2_config("chronos-bolt-base", "Car", ("per_class", 5), "grid", 0, "E1b",
+                          **grid)
+    for model in ("moment-large", "unishape"):
+        assert signal2_config(model, "Car", ("per_class", 5), "grid", 0, "E1b", **grid)
+        # fraction_1.0 grid of these models already exists as E2 records: never rerun.
+        with pytest.raises(ValueError):
+            signal2_config(model, "Car", ("fraction", 1.0), "grid", 0, "E1b", **grid)
+    with pytest.raises(ValueError):
+        signal2_config("mantisv2", "Car", ("per_class", 5), "grid", 0, "E1b", **grid)
+    with pytest.raises(ValueError):
+        signal2_config("chronos-bolt-base", "Car", ("per_class", 5), "tuned", 0, "E1b",
+                       selected_lr=1e-4, selected_epochs=10)
+
+
+def test_e1b_plan_has_exact_cells_and_no_e1_e2_collisions(tmp_path):
+    from tor.signal import signal2
+
+    status = {"moment-large": {"available": True, "reason": ""},
+              "unishape": {"available": True, "reason": ""}}
+    datasets = ["A", "B"]
+    cells = signal2.e1b_cells(datasets, status)
+
+    # 24 per dataset: chronos 6 at fraction_1.0 + 6 at per_class_5, E2 models 6 at per_class_5.
+    assert len(cells) == 48
+    assert len({signal2._config_key(cell) for cell in cells}) == len(cells)
+    assert all(cell["experiment"] == "E1b" and cell["arm"] == "grid" and cell["seed"] == 0
+               for cell in cells)
+    per_cell = {}
+    for cell in cells:
+        key = (cell["model"], cell["budget"])
+        per_cell[key] = per_cell.get(key, 0) + 1
+    assert per_cell == {("chronos-bolt-base", "fraction_1.0"): 12,
+                        ("chronos-bolt-base", "per_class_5"): 12,
+                        ("moment-large", "per_class_5"): 12,
+                        ("unishape", "per_class_5"): 12}
+
+    e1 = signal2.first_pass_cells(datasets, ("E1",), status)
+    e2 = signal2.first_pass_cells(datasets, ("E2",), status)
+    existing = {signal2._config_key(cell) for cell in e1 + e2}
+    assert not existing & {signal2._config_key(cell) for cell in cells}
+    assert not any(cell["model"] in ("moment-large", "unishape")
+                   and cell["budget"] == "fraction_1.0" for cell in cells)
+    # E1b has no retrain arm and no dependent cells.
+    assert signal2.dependent_cells(datasets, ("E1b",), tmp_path / "absent.jsonl", status) == []
+    assert signal2.first_pass_cells(datasets, ("E1b",), status) == cells
+
+
 # ---------------------------------------------------------------- cells
 
 def test_grid_cell_records_inner_val_every_epoch(monkeypatch):
@@ -201,6 +254,20 @@ def test_per_class_grid_cell_has_no_inner_validation(monkeypatch):
     assert "inner_val_accuracy" not in rec.extra and "inner_val" not in rec.extra
     assert rec.extra["n_train"] == 10
     assert rec.extra["epochs"] == 3 * signal2.floor_epochs(10, 128)
+
+
+def test_e1b_fraction_grid_cell_skips_inner_validation(monkeypatch):
+    signal2, _ = _install_fakes(monkeypatch)
+    cfg = signal2.signal2_config("chronos-bolt-base", "Car", ("fraction", 1.0), "grid", 0,
+                                 "E1b", lr=3e-5, epoch_multiplier=3)
+
+    rec = signal2.run_cell(cfg, "cpu")
+
+    assert rec.status == "ok"
+    assert "inner_val_accuracy" not in rec.extra and "inner_val" not in rec.extra
+    assert "best_inner_val_accuracy" not in rec.extra and "best_epoch" not in rec.extra
+    assert rec.extra["n_train"] == 14  # the full training portion, no 80/20 hold-out
+    assert rec.extra["epochs"] == 3 * signal2.floor_epochs(14, 128)
 
 
 def test_tuned_cell_uses_selected_lr_and_epochs(monkeypatch):
@@ -512,3 +579,43 @@ def test_dry_run_plans_all_experiments_and_builds_tuned_cells(monkeypatch, tmp_p
     status = json.loads(status_path.read_text())
     assert status["models"]["unishape"] == {"available": False, "reason": "clone missing"}
     assert len(results.read_text().splitlines()) == 48
+
+
+def test_dry_run_only_e1b_plans_grid_cells_without_retrain(monkeypatch, tmp_path):
+    from tor.config import Settings
+    from tor.signal import signal2
+
+    split_dir = tmp_path / "splits"
+    split_dir.mkdir()
+    (split_dir / "datasets.json").write_text(json.dumps({"datasets": ["Large"]}))
+    (split_dir / "Large.json").write_text(json.dumps({"pool": [0, 1, 2, 3], "heldout": [4]}))
+    monkeypatch.setattr(signal2, "PILOT_SPLIT_DIR", split_dir)
+    monkeypatch.setattr(signal2, "get_settings", lambda: Settings(
+        phase="0", cache_dir=tmp_path, repo_root=tmp_path,
+        runlog_path=tmp_path / "default.jsonl", max_gpus=1, max_cores=1,
+    ))
+    monkeypatch.setattr(signal2, "e2_status", lambda: {
+        "moment-large": {"available": True, "reason": ""},
+        "unishape": {"available": True, "reason": ""},
+    })
+    seen = []
+
+    def fake_isolated(*_args, **kwargs):
+        def runner(cfg):
+            seen.append(cfg)
+            return new_record(f"dry-e1b-{len(seen)}", "signal2", cfg, "ok",
+                              extra={"accuracy": 0.6, "epochs": 10})
+        return runner
+
+    monkeypatch.setattr(signal2, "isolated_runner", fake_isolated)
+    runlog = tmp_path / "runlog.jsonl"
+
+    assert signal2.main([
+        "--dry-run", "--only", "E1b", "--jobs", "1", "--runlog", str(runlog),
+        "--results", str(tmp_path / "results.jsonl"), "--status", str(tmp_path / "status.json"),
+    ]) == 0
+
+    # 6 chronos fraction + 6 chronos per_class + 6 moment-large + 6 unishape.
+    assert len(seen) == 24
+    assert {cfg["experiment"] for cfg in seen} == {"E1b"}
+    assert {cfg["arm"] for cfg in seen} == {"grid"}

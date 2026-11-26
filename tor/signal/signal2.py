@@ -9,6 +9,9 @@ Cells:
   fraction_1.0; the selected config is retrained on the full training portion ("tuned").
 - E2 grid/tuned/probe/full for MOMENT-large and UniShape.
 - E3 probe_random: frozen random-init probe, seeds 0-2.
+- E1b grid-only completion of the tuning sweep (spec addendum 2026-11-26): chronos-bolt-base at
+  both budgets, moment-large and unishape at per_class_5 (their fraction_1.0 grid cells are E2
+  records and are reused, not rerun). No inner-validation selection and no retrain.
 Records are kind "signal2"; one compact line per record also goes to experiments/results.jsonl.
 """
 from __future__ import annotations
@@ -58,9 +61,18 @@ from tor.train import _freeze_eval, train_epochs
 
 KIND = "signal2"
 EXPERIMENTS = ("E1", "E2", "E3")
+E1B = "E1b"
+ALL_EXPERIMENTS = (*EXPERIMENTS, E1B)
 MODELS_E1 = ("mantisv2", "moment-base")
 MODELS_E2 = ("moment-large", "unishape")
 MODELS_E3 = ("mantisv2", "moment-base", "chronos-bolt-base")
+MODELS_E1B = ("chronos-bolt-base", *MODELS_E2)
+# E1b budgets per model: the fraction_1.0 grid of the E2 models already exists (E2 records).
+E1B_BUDGETS = {
+    "chronos-bolt-base": ("fraction_1.0", "per_class_5"),
+    "moment-large": ("per_class_5",),
+    "unishape": ("per_class_5",),
+}
 GRID_LRS = (3e-5, 1e-4, 3e-4)
 GRID_MULTIPLIERS = (1, 3)
 INNER_VAL_FRAC = 0.2
@@ -132,7 +144,7 @@ def signal2_config(model: str, dataset: str, budget, arm: str, seed: int, experi
                    epoch_multiplier: int | None = None, selected_lr: float | None = None,
                    selected_epochs: int | None = None) -> dict:
     """Stable config shape of one signal2 cell (the config hash is the resume key)."""
-    if experiment not in EXPERIMENTS:
+    if experiment not in ALL_EXPERIMENTS:
         raise ValueError(f"unknown experiment {experiment!r}")
     if arm not in ARMS:
         raise ValueError(f"unknown signal2 arm {arm!r}")
@@ -144,6 +156,12 @@ def signal2_config(model: str, dataset: str, budget, arm: str, seed: int, experi
     if experiment == "E3" and (arm != "probe_random" or model not in (*MODELS_E3, *MODELS_E2)):
         raise ValueError(f"E3 supports probe_random on {MODELS_E3 + MODELS_E2}, "
                          f"got {arm!r} on {model!r}")
+    if experiment == E1B:
+        if arm != "grid" or model not in E1B_BUDGETS:
+            raise ValueError(f"E1b supports grid only on {MODELS_E1B}, got {arm!r} on {model!r}")
+        if budget_key(budget) not in E1B_BUDGETS[model]:
+            raise ValueError(f"E1b {model} supports budgets {E1B_BUDGETS[model]}, "
+                             f"got {budget_key(budget)!r}")
     seeds = E3_SEEDS if experiment == "E3" else S2_SEEDS
     if seed not in seeds:
         raise ValueError(f"{experiment} seed must be one of {seeds}, got {seed!r}")
@@ -429,7 +447,8 @@ def _run_grid(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress,
     batch_size = int(adapter.default_recipe().batch_size)
     epochs = int(cfg["epoch_multiplier"]) * floor_epochs(len(ytr), batch_size)
     val_rows = None
-    if cfg["budget"] == "fraction_1.0":
+    # E1b is grid-only (no selection): it never holds out an inner validation split.
+    if cfg["budget"] == "fraction_1.0" and cfg["experiment"] != E1B:
         fit_idx, val_idx = inner_split(ytr, cfg["dataset"])
         val_rows = (fit_idx, val_idx)
         extra["inner_val"] = {"frac": INNER_VAL_FRAC, "seed": inner_seed(cfg["dataset"]),
@@ -687,6 +706,24 @@ def first_pass_cells(datasets: list[str], only, status: dict) -> list[dict]:
         cells += grid_cells(MODELS_E1, datasets, ("per_class", 5), "E1")
     if "E2" in only:
         cells += grid_cells(loaded_e2_models(status), datasets, ("fraction", 1.0), "E2")
+    if E1B in only:
+        cells += e1b_cells(datasets, status)
+    return cells
+
+
+def e1b_cells(datasets: list[str], status: dict) -> list[dict]:
+    """E1b grid-only sweep: chronos-bolt-base at both budgets, loaded E2 models at per_class_5.
+
+    The E2 models' fraction_1.0 grid already exists as E2 records and is reused, never rerun,
+    so no E1b cell duplicates an E1/E2 config key. Seed 0, same 6-config grid as E1.
+    """
+    cells = grid_cells(("chronos-bolt-base",), datasets, ("fraction", 1.0), E1B)
+    cells += grid_cells(("chronos-bolt-base",), datasets, ("per_class", 5), E1B)
+    for model in loaded_e2_models(status):
+        cells += grid_cells((model,), datasets, ("per_class", 5), E1B)
+    keys = {_config_key(cell) for cell in cells}
+    if len(keys) != len(cells):
+        raise ValueError("E1b plan contains duplicate config keys")
     return cells
 
 
@@ -732,8 +769,8 @@ def main(argv: list[str] | None = None) -> int:
     run_mode.add_argument("--oom-retry-accum", action="store_true",
                           help="second OOM recovery: latest-OOM cells rerun with micro-batches "
                                "and gradient accumulation (k=2,4,8) plus grad_ckpt, same config")
-    ap.add_argument("--only", action="append", choices=EXPERIMENTS, default=None,
-                    help="repeatable experiment filter; default all of E1, E2, E3")
+    ap.add_argument("--only", action="append", choices=ALL_EXPERIMENTS, default=None,
+                    help="repeatable experiment filter; default all of E1, E2, E3 (E1b is opt-in)")
     ap.add_argument("--jobs", type=int, default=1,
                     help="concurrent children (clamped to [1, TOR_MAX_GPUS])")
     ap.add_argument("--timeout", type=float, default=7200, help="per-cell seconds")

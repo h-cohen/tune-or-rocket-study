@@ -1,4 +1,4 @@
-"""Mechanical summary and fixed gate verdicts for phase1-signal2 (E1-E3).
+"""Mechanical summary and fixed gate verdicts for phase1-signal2 (E1-E3, E1b).
 
 Reads the run log only. Renders `reports/signal2/summary.md` with per-arm delta tables,
 W/T/L counts at +-0.01, cost per arm, and the three gates of
@@ -17,7 +17,7 @@ import pandas as pd
 
 from tor.config import get_settings
 from tor.runlog import read_all
-from tor.signal.signal2 import MODELS_E2, STATUS_PATH
+from tor.signal.signal2 import E1B, MODELS_E2, STATUS_PATH
 
 # Fixed thresholds of experiments/specs/phase1-signal2.md "Gates (fixed now)".
 WTL_MARGIN = 0.01
@@ -30,6 +30,9 @@ E2_MEAN_MIN = -0.005
 E3_GAP_SPREAD_MIN = 0.05
 E3_MRHYDRA_TOL = 0.02
 N_PILOT_DATASETS = 20
+# The oracle is descriptive only (optimistic upper bound); it never feeds a gate.
+ORACLE_EXPERIMENTS = ("E1", "E2", E1B)
+ORACLE_BUDGETS = ("fraction_1.0", "per_class_5")
 
 
 # ---------------------------------------------------------------- loading
@@ -188,12 +191,16 @@ def _costs(s2: pd.DataFrame) -> dict:
 
 
 def _oracle(s2: pd.DataFrame, refs: dict[tuple, float]) -> dict:
-    """Optimistic best of the 6 grid configs on the held-out 30% (never used for a gate)."""
+    """Optimistic best of the 6 grid configs on the held-out 30% (never used for a gate).
+
+    Covers E1, E2 and the E1b completion at both budgets, so every model has an oracle bound
+    at fraction_1.0 and per_class_5.
+    """
     best: dict[tuple, dict] = {}
     for row in _rows(s2):
-        if row["experiment"] not in ("E1", "E2") or row["arm"] != "grid":
+        if row["experiment"] not in ORACLE_EXPERIMENTS or row["arm"] != "grid":
             continue
-        if row["budget"] != E1_BUDGET or not _valid(row):
+        if row["budget"] not in ORACLE_BUDGETS or not _valid(row):
             continue
         config = row["config"]
         try:
@@ -201,15 +208,15 @@ def _oracle(s2: pd.DataFrame, refs: dict[tuple, float]) -> dict:
             multiplier = int(config["epoch_multiplier"])
         except (KeyError, TypeError, ValueError):
             continue
-        key = (row["model"], row["dataset"])
+        key = (row["model"], row["dataset"], row["budget"])
         candidate = {"accuracy": float(row["accuracy"]), "lr": lr,
                      "epoch_multiplier": multiplier, "epochs": row["extra"].get("epochs")}
         if key not in best or candidate["accuracy"] > best[key]["accuracy"]:
             best[key] = candidate
     result = {}
-    for (model, dataset), candidate in best.items():
-        bf = _best_free(refs, dataset, E1_BUDGET, 0)
-        result[(model, dataset)] = {
+    for (model, dataset, budget), candidate in best.items():
+        bf = _best_free(refs, dataset, budget, 0)
+        result[(model, dataset, budget)] = {
             **candidate,
             "best_free": bf,
             "delta": None if bf is None else candidate["accuracy"] - bf,
@@ -404,7 +411,7 @@ def _gate_lines(gate: dict) -> list[str]:
 def render(summary: dict) -> str:
     counts = summary["counts"]
     lines = [
-        "# Phase 1 signal2 summary (E1-E3)",
+        "# Phase 1 signal2 summary (E1-E3, E1b)",
         "",
         "Exploratory data. Accuracy on the held-out 30% of the TRAIN split only; the official test "
         "split is never read. Gate verdicts are computed mechanically from the fixed thresholds of "
@@ -504,16 +511,20 @@ def render(summary: dict) -> str:
         lines.append("| missing: see verdict | — | — | — | 0 |")
 
     lines += ["", "## Oracle over the 6 configs (optimistic; never used for a gate)", "",
-              "| model | dataset | best lr | epoch multiple | best accuracy | best-free | Δ |",
-              "|---|---|---:|---:|---:|---:|---:|"]
+              "Covers E1, E2 and E1b at both budgets; the E1b cells contribute only here.",
+              "",
+              "| model | dataset | budget | best lr | epoch multiple | best accuracy | best-free | "
+              "Δ |",
+              "|---|---|---|---:|---:|---:|---:|---:|"]
     if summary["oracle"]:
-        for (model, dataset), stats in sorted(summary["oracle"].items()):
+        for (model, dataset, budget), stats in sorted(summary["oracle"].items()):
             lines.append(
-                f"| {model} | {dataset} | {stats['lr']:g} | {stats['epoch_multiplier']} | "
+                f"| {model} | {dataset} | {budget} | {stats['lr']:g} | "
+                f"{stats['epoch_multiplier']} | "
                 f"{_fmt(stats['accuracy'])} | {_fmt(stats['best_free'], missing='missing: no reference')} | "
                 f"{_fmt(stats['delta'], missing='missing: no reference')} |")
     else:
-        lines.append("| missing: no ok grid cells | — | — | — | — | — | — |")
+        lines.append("| missing: no ok grid cells | — | — | — | — | — | — | — |")
 
     lines += ["", "## Cost per arm", "",
               "| exp | model | arm | GPU-hours | max peak GPU memory (MiB) | cells |",
