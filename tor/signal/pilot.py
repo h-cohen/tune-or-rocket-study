@@ -27,6 +27,7 @@ from tor.signal.recipe import pilot_recipe
 from tor.signal.run import (
     BUDGETS,
     CLASS_LIMIT_STATUS,
+    EVAL_BATCH,
     SEEDS,
     TABPFN_MAX_CLASSES,
     _budget_from_key,
@@ -196,15 +197,15 @@ def _run_finetune(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progr
     return pred, "ok"
 
 
-def _run_probe(cfg, adapter, Xtr, ytr, Xho, dev, extra):
+def _run_probe(cfg, adapter, Xtr, ytr, Xho, dev, extra, batch=EVAL_BATCH):
     from sklearn.linear_model import LogisticRegression
     from sklearn.preprocessing import StandardScaler
 
     adapter.load("pretrained")
     Xtr_t = _check_preprocessed(adapter, Xtr, len(ytr), cfg["dataset"])
     Xho_t = _check_preprocessed(adapter, Xho, len(Xho), cfg["dataset"])
-    Ftr = _embed(adapter, Xtr_t, dev)
-    Fho = _embed(adapter, Xho_t, dev)
+    Ftr = _embed(adapter, Xtr_t, dev, batch=batch)
+    Fho = _embed(adapter, Xho_t, dev, batch=batch)
     if (Ftr.ndim != 2 or Fho.ndim != 2 or len(Ftr) != len(ytr)
             or len(Fho) != len(Xho) or Ftr.shape[1] != Fho.shape[1]):
         raise ValueError(f"{cfg['dataset']}: probe embeddings have invalid shapes")

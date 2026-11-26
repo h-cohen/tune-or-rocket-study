@@ -73,23 +73,23 @@ def _load_split(dataset: str) -> tuple[np.ndarray, np.ndarray]:
     return np.asarray(d["pool"], dtype=int), np.asarray(d["heldout"], dtype=int)
 
 
-def _predict(model, Xh: torch.Tensor, dev: torch.device) -> np.ndarray:
+def _predict(model, Xh: torch.Tensor, dev: torch.device, batch: int = EVAL_BATCH) -> np.ndarray:
     model.eval()
     out = []
     with torch.no_grad(), torch.autocast(device_type=dev.type, dtype=torch.bfloat16,
                                          enabled=dev.type == "cuda"):
-        for i in range(0, len(Xh), EVAL_BATCH):
-            out.append(model(Xh[i:i + EVAL_BATCH].to(dev)).float().argmax(dim=1).cpu())
+        for i in range(0, len(Xh), batch):
+            out.append(model(Xh[i:i + batch].to(dev)).float().argmax(dim=1).cpu())
     return torch.cat(out).numpy()
 
 
-def _embed(adapter, X: torch.Tensor, dev: torch.device) -> np.ndarray:
+def _embed(adapter, X: torch.Tensor, dev: torch.device, batch: int = EVAL_BATCH) -> np.ndarray:
     bb = getattr(adapter, "_backbone", None)
     if bb is not None:
         bb.to(dev)
     out = []
-    for i in range(0, len(X), EVAL_BATCH):
-        out.append(adapter.embed(X[i:i + EVAL_BATCH].to(dev)).float().cpu())
+    for i in range(0, len(X), batch):
+        out.append(adapter.embed(X[i:i + batch].to(dev)).float().cpu())
     return torch.cat(out).numpy()
 
 

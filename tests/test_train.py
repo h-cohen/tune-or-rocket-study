@@ -4,7 +4,7 @@ import torch
 
 import tor.train
 from tor.models.base import FMAdapter, Recipe
-from tor.train import count_params, train_epochs
+from tor.train import _batch_backward, count_params, train_epochs
 
 
 class _ToyNet(torch.nn.Module):
@@ -104,6 +104,91 @@ def test_no_eval_api():
 def test_grad_ckpt_unsupported_raises():
     with pytest.raises(ValueError):
         ToyAdapter().classifier(3, "full", 1, 16, grad_ckpt=True)
+
+
+# ---------------------------------------------------------------- accumulation (OOM recovery)
+
+class _PlainNet(torch.nn.Module):
+    """No dropout/BN: the accumulated and full-batch gradients are directly comparable."""
+
+    def __init__(self, n_classes):
+        super().__init__()
+        self.net = torch.nn.Sequential(
+            torch.nn.Linear(16, 8), torch.nn.ReLU(), torch.nn.Linear(8, n_classes)
+        )
+
+    def forward(self, x):
+        return self.net(x)
+
+
+def _grads(model):
+    return torch.cat([p.grad.reshape(-1).detach().clone() for p in model.parameters()])
+
+
+def _plain_grads(X, y, micro):
+    torch.manual_seed(0)
+    model = _PlainNet(3)
+    model.zero_grad(set_to_none=True)
+    _batch_backward(model, X, y, torch.nn.CrossEntropyLoss(), micro)
+    return _grads(model)
+
+
+def test_accumulated_gradient_matches_full_batch():
+    X, y = _data(16)
+    full = _plain_grads(X, y, micro=len(X))
+    accumulated = _plain_grads(X, y, micro=4)
+    assert full.shape == accumulated.shape
+    assert (full - accumulated).abs().max() < 1e-5
+    assert full.abs().sum() > 0  # a real, non-trivial gradient
+
+
+def test_accumulated_gradient_matches_full_batch_with_uneven_tail():
+    X, y = _data(10)
+    full = _plain_grads(X, y, micro=len(X))
+    accumulated = _plain_grads(X, y, micro=4)  # chunks 4, 4, 2
+    assert (full - accumulated).abs().max() < 1e-5
+
+
+def test_accumulation_keeps_optimizer_steps_and_schedule():
+    X, y = _data(20)
+    recipe = Recipe(1e-2, 0.0, 2, 8, warmup_frac=0.1, schedule="warmup_cosine")
+    torch.manual_seed(0)
+    plain = _PlainNet(3)
+    torch.manual_seed(0)
+    accum = _PlainNet(3)
+
+    ref = train_epochs(plain, X, y, recipe, 2, "cpu", seed=0)
+    got = train_epochs(accum, X, y, recipe, 2, "cpu", seed=0, accum_steps=2, micro_batch=4)
+
+    steps = 2 * -(-len(X) // recipe.batch_size)
+    assert len(ref.lrs) == len(got.lrs) == steps
+    assert ref.lrs == got.lrs  # same lr at every optimizer step
+    assert np.allclose(ref.losses, got.losses, rtol=1e-5, atol=1e-6)
+    assert np.allclose(
+        torch.cat([p.reshape(-1) for p in plain.parameters()]).detach().numpy(),
+        torch.cat([p.reshape(-1) for p in accum.parameters()]).detach().numpy(),
+        rtol=1e-5, atol=1e-6,
+    )
+
+
+def test_accumulation_defaults_reproduce_the_plain_path():
+    X, y = _data(20)
+    recipe = Recipe(1e-2, 0.0, 2, 8, warmup_frac=0.1, schedule="warmup_cosine")
+    torch.manual_seed(0)
+    ref = train_epochs(_PlainNet(3), X, y, recipe, 2, "cpu", seed=0)
+    torch.manual_seed(0)
+    same = train_epochs(_PlainNet(3), X, y, recipe, 2, "cpu", seed=0, accum_steps=1)
+    assert ref.losses == same.losses and ref.lrs == same.lrs
+
+
+def test_accumulation_rejects_invalid_factors():
+    X, y = _data(8)
+    m = _PlainNet(3)
+    with pytest.raises(ValueError):
+        train_epochs(m, X, y, Recipe(1e-3, 0.0, 1, 8), 1, "cpu", accum_steps=0)
+    with pytest.raises(ValueError):
+        train_epochs(m, X, y, Recipe(1e-3, 0.0, 1, 8), 1, "cpu", accum_steps=2,
+                     micro_batch=0)
 
 
 def test_head_mode_keeps_frozen_encoder_fixed():

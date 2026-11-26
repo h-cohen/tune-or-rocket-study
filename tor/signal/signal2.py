@@ -23,6 +23,8 @@ import os
 import time
 import traceback
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -34,7 +36,7 @@ from tor.data import load_train
 from tor.models import get_adapter
 from tor.models.base import Recipe
 from tor.probes.memtime import _is_oom, isolated_runner
-from tor.runlog import RunRecord, new_record, now_utc, read_all
+from tor.runlog import RunRecord, append, new_record, now_utc, read_all
 from tor.signal.pilot import (
     HELDOUT_FRAC,
     PILOT_SPLIT_DIR,
@@ -66,6 +68,7 @@ FULL_LR = 1e-4  # pilot `full` recipe learning rate
 E3_SEEDS = (0, 1, 2)
 S2_SEEDS = (0,)
 ARMS = ("grid", "tuned", "probe", "full", "probe_random")
+ACCUM_KS = (2, 4, 8)  # micro-batch divisors tried by the second OOM recovery, in order
 PROBE_TEXT = "StandardScaler + LogisticRegression(max_iter=1000)"
 BASE_KEYS = frozenset({
     "model", "dataset", "budget", "arm", "seed", "grad_ckpt", "heldout_frac", "experiment",
@@ -320,23 +323,35 @@ def _restore_train(model) -> None:
     _freeze_eval(model)
 
 
-def _inner_accuracy(model, X, y, dev) -> float:
-    pred = np.asarray(_predict(model, X, dev))
+def _accum_batches(oom_accum: dict | None, batch_size: int,
+                   total_batch: int = EVAL_BATCH) -> tuple[int, int | None, int]:
+    """(k, micro-batch, eval batch) of a second-stage OOM recovery; (1, None, EVAL_BATCH) off."""
+    if oom_accum is None:
+        return 1, None, total_batch
+    k = int(oom_accum["k"])
+    if k < 2:
+        raise ValueError(f"oom accumulation factor must be >= 2, got {k!r}")
+    return k, max(1, int(batch_size) // k), max(1, int(total_batch) // k)
+
+
+def _inner_accuracy(model, X, y, dev, batch: int = EVAL_BATCH) -> float:
+    pred = np.asarray(_predict(model, X, dev, batch=batch))
     return float((pred == y.detach().cpu().numpy()).mean())
 
 
-def _embed_checked(adapter, X: torch.Tensor, dev, dataset: str) -> np.ndarray:
+def _embed_checked(adapter, X: torch.Tensor, dev, dataset: str,
+                   batch: int = EVAL_BATCH) -> np.ndarray:
     """Embedding with the E3 sanity checks: finite and non-constant, per batch."""
     backbone = getattr(adapter, "_backbone", None)
     if backbone is not None:
         backbone.to(dev)
     chunks = []
-    for i in range(0, len(X), EVAL_BATCH):
-        batch = X[i:i + EVAL_BATCH]
-        feats = adapter.embed(batch.to(dev)).float()
-        if feats.ndim != 2 or len(feats) != len(batch):
+    for i in range(0, len(X), batch):
+        one = X[i:i + batch]
+        feats = adapter.embed(one.to(dev)).float()
+        if feats.ndim != 2 or len(feats) != len(one):
             raise ValueError(f"{dataset}: random-init embedding has shape {tuple(feats.shape)}, "
-                             f"expected ({len(batch)}, d)")
+                             f"expected ({len(one)}, d)")
         if not torch.isfinite(feats).all():
             raise ValueError(f"{dataset}: random-init embedding contains non-finite values")
         if (feats.std(dim=1, unbiased=False) <= 0).any():
@@ -346,11 +361,13 @@ def _embed_checked(adapter, X: torch.Tensor, dev, dataset: str) -> np.ndarray:
 
 
 def _train_and_score(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress, *,
-                     lr: float, epochs: int, val_rows=None):
+                     lr: float, epochs: int, val_rows=None, oom_accum=None):
     """Full fine-tune (pilot recipe shape) then score the held-out 30%.
 
     With `val_rows=(fit_idx, val_idx)` the model trains on the inner 80% and its inner-val
     accuracy is recorded every epoch; otherwise it trains on every support row.
+    `oom_accum` (second OOM recovery) keeps the logical batch and schedule but backwards it in
+    `k` micro-batches and switches grad checkpointing on; eval/embedding batches shrink too.
     """
     dataset = cfg["dataset"]
     adapter.load("pretrained")
@@ -362,10 +379,15 @@ def _train_and_score(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, pr
     epochs = int(epochs)
     if epochs <= 0:
         raise ValueError(f"{dataset}: epochs must be positive, got {epochs}")
+    k, micro_batch, eval_batch = _accum_batches(oom_accum, batch_size)
+    if oom_accum is not None:
+        extra["oom_accum"] = {"k": k, "batch_size": batch_size, "micro_batch": micro_batch,
+                              "eval_batch": eval_batch, "grad_ckpt": True}
     recipe = Recipe(lr=float(lr), weight_decay=PILOT_WD, epochs=epochs, batch_size=batch_size,
                     warmup_frac=PILOT_WARMUP, schedule="warmup_cosine")
     model = adapter.classifier(n_classes, "full", 1, int(Xtr_t.shape[-1]),
-                               grad_ckpt=cfg["grad_ckpt"], seed=cfg["seed"])
+                               grad_ckpt=bool(cfg["grad_ckpt"]) or oom_accum is not None,
+                               seed=cfg["seed"])
     inner: list[float] = []
     callback = None
     if val_rows is not None:
@@ -376,7 +398,7 @@ def _train_and_score(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, pr
         yfit = ytr[fit_idx]
 
         def callback(res):
-            inner.append(_inner_accuracy(model, Xval, yval, dev))
+            inner.append(_inner_accuracy(model, Xval, yval, dev, batch=eval_batch))
             _restore_train(model)
             if progress is not None:
                 progress({"epoch_times_s": list(res.epoch_times_s),
@@ -384,7 +406,8 @@ def _train_and_score(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, pr
     else:
         Xfit, yfit = Xtr_t, ytr
     result = train_epochs(model, Xfit, torch.as_tensor(yfit, dtype=torch.long), recipe, epochs,
-                          str(dev), on_epoch=callback, seed=cfg["seed"])
+                          str(dev), on_epoch=callback, seed=cfg["seed"], accum_steps=k,
+                          micro_batch=micro_batch)
     extra["recipe"] = {"lr": recipe.lr, "wd": recipe.weight_decay, "warmup": recipe.warmup_frac,
                        "schedule": recipe.schedule, "batch_size": batch_size, "epochs": epochs}
     extra["epochs"] = epochs
@@ -396,13 +419,13 @@ def _train_and_score(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, pr
         inner = inner[: max(0, len(result.losses) - 1)]
     if result.diverged:
         return None, "diverged", inner, result
-    pred = _predict(model, Xho_t, dev)
+    pred = _predict(model, Xho_t, dev, batch=eval_batch)
     if np.asarray(pred).shape != (len(yho),):
         raise ValueError(f"{dataset}: classifier predictions have invalid shape")
     return pred, "ok", inner, result
 
 
-def _run_grid(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress):
+def _run_grid(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress, oom_accum=None):
     batch_size = int(adapter.default_recipe().batch_size)
     epochs = int(cfg["epoch_multiplier"]) * floor_epochs(len(ytr), batch_size)
     val_rows = None
@@ -413,7 +436,7 @@ def _run_grid(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress)
                               "n_train": int(len(fit_idx)), "n_val": int(len(val_idx))}
     pred, status, inner, _result = _train_and_score(
         cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress,
-        lr=cfg["lr"], epochs=epochs, val_rows=val_rows,
+        lr=cfg["lr"], epochs=epochs, val_rows=val_rows, oom_accum=oom_accum,
     )
     if inner:
         extra["inner_val_accuracy"] = [float(value) for value in inner]
@@ -423,38 +446,42 @@ def _run_grid(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress)
     return pred, status
 
 
-def _run_tuned(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress):
+def _run_tuned(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress, oom_accum=None):
     extra["selection"] = {"lr": float(cfg["selected_lr"]),
                           "epochs": int(cfg["selected_epochs"]),
                           "source_budget": "fraction_1.0"}
     pred, status, _inner, _result = _train_and_score(
         cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress,
-        lr=cfg["selected_lr"], epochs=cfg["selected_epochs"],
+        lr=cfg["selected_lr"], epochs=cfg["selected_epochs"], oom_accum=oom_accum,
     )
     return pred, status
 
 
-def _run_full(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress):
+def _run_full(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress, oom_accum=None):
     batch_size = int(adapter.default_recipe().batch_size)
     epochs = floor_epochs(len(ytr), batch_size)
     pred, status, _inner, _result = _train_and_score(
         cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress,
-        lr=FULL_LR, epochs=epochs,
+        lr=FULL_LR, epochs=epochs, oom_accum=oom_accum,
     )
     return pred, status
 
 
-def _run_probe_random(cfg, adapter, Xtr, ytr, Xho, yho, dev, extra):
+def _run_probe_random(cfg, adapter, Xtr, ytr, Xho, yho, dev, extra, oom_accum=None):
     from sklearn.linear_model import LogisticRegression
     from sklearn.preprocessing import StandardScaler
 
     seed = random_init_seed(cfg["seed"])
     adapter.load(("random", seed))
     extra["random_init_seed"] = seed
+    _, _, eval_batch = _accum_batches(oom_accum, EVAL_BATCH)
+    if oom_accum is not None:
+        extra["oom_accum"] = {"k": int(oom_accum["k"]), "eval_batch": eval_batch,
+                              "grad_ckpt": True}
     Xtr_t = _check_preprocessed(adapter, Xtr, len(ytr), cfg["dataset"])
     Xho_t = _check_preprocessed(adapter, Xho, len(yho), cfg["dataset"])
-    Ftr = _embed_checked(adapter, Xtr_t, dev, cfg["dataset"])
-    Fho = _embed_checked(adapter, Xho_t, dev, cfg["dataset"])
+    Ftr = _embed_checked(adapter, Xtr_t, dev, cfg["dataset"], batch=eval_batch)
+    Fho = _embed_checked(adapter, Xho_t, dev, cfg["dataset"], batch=eval_batch)
     if (Ftr.ndim != 2 or Fho.ndim != 2 or len(Ftr) != len(ytr)
             or len(Fho) != len(yho) or Ftr.shape[1] != Fho.shape[1]):
         raise ValueError(f"{cfg['dataset']}: random-init probe embeddings have invalid shapes")
@@ -475,8 +502,13 @@ def _run_id(cfg: dict) -> str:
             f"{int(time.time() * 1000)}")
 
 
-def run_cell(cfg: dict, device: str, gpu_index: int | None = None, progress=None) -> RunRecord:
-    """Run one signal2 cell on its frozen support rows and score its held-out TRAIN rows."""
+def run_cell(cfg: dict, device: str, gpu_index: int | None = None, progress=None,
+             oom_accum: dict | None = None) -> RunRecord:
+    """Run one signal2 cell on its frozen support rows and score its held-out TRAIN rows.
+
+    `oom_accum={"k": k}` is the second OOM recovery: same config (same hash/key) and same
+    effective recipe, but gradient accumulation over k micro-batches and grad checkpointing on.
+    """
     _validate_cfg(cfg)
     dataset, arm = cfg["dataset"], cfg["arm"]
     budget = _budget_from_key(cfg["budget"])
@@ -502,6 +534,12 @@ def run_cell(cfg: dict, device: str, gpu_index: int | None = None, progress=None
         "device": str(device),
         "support_draw": cfg["seed"],
     }
+    if oom_accum is not None:
+        k = int(oom_accum["k"])
+        if k < 2:
+            raise ValueError(f"oom accumulation factor must be >= 2, got {k!r}")
+        # Recorded before training so a repeated OOM escalates k instead of restarting at 2.
+        extra["oom_accum"] = {"k": k, "grad_ckpt": True}
     dev = torch.device(device)
     status = "ok"
     with measure(gpu_index if dev.type == "cuda" else None) as cost:
@@ -510,11 +548,14 @@ def run_cell(cfg: dict, device: str, gpu_index: int | None = None, progress=None
             if arm in ("grid", "tuned", "full"):
                 runner = {"grid": _run_grid, "tuned": _run_tuned, "full": _run_full}[arm]
                 pred, status = runner(cfg, adapter, X[tr], ytr, X[held], yho, len(classes),
-                                      dev, extra, progress)
+                                      dev, extra, progress, oom_accum=oom_accum)
             elif arm == "probe":
-                pred, status = _run_probe(cfg, adapter, X[tr], ytr, X[held], dev, extra)
+                _, _, eval_batch = _accum_batches(oom_accum, EVAL_BATCH)
+                pred, status = _run_probe(cfg, adapter, X[tr], ytr, X[held], dev, extra,
+                                          batch=eval_batch)
             else:
-                pred, status = _run_probe_random(cfg, adapter, X[tr], ytr, X[held], yho, dev, extra)
+                pred, status = _run_probe_random(cfg, adapter, X[tr], ytr, X[held], yho, dev,
+                                                 extra, oom_accum=oom_accum)
             if pred is not None:
                 pred = np.asarray(pred)
                 if pred.shape != (len(yho),):
@@ -555,6 +596,54 @@ def oom_retry_cells(runlog: Path) -> list[dict]:
             continue
         retries.append({**rec.config, "grad_ckpt": True})
     return retries
+
+
+def oom_accum_retry_cells(runlog: Path) -> list[dict]:
+    """Second OOM recovery: latest-OOM cells with the accumulation factors still to try.
+
+    Returns `{"config": <the cell's own config, unchanged>, "ks": [k, ...]}` per cell. The
+    config is not modified (no grad_ckpt flip, no k/micro-batch fields), so the recovery record
+    keeps the cell's config hash/key and supersedes the OOM record by being appended later.
+    Factors already attempted (recorded in `extra.oom_accum.k`) are not repeated.
+    """
+    latest: dict[str, RunRecord] = {}
+    for rec in read_all(Path(runlog)):
+        if rec.kind != KIND:
+            continue
+        latest[_config_key(rec.config)] = rec
+    tasks = []
+    for rec in latest.values():
+        if rec.status != "oom":
+            continue
+        info = rec.extra.get("oom_accum")
+        tried = int(info.get("k", 0)) if isinstance(info, dict) else 0
+        ks = [k for k in ACCUM_KS if k > tried]
+        if not ks:
+            continue
+        tasks.append({"config": dict(rec.config), "ks": ks})
+    return tasks
+
+
+def run_oom_accum(tasks: list[dict], runner_for_k, runlog: Path, jobs: int = 1,
+                  kind: str = KIND, on_append=None) -> list[RunRecord]:
+    """Run each task's cell with k = 2, 4, 8 ... until a non-OOM record; append every attempt."""
+    jobs = max(1, min(jobs, get_settings().max_gpus))
+    runlog = Path(runlog)
+    new: list[RunRecord] = []
+
+    def one(task):
+        for k in task["ks"]:
+            rec = runner_for_k(k)(task["config"])
+            append(rec, runlog)
+            new.append(rec)
+            if on_append is not None:
+                on_append(rec)
+            if rec.status != "oom":
+                break
+
+    with ThreadPoolExecutor(jobs) as ex:
+        list(ex.map(one, tasks))
+    return new
 
 
 def append_result(rec: RunRecord, path: Path) -> None:
@@ -640,6 +729,9 @@ def main(argv: list[str] | None = None) -> int:
                           help="largest-pool dataset, seed 0, every E1-E3 cell incl. selection/retrain")
     run_mode.add_argument("--oom-retry", action="store_true",
                           help="one grad_ckpt=True retry per latest uncheckpointed OOM cell")
+    run_mode.add_argument("--oom-retry-accum", action="store_true",
+                          help="second OOM recovery: latest-OOM cells rerun with micro-batches "
+                               "and gradient accumulation (k=2,4,8) plus grad_ckpt, same config")
     ap.add_argument("--only", action="append", choices=EXPERIMENTS, default=None,
                     help="repeatable experiment filter; default all of E1, E2, E3")
     ap.add_argument("--jobs", type=int, default=1,
@@ -668,6 +760,17 @@ def main(argv: list[str] | None = None) -> int:
     records: list[RunRecord] = []
     if args.oom_retry:
         records += run(oom_retry_cells(args.runlog))
+    elif args.oom_retry_accum:
+        tasks = oom_accum_retry_cells(args.runlog)
+        runners = {
+            k: isolated_runner(args.timeout, threads=threads,
+                               run_cfg=partial(run_cell, oom_accum={"k": k}), kind=KIND)
+            for k in ACCUM_KS
+        }
+        records += run_oom_accum(
+            tasks, lambda k: runners[k], args.runlog, jobs=jobs, kind=KIND,
+            on_append=lambda rec: append_result(rec, args.results),
+        )
     elif args.dry_run:
         dataset = _largest_pool_dataset(list(datasets), PILOT_SPLIT_DIR)
         dry = [dataset]

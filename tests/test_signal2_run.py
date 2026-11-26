@@ -64,12 +64,16 @@ def _install_fakes(monkeypatch):
 
     X, y = _fixture_data()
     adapter = FakeAdapter()
+    adapter.train_calls = []
     monkeypatch.setattr(signal2, "load_train", lambda _dataset: (X, y))
     monkeypatch.setattr(signal2, "_load_split",
                         lambda _dataset: (np.arange(14), np.arange(14, 16)))
     monkeypatch.setattr(signal2, "make_adapter", lambda _model: adapter)
 
-    def train(model, X_fit, y_fit, recipe, epochs, device, amp=True, on_epoch=None, seed=None):
+    def train(model, X_fit, y_fit, recipe, epochs, device, amp=True, on_epoch=None, seed=None,
+              accum_steps=1, micro_batch=None):
+        adapter.train_calls.append({"accum_steps": accum_steps, "micro_batch": micro_batch,
+                                    "batch_size": recipe.batch_size})
         result = TrainResult([], [], False)
         for _ in range(epochs):
             result.epoch_times_s.append(0.01)
@@ -213,6 +217,40 @@ def test_tuned_cell_uses_selected_lr_and_epochs(monkeypatch):
     assert adapter.load_calls == ["pretrained"]
 
 
+def test_oom_accum_cell_keeps_config_and_uses_micro_batches(monkeypatch):
+    from tor.runlog import config_hash
+
+    signal2, adapter = _install_fakes(monkeypatch)
+    cfg = signal2.signal2_config("unishape", "Car", ("fraction", 1.0), "grid", 0, "E2",
+                                 lr=1e-4, epoch_multiplier=1)
+
+    rec = signal2.run_cell(cfg, "cpu", oom_accum={"k": 2})
+
+    assert rec.status == "ok"
+    # A recovery, not a new config: same config object and same hash/key as the OOM record.
+    assert rec.config == cfg and rec.config_hash == config_hash(cfg)
+    assert rec.extra["oom_accum"] == {"k": 2, "batch_size": 128, "micro_batch": 64,
+                                      "eval_batch": 128, "grad_ckpt": True}
+    assert adapter.classifier_args[4] is True  # grad checkpointing switched on
+    assert adapter.train_calls == [{"accum_steps": 2, "micro_batch": 64, "batch_size": 128}]
+    # Effective batch and schedule length are those of the original cell.
+    assert rec.extra["recipe"]["batch_size"] == 128
+    assert rec.extra["recipe"]["epochs"] == signal2.floor_epochs(14, 128)
+    assert len(rec.extra["losses"]) == rec.extra["recipe"]["epochs"]
+
+
+def test_oom_accum_batches_shrink_training_and_eval_batches(monkeypatch):
+    from tor.signal.signal2 import ACCUM_KS, _accum_batches
+
+    assert ACCUM_KS == (2, 4, 8)
+    assert _accum_batches(None, 512) == (1, None, 256)
+    assert _accum_batches({"k": 2}, 512) == (2, 256, 128)
+    assert _accum_batches({"k": 4}, 512) == (4, 128, 64)
+    assert _accum_batches({"k": 8}, 512) == (8, 64, 32)
+    with pytest.raises(ValueError):
+        _accum_batches({"k": 1}, 512)
+
+
 def test_probe_random_cell_reinitialises_and_records_seed(monkeypatch):
     signal2, adapter = _install_fakes(monkeypatch)
     cfg = signal2.signal2_config("chronos-bolt-base", "Car", ("fraction", 1.0), "probe_random",
@@ -294,6 +332,110 @@ def test_oom_retry_cells_are_scoped_to_signal2(tmp_path):
     assert retries[0]["arm"] == "grid" and retries[0]["lr"] == 1e-4
     append(new_record("s2-retry-ok", "signal2", retries[0], "ok"), log)
     assert oom_retry_cells(log) == []
+
+
+def test_oom_accum_retry_cells_only_latest_oom(tmp_path):
+    from tor.signal.signal2 import oom_accum_retry_cells, signal2_config
+
+    log = tmp_path / "runlog.jsonl"
+    full_a = signal2_config("unishape", "A", ("fraction", 1.0), "full", 0, "E2")
+    grid_b = signal2_config("unishape", "B", ("fraction", 1.0), "grid", 0, "E2",
+                            lr=1e-4, epoch_multiplier=1)
+    tuned_c = signal2_config("moment-large", "C", ("fraction", 1.0), "tuned", 0, "E2",
+                             selected_lr=3e-5, selected_epochs=7)
+    full_d = signal2_config("unishape", "D", ("fraction", 1.0), "full", 0, "E2")
+    probe_e = signal2_config("unishape", "E", ("fraction", 1.0), "probe", 0, "E2")
+
+    append(new_record("a1", "signal2", full_a, "oom"), log)
+    append(new_record("a2", "signal2", {**full_a, "grad_ckpt": True}, "ok"), log)
+    append(new_record("b1", "signal2", grid_b, "oom"), log)
+    append(new_record("b2", "signal2", {**grid_b, "grad_ckpt": True}, "oom"), log)
+    append(new_record("c1", "signal2", tuned_c, "oom"), log)
+    append(new_record("d1", "signal2", full_d, "ok"), log)
+    append(new_record("e1", "signal2", probe_e, "oom", extra={"oom_accum": {"k": 2}}), log)
+    append(new_record("e2", "signal2", {**probe_e, "grad_ckpt": True}, "oom",
+                      extra={"oom_accum": {"k": 8}}), log)
+    append(new_record("p1", "pilot", {**full_a, "heldout_frac": 0.3}, "oom"), log)
+
+    tasks = oom_accum_retry_cells(log)
+    by_dataset = {task["config"]["dataset"]: task for task in tasks}
+
+    assert set(by_dataset) == {"B", "C"}  # A healed, D ok, E exhausted, pilot ignored
+    assert by_dataset["B"]["config"]["grad_ckpt"] is True
+    assert by_dataset["C"]["config"] == tuned_c
+    assert all(task["ks"] == [2, 4, 8] for task in tasks)
+
+
+def test_run_oom_accum_escalates_until_success_and_keeps_key(tmp_path):
+    from tor.runlog import config_hash
+    from tor.signal.signal2 import run_oom_accum, signal2_config
+
+    log = tmp_path / "log.jsonl"
+    cfg = signal2_config("unishape", "C", ("fraction", 1.0), "tuned", 0, "E2",
+                         selected_lr=3e-5, selected_epochs=7)
+    seen = []
+
+    def runner_for_k(k):
+        def run(one):
+            seen.append(k)
+            return new_record(f"run-{k}", "signal2", one,
+                              "oom" if k < 4 else "ok", extra={"oom_accum": {"k": k}})
+        return run
+
+    recs = run_oom_accum([{"config": cfg, "ks": [2, 4, 8]}], runner_for_k, log, jobs=1)
+
+    assert seen == [2, 4]  # stops at the first non-OOM attempt
+    assert [r.status for r in recs] == ["oom", "ok"]
+    assert all(r.config == cfg and r.config_hash == config_hash(cfg) for r in recs)
+    assert [r.status for r in read_all(log)] == ["oom", "ok"]
+
+
+def test_main_oom_retry_accum_reruns_latest_oom_cells(monkeypatch, tmp_path):
+    from tor.config import Settings
+    from tor.signal import signal2
+
+    split_dir = tmp_path / "splits"
+    split_dir.mkdir()
+    (split_dir / "datasets.json").write_text(json.dumps({"datasets": ["D"]}))
+    monkeypatch.setattr(signal2, "PILOT_SPLIT_DIR", split_dir)
+    monkeypatch.setattr(signal2, "get_settings", lambda: Settings(
+        phase="0", cache_dir=tmp_path, repo_root=tmp_path,
+        runlog_path=tmp_path / "default.jsonl", max_gpus=1, max_cores=1,
+    ))
+    monkeypatch.setattr(signal2, "e2_status", lambda: {
+        "moment-large": {"available": True, "reason": ""},
+        "unishape": {"available": True, "reason": ""},
+    })
+    runlog = tmp_path / "runlog.jsonl"
+    results = tmp_path / "results.jsonl"
+    status_path = tmp_path / "model_status.json"
+    cfg = signal2.signal2_config("unishape", "D", ("fraction", 1.0), "grid", 0, "E2",
+                                 lr=1e-4, epoch_multiplier=1)
+    append(new_record("s2-oom", "signal2", cfg, "oom"), runlog)
+
+    seen = []
+
+    def fake_isolated(*_args, **kwargs):
+        run_cfg = kwargs.get("run_cfg")
+        info = getattr(run_cfg, "keywords", {}).get("oom_accum")
+        if info is None:  # the ordinary (non-accumulating) runner built before the branch
+            return lambda one: new_record("plain", "signal2", one, "ok")
+        k = info["k"]
+
+        def runner(one):
+            seen.append((k, one))
+            return new_record(f"rec-{k}", "signal2", one, "ok",
+                              extra={"oom_accum": {"k": k}})
+        return runner
+
+    monkeypatch.setattr(signal2, "isolated_runner", fake_isolated)
+
+    assert signal2.main(["--oom-retry-accum", "--jobs", "1", "--runlog", str(runlog),
+                         "--results", str(results), "--status", str(status_path)]) == 0
+
+    assert seen == [(2, cfg)]
+    lines = [json.loads(line) for line in results.read_text().splitlines()]
+    assert len(lines) == 1 and lines[0]["params"] == cfg
 
 
 def test_append_result_schema(tmp_path):

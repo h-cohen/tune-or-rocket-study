@@ -35,15 +35,50 @@ def _freeze_eval(m: torch.nn.Module) -> None:
         _freeze_eval(c)
 
 
+def _batch_backward(model, X, y, loss_fn, micro: int) -> tuple[float, bool]:
+    """Backward one logical batch split into chunks of `micro` rows.
+
+    Chunk losses are weighted by chunk_size / batch_size, so the gradient accumulated over the
+    chunks equals the gradient of the full-batch mean loss (up to float round-off).
+    Returns (sample-weighted loss sum, finite). Gradients are left in `.grad`.
+    """
+    n = len(X)
+    total, ok = 0.0, True
+    for start in range(0, n, micro):
+        size = min(micro, n - start)
+        stop = start + size
+        loss = loss_fn(model(X[start:stop]).float(), y[start:stop])
+        if not torch.isfinite(loss):
+            return total, False
+        weight = size / n
+        if weight == 1.0:
+            loss.backward()
+        else:
+            (loss * weight).backward()
+        total += loss.item() * size
+    return total, ok
+
+
 def train_epochs(model, X, y, recipe: Recipe, epochs: int, device: str, amp: bool = True,
-                 on_epoch=None, seed: int | None = None) -> TrainResult:
+                 on_epoch=None, seed: int | None = None, accum_steps: int = 1,
+                 micro_batch: int | None = None) -> TrainResult:
     """Train for up to `epochs`. bf16 autocast only if `amp` and device is CUDA (ignored on CPU).
 
     `on_epoch(result)` (optional) is called after each epoch's time is recorded.
     `seed` (optional): calls torch.manual_seed(seed) and draws each epoch's permutation from a
     CPU torch.Generator seeded with `seed` (indices moved to the device); None = unseeded.
     Stops at the first non-finite loss: that epoch's loss is recorded as nan, diverged=True.
+
+    `accum_steps`/`micro_batch` (OOM recovery only): keep the logical batch `recipe.batch_size`
+    (same optimizer steps and lr schedule) but backward it in chunks of `micro_batch` rows,
+    stepping once per logical batch. Defaults (1, None) reproduce the historical path exactly.
     """
+    if int(accum_steps) < 1:
+        raise ValueError(f"accum_steps must be >= 1, got {accum_steps!r}")
+    micro = int(micro_batch) if micro_batch is not None else max(
+        1, recipe.batch_size // int(accum_steps))
+    if micro < 1:
+        raise ValueError(f"micro_batch must be >= 1, got {micro_batch!r}")
     dev = torch.device(device)
     gen = None
     if seed is not None:
@@ -94,17 +129,16 @@ def train_epochs(model, X, y, recipe: Recipe, epochs: int, device: str, amp: boo
         total, bad = 0.0, False
         for i in range(0, n, recipe.batch_size):
             idx = perm[i : i + recipe.batch_size]
+            opt.zero_grad(set_to_none=True)
             with torch.autocast(device_type=dev.type, dtype=torch.bfloat16, enabled=use_amp):
-                loss = loss_fn(model(X[idx]).float(), y[idx])
-            if not torch.isfinite(loss):
+                batch_total, ok = _batch_backward(model, X[idx], y[idx], loss_fn, micro)
+            if not ok:
                 bad = True
                 break
-            opt.zero_grad(set_to_none=True)
-            loss.backward()
             opt.step()
             res.lrs.append(opt.param_groups[0]["lr"])
             sched.step()
-            total += loss.item() * len(idx)
+            total += batch_total
         if dev.type == "cuda":
             torch.cuda.synchronize(dev)
         res.epoch_times_s.append(time.perf_counter() - t0)

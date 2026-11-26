@@ -112,6 +112,31 @@ def test_never_imports_load_test(env, monkeypatch):
     assert rec.status == "ok"
 
 
+def test_predict_and_embed_chunk_with_the_requested_batch():
+    sizes = []
+
+    class Counter(nn.Module):
+        def forward(self, x):
+            sizes.append(len(x))
+            return torch.zeros(len(x), 2)
+
+    X = torch.zeros(10, 1, L)
+    out = sr._predict(Counter(), X, torch.device("cpu"), batch=4)
+    assert sizes == [4, 4, 2] and len(out) == 10
+
+    sizes.clear()
+
+    class Adapter:
+        _backbone = None
+
+        def embed(self, batch):
+            sizes.append(len(batch))
+            return torch.zeros(len(batch), 3)
+
+    features = sr._embed(Adapter(), X, torch.device("cpu"), batch=4)
+    assert sizes == [4, 4, 2] and features.shape == (10, 3)
+
+
 def test_resume_skips_done_and_retries_timeout(tmp_path):
     log = tmp_path / "log.jsonl"
     cells = [sr.signal_config("Fake", ("per_class", 5), a, 0) for a in ("pretrained", "random", "probe")]
