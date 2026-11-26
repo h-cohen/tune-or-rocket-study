@@ -1,0 +1,193 @@
+"""Tests for scripts/paper/make_assets.py on a synthetic run log.
+
+Covers the two rules the paper numbers hinge on: cells are paired by
+(dataset, budget, seed), seeds are averaged first and datasets second, and the
+win/tie/loss thresholds are inclusive at +-0.01.
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts" / "paper" / "make_assets.py"
+
+spec = importlib.util.spec_from_file_location("make_assets", SCRIPT)
+make_assets = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(make_assets)
+
+
+def record(dataset, budget, model, arm, seed, accuracy, status="ok", wall_s=10.0,
+           cpu_cores=40, kind="pilot"):
+    return {
+        "kind": kind,
+        "run_id": f"{kind}-{dataset}-{budget}-{model}-{arm}-{seed}",
+        "config": {"dataset": dataset, "budget": budget, "model": model, "arm": arm,
+                   "seed": seed, "grad_ckpt": False},
+        "status": status,
+        "extra": {"accuracy": accuracy},
+        "cost": {"wall_s": wall_s, "cpu_cores": cpu_cores, "hosted": False},
+    }
+
+
+def cells_of(records):
+    cells, summary = make_assets.cells_frame(records)
+    return cells, summary
+
+
+def meta(*rows):
+    return pd.DataFrame([{"name": name, "n_train": n_train} for name, n_train in rows])
+
+
+def numbers(cells, metadata):
+    book, info = make_assets.build_numbers(cells, metadata)
+    return {f"num{name}": text for name, text in book.items}, info, book
+
+
+def test_seeds_averaged_first_then_datasets():
+    # Dataset A has two seeds, dataset B one seed: an unpaired cell mean would give 0.093,
+    # the required order gives mean over datasets of (0.11, 0.06).
+    records = [
+        record("A", "per_class_5", "mantisv2", "full", 0, 0.90),
+        record("A", "per_class_5", "mantisv2", "full", 1, 0.92),
+        record("B", "per_class_5", "mantisv2", "full", 0, 0.56),
+        record("A", "per_class_5", "none", "rocketpfn", 0, 0.80),
+        record("A", "per_class_5", "none", "rocketpfn", 1, 0.80),
+        record("B", "per_class_5", "none", "rocketpfn", 0, 0.50),
+        record("A", "per_class_5", "none", "mr_hydra", 0, 0.79),
+        record("A", "per_class_5", "none", "mr_hydra", 1, 0.79),
+        record("B", "per_class_5", "none", "mr_hydra", 0, 0.49),
+    ]
+    cells, _ = cells_of(records)
+    values, info, _ = numbers(cells, meta(("A", 100.0), ("B", 1000.0)))
+    assert values["numFullDeltaMantisFiveRocketpfn"] == "+0.085"
+    assert info["full_delta"][("mantisv2", "per_class_5", "rocketpfn")]["mean_delta"] == pytest.approx(0.085)
+    # mr_hydra reference: (0.11 + 0.13) / 2 = 0.12 on A, 0.07 on B -> mean 0.095
+    assert values["numFullDeltaMantisFiveMrhydra"] == "+0.095"
+
+
+def test_wtl_thresholds_are_inclusive():
+    base = [record(ds, "per_class_5", m, a, s, 0.0)
+            for ds in ("A", "B", "C")
+            for m in make_assets.BASE_MODELS
+            for a in make_assets.WTL_ARMS for s in (0, 1)]
+    # reference = 0.5 on every dataset/seed
+    refs = [record(ds, "per_class_5", "none", arm, seed, 0.5)
+            for ds in ("A", "B", "C") for arm in make_assets.REF_ARMS for seed in (0, 1)]
+    # best FM per dataset: +0.020 (win), +0.010 (tie, boundary), -0.020 (loss)
+    deltas = {"A": 0.520, "B": 0.510, "C": 0.480}
+    records = []
+    for item in base:
+        ds, seed = item["config"]["dataset"], item["config"]["seed"]
+        if item["config"]["model"] == "mantisv2" and item["config"]["arm"] == "full":
+            item["extra"]["accuracy"] = deltas[ds]
+        elif item["config"]["dataset"] in deltas:
+            item["extra"]["accuracy"] = 0.10 + 0.01 * seed
+        records.append(item)
+    records += refs
+    cells, _ = cells_of(records)
+    values, info, _ = numbers(cells, meta(("A", 10.0), ("B", 20.0), ("C", 30.0)))
+    assert (values["numWinsFive"], values["numTiesFive"], values["numLossesFive"]) == ("1", "1", "1")
+    assert info["wtl"]["per_class_5"]["n"] == 3
+
+
+def test_best_fm_pairs_split_and_scratch_excluded():
+    # best FM takes the max over FM arms, never scratch.
+    records = [
+        record("A", "per_class_5", "mantisv2", "lora", 0, 0.70),
+        record("A", "per_class_5", "chronos-bolt-base", "full", 0, 0.75),
+        record("A", "per_class_5", "chronos-bolt-base", "scratch", 0, 0.99),
+        record("A", "per_class_5", "none", "rocketpfn", 0, 0.60),
+        record("A", "per_class_5", "none", "mr_hydra", 0, 0.55),
+    ]
+    cells, _ = cells_of(records)
+    refs = make_assets.reference_table(cells)
+    fm = make_assets.best_fm_cells(cells, refs)
+    assert float(fm["accuracy"].iloc[0]) == pytest.approx(0.75)
+    assert float(fm["delta"].iloc[0]) == pytest.approx(0.15)
+
+
+def test_failed_cells_excluded_and_not_imputed():
+    records = [
+        record("A", "per_class_5", "unishape", "full", 0, 0.80),
+        record("B", "per_class_5", "unishape", "full", 0, 0.0, status="oom"),
+        record("A", "per_class_5", "none", "rocketpfn", 0, 0.70),
+        record("B", "per_class_5", "none", "rocketpfn", 0, 0.70),
+        record("A", "per_class_5", "none", "mr_hydra", 0, 0.70),
+        record("B", "per_class_5", "none", "mr_hydra", 0, 0.70),
+    ]
+    cells, summary = cells_of(records)
+    values, info, _ = numbers(cells, meta(("A", 10.0), ("B", 20.0)))
+    entry = info["full_delta"][("unishape", "per_class_5", "rocketpfn")]
+    assert entry["n_datasets"] == 1
+    assert entry["mean_delta"] == pytest.approx(0.10)
+    assert values["numFullDeltaUnishapeFiveRocketpfn"] == "+0.100"
+    assert summary["failed_cells"]["pilot"] == 1
+
+
+def test_duplicate_configs_collapse_to_last_ok():
+    first = record("A", "per_class_5", "mantisv2", "full", 0, 0.10)
+    second = record("A", "per_class_5", "mantisv2", "full", 0, 0.90)
+    cells, _ = cells_of([
+        first, second,
+        record("A", "per_class_5", "none", "rocketpfn", 0, 0.50),
+        record("A", "per_class_5", "none", "mr_hydra", 0, 0.50),
+    ])
+    assert len(cells) == 3
+    full = cells[cells["arm"] == "full"]["accuracy"].iloc[0]
+    assert float(full) == pytest.approx(0.90)
+
+
+def test_formatting_and_macro_names():
+    records = [
+        record(ds, "fraction_1.0", "mantisv2", "full", 0, 0.8, wall_s=7200.0)
+        for ds in ("A", "B")
+    ] + [
+        record(ds, "fraction_1.0", "none", "rocketpfn", 0, 0.7, wall_s=3600.0)
+        for ds in ("A", "B")
+    ] + [
+        record(ds, "fraction_1.0", "none", "mr_hydra", 0, 0.7, wall_s=1800.0)
+        for ds in ("A", "B")
+    ]
+    cells, _ = cells_of(records)
+    values, _, book = numbers(cells, meta(("A", 10.0), ("B", 20.0)))
+    for name in values:
+        assert name[len("num"):].isalpha(), name
+    assert values["numGpuHoursFull"] == "4.0"          # 2 cells x 7200 s
+    assert values["numGpuHoursMrHydra"] == "1.0"       # 2 cells x 1800 s
+    assert values["numMrhydraCpuCoreHours"] == "40.0"  # 2 x 1800 s x 40 cores / 3600
+    assert values["numFullDeltaMantisFullRocketpfn"] == "+0.100"
+
+
+def test_deterministic_outputs(tmp_path):
+    records = [
+        record("A", budget, "mantisv2", arm, seed, 0.8 + 0.01 * seed)
+        for budget in ("per_class_5", "fraction_1.0")
+        for arm in ("full", "probe") for seed in (0, 1)
+    ] + [
+        record("A", budget, "none", arm, seed, 0.7)
+        for budget in ("per_class_5", "fraction_1.0")
+        for arm in ("rocketpfn", "mr_hydra") for seed in (0, 1)
+    ]
+    runlog = tmp_path / "runlog.jsonl"
+    runlog.write_text("\n".join(json.dumps(row) for row in records) + "\n", encoding="utf-8")
+    metadata = tmp_path / "metadata.csv"
+    metadata.write_text("name,n_train\nA,100\n", encoding="utf-8")
+
+    first, second = tmp_path / "a", tmp_path / "b"
+    assert make_assets.main(["--out", str(first), "--runlog", str(runlog),
+                             "--metadata", str(metadata)]) == 0
+    assert make_assets.main(["--out", str(second), "--runlog", str(runlog),
+                             "--metadata", str(metadata)]) == 0
+    for name in ("numbers.tex", "tab_main.tex", "tab_pretrain.tex", "provenance.md",
+                 "fig_delta.pdf", "fig_cost.pdf"):
+        assert (first / name).exists(), name
+        if name.endswith((".tex", ".md")):
+            assert (first / name).read_text() == (second / name).read_text(), name
+    assert (first / "numbers.tex").read_text() == (second / "numbers.tex").read_text()
+    for name in ("fig_delta.pdf", "fig_cost.pdf"):
+        assert (first / name).read_bytes() == (second / name).read_bytes(), name
