@@ -5,13 +5,13 @@ Exploratory data. Accuracy on the held-out 30% of the TRAIN split only; the offi
 ## Counts
 
 - signal2 cells (deduplicated): 2667
-- Ok cells with accuracy: 2598
+- Ok cells with accuracy: 2600
 - Ok cells without accuracy: 0
 - Datasets: 20 (Car, DistalPhalanxOutlineAgeGroup, ElectricDevices, FreezerRegularTrain, GunPoint, GunPointAgeSpan, HandOutlines, Lightning2, MiddlePhalanxOutlineAgeGroup, MixedShapesRegularTrain, ScreenType, SemgHandGenderCh2, SemgHandSubjectCh2, ToeSegmentation2, TwoLeadECG, TwoPatterns, UWaveGestureLibraryAll, UWaveGestureLibraryX, UWaveGestureLibraryZ, WormsTwoClass)
 - Cells by experiment: {'E1': 560, 'E1b': 507, 'E1c': 480, 'E2': 520, 'E3': 600}
 - Failed/missing cells by status:
-  - oom: 69
-- OOM-accumulation recovered cells: 44 (extra.oom_accum; stage-split micro-batching: per-row stages per chunk, batch-coupled stages and the head full-batch; chunked stages redraw dropout masks)
+  - oom: 67
+- OOM-accumulation recovered cells: 46 (extra.oom_accum; stage-split micro-batching: per-row stages per chunk, batch-coupled stages and the head full-batch; chunked stages redraw dropout masks)
 
 ## E2 model status
 
@@ -82,10 +82,10 @@ Exploratory data. Accuracy on the held-out 30% of the TRAIN split only; the offi
 | E2 | unishape | probe | fraction_1.0 | rocketpfn | -0.0907 | 0.1043 | 1 | 2 | 17 | 20 |
 | E2 | unishape | probe | per_class_5 | mr_hydra | -0.1020 | 0.1268 | 3 | 0 | 17 | 20 |
 | E2 | unishape | probe | per_class_5 | rocketpfn | -0.1046 | 0.1281 | 2 | 0 | 18 | 20 |
-| E2 | unishape | tuned | fraction_1.0 | mr_hydra | -0.0482 | 0.0830 | 2 | 4 | 13 | 19 |
-| E2 | unishape | tuned | fraction_1.0 | rocketpfn | -0.0688 | 0.0752 | 0 | 4 | 15 | 19 |
-| E2 | unishape | tuned | per_class_5 | mr_hydra | -0.0758 | 0.1311 | 4 | 1 | 14 | 19 |
-| E2 | unishape | tuned | per_class_5 | rocketpfn | -0.0759 | 0.1370 | 5 | 1 | 13 | 19 |
+| E2 | unishape | tuned | fraction_1.0 | mr_hydra | -0.0468 | 0.0810 | 2 | 4 | 14 | 20 |
+| E2 | unishape | tuned | fraction_1.0 | rocketpfn | -0.0667 | 0.0738 | 0 | 4 | 16 | 20 |
+| E2 | unishape | tuned | per_class_5 | mr_hydra | -0.0700 | 0.1302 | 5 | 1 | 14 | 20 |
+| E2 | unishape | tuned | per_class_5 | rocketpfn | -0.0726 | 0.1341 | 5 | 1 | 14 | 20 |
 | E3 | chronos-bolt-base | probe_random | fraction_1.0 | mr_hydra | -0.1706 | 0.1169 | 0 | 3 | 17 | 20 |
 | E3 | chronos-bolt-base | probe_random | fraction_1.0 | rocketpfn | -0.1907 | 0.1211 | 0 | 2 | 18 | 20 |
 | E3 | chronos-bolt-base | probe_random | per_class_5 | mr_hydra | -0.2122 | 0.1662 | 0 | 1 | 19 | 20 |
@@ -142,8 +142,8 @@ Exploratory data. Accuracy on the held-out 30% of the TRAIN split only; the offi
 | moment-large | tuned | per_class_5 | -0.1445 | 20 |
 | unishape | full | fraction_1.0 | -0.0699 | 20 |
 | unishape | full | per_class_5 | -0.0656 | 20 |
-| unishape | tuned | fraction_1.0 | -0.0688 | 19 |
-| unishape | tuned | per_class_5 | -0.0759 | 19 |
+| unishape | tuned | fraction_1.0 | -0.0667 | 20 |
+| unishape | tuned | per_class_5 | -0.0726 | 20 |
 
 ## E3 gate detail
 
@@ -386,7 +386,7 @@ Covers E1, E2, E1b and E1c at both budgets. At fraction_1.0 only full-data grid 
 | E2 | unishape | full | 1.0125 | 10254.4346 | 46 |
 | E2 | unishape | grid | 8.7904 | 10211.9263 | 150 |
 | E2 | unishape | probe | 0.1565 | 9328.1841 | 40 |
-| E2 | unishape | tuned | 0.8619 | 10254.4346 | 44 |
+| E2 | unishape | tuned | 1.5772 | 10254.4346 | 44 |
 | E3 | chronos-bolt-base | probe_random | 1.4093 | 1968.9609 | 120 |
 | E3 | mantisv2 | probe_random | 0.5652 | 558.4448 | 120 |
 | E3 | moment-base | probe_random | 1.3199 | 1150.6890 | 120 |
