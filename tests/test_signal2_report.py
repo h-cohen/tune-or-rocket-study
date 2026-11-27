@@ -197,6 +197,37 @@ def test_e1b_cells_enter_oracle_both_budgets_but_never_change_gates(tmp_path):
         assert (model, DATASETS[0], budget) in full["oracle"]
     text = render(full)
     assert "| chronos-bolt-base | d00 | per_class_5 |" in text
+
+
+def test_e1c_full_data_grid_enters_oracle_and_inner_80_cells_do_not(tmp_path):
+    records = _free_refs(DATASETS, rocket=0.70, hydra=0.65)
+    # Inner-80% E1/E2 fraction grids score higher but must not feed the oracle.
+    records += [s2("E1", "mantisv2", d, "grid", 0.99) for d in DATASETS]
+    records += [s2("E2", "moment-large", d, "grid", 0.98) for d in DATASETS]
+    # E1c full-data grid: the values the oracle must use.
+    records += [s2("E1c", "mantisv2", d, "grid", 0.72) for d in DATASETS]
+    records += [s2("E1c", "moment-large", d, "grid", 0.71) for d in DATASETS]
+    # per_class_5 keeps every grid experiment (no inner split there).
+    records += [s2("E1", "mantisv2", d, "grid", 0.80, budget="per_class_5")
+                for d in DATASETS]
+    # E1b chronos fraction grid trains on 100% too.
+    records += [s2("E1b", "chronos-bolt-base", d, "grid", 0.69) for d in DATASETS]
+
+    summary = summarise(*frame(tmp_path, records))
+    oracle = summary["oracle"]
+
+    assert oracle[("mantisv2", DATASETS[0], "fraction_1.0")]["accuracy"] == pytest.approx(0.72)
+    assert (oracle[("moment-large", DATASETS[0], "fraction_1.0")]["accuracy"]
+            == pytest.approx(0.71))
+    assert oracle[("chronos-bolt-base", DATASETS[0], "fraction_1.0")]["accuracy"] == \
+        pytest.approx(0.69)
+    assert oracle[("mantisv2", DATASETS[0], "per_class_5")]["accuracy"] == pytest.approx(0.80)
+    # moment-base has only an inner-80% fraction grid: no full-data oracle row.
+    assert ("moment-base", DATASETS[0], "fraction_1.0") not in oracle
+    # Gates never see E1c.
+    assert summary["gates"]["E1"]["verdict"].startswith("missing:")
+    text = render(summary)
+    assert "only full-data grid cells count" in text
     assert "never used for a gate" in text
 
 

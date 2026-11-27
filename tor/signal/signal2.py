@@ -12,6 +12,9 @@ Cells:
 - E1b grid-only completion of the tuning sweep (spec addendum 2026-11-26): chronos-bolt-base at
   both budgets, moment-large and unishape at per_class_5 (their fraction_1.0 grid cells are E2
   records and are reused, not rerun). No inner-validation selection and no retrain.
+- E1c full-data grid (spec addendum 2026-11-27): mantisv2, moment-base, moment-large and unishape
+  grid at fraction_1.0 trained on 100% of the training pool (no inner split), so the paper's
+  full-data oracle is not limited by the inner-80% E1/E2 cells. No selection and no retrain.
 Records are kind "signal2"; one compact line per record also goes to experiments/results.jsonl.
 """
 from __future__ import annotations
@@ -62,11 +65,14 @@ from tor.train import _freeze_eval, train_epochs
 KIND = "signal2"
 EXPERIMENTS = ("E1", "E2", "E3")
 E1B = "E1b"
-ALL_EXPERIMENTS = (*EXPERIMENTS, E1B)
+E1C = "E1c"
+ALL_EXPERIMENTS = (*EXPERIMENTS, E1B, E1C)
 MODELS_E1 = ("mantisv2", "moment-base")
 MODELS_E2 = ("moment-large", "unishape")
 MODELS_E3 = ("mantisv2", "moment-base", "chronos-bolt-base")
 MODELS_E1B = ("chronos-bolt-base", *MODELS_E2)
+# E1c: full-data fraction_1.0 grid for the models whose E1/E2 grid used the inner 80%.
+MODELS_E1C = (*MODELS_E1, *MODELS_E2)
 # E1b budgets per model: the fraction_1.0 grid of the E2 models already exists (E2 records).
 E1B_BUDGETS = {
     "chronos-bolt-base": ("fraction_1.0", "per_class_5"),
@@ -176,6 +182,11 @@ def signal2_config(model: str, dataset: str, budget, arm: str, seed: int, experi
         if budget_key(budget) not in E1B_BUDGETS[model]:
             raise ValueError(f"E1b {model} supports budgets {E1B_BUDGETS[model]}, "
                              f"got {budget_key(budget)!r}")
+    if experiment == E1C:
+        if arm != "grid" or model not in MODELS_E1C:
+            raise ValueError(f"E1c supports grid only on {MODELS_E1C}, got {arm!r} on {model!r}")
+        if budget_key(budget) != "fraction_1.0":
+            raise ValueError(f"E1c supports fraction_1.0 only, got {budget_key(budget)!r}")
     seeds = E3_SEEDS if experiment == "E3" else S2_SEEDS
     if seed not in seeds:
         raise ValueError(f"{experiment} seed must be one of {seeds}, got {seed!r}")
@@ -469,8 +480,8 @@ def _run_grid(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress,
     batch_size = int(adapter.default_recipe().batch_size)
     epochs = int(cfg["epoch_multiplier"]) * floor_epochs(len(ytr), batch_size)
     val_rows = None
-    # E1b is grid-only (no selection): it never holds out an inner validation split.
-    if cfg["budget"] == "fraction_1.0" and cfg["experiment"] != E1B:
+    # E1b/E1c are grid-only (no selection): they never hold out an inner validation split.
+    if cfg["budget"] == "fraction_1.0" and cfg["experiment"] not in (E1B, E1C):
         fit_idx, val_idx = inner_split(ytr, cfg["dataset"])
         val_rows = (fit_idx, val_idx)
         extra["inner_val"] = {"frac": INNER_VAL_FRAC, "seed": inner_seed(cfg["dataset"]),
@@ -751,6 +762,8 @@ def first_pass_cells(datasets: list[str], only, status: dict) -> list[dict]:
         cells += grid_cells(loaded_e2_models(status), datasets, ("fraction", 1.0), "E2")
     if E1B in only:
         cells += e1b_cells(datasets, status)
+    if E1C in only:
+        cells += e1c_cells(datasets, status)
     return cells
 
 
@@ -767,6 +780,22 @@ def e1b_cells(datasets: list[str], status: dict) -> list[dict]:
     keys = {_config_key(cell) for cell in cells}
     if len(keys) != len(cells):
         raise ValueError("E1b plan contains duplicate config keys")
+    return cells
+
+
+def e1c_cells(datasets: list[str], status: dict) -> list[dict]:
+    """E1c full-data grid: the 6-config grid at fraction_1.0 with no inner split.
+
+    Covers the two E1 models plus the E2 models that can actually be loaded (an unavailable
+    adapter cannot yield a cell, exactly as in E1b/E2). Chronos-bolt-base full-data grid cells
+    already exist as E1b records. The `experiment` field keeps every key distinct from the
+    inner-80% E1/E2 grid cells, which share model, dataset, budget, arm, seed and lr.
+    """
+    models = (*MODELS_E1, *loaded_e2_models(status))
+    cells = grid_cells(models, datasets, ("fraction", 1.0), E1C)
+    keys = {_config_key(cell) for cell in cells}
+    if len(keys) != len(cells):
+        raise ValueError("E1c plan contains duplicate config keys")
     return cells
 
 
@@ -814,7 +843,7 @@ def main(argv: list[str] | None = None) -> int:
                                "stage-split micro-batching (k=2,4,8,16,32,64) plus grad_ckpt "
                                "where supported, same config")
     ap.add_argument("--only", action="append", choices=ALL_EXPERIMENTS, default=None,
-                    help="repeatable experiment filter; default all of E1, E2, E3 (E1b is opt-in)")
+                    help="repeatable experiment filter; default all of E1, E2, E3 (E1b/E1c opt-in)")
     ap.add_argument("--jobs", type=int, default=1,
                     help="concurrent children (clamped to [1, TOR_MAX_GPUS])")
     ap.add_argument("--timeout", type=float, default=7200, help="per-cell seconds")

@@ -1,4 +1,4 @@
-"""Mechanical summary and fixed gate verdicts for phase1-signal2 (E1-E3, E1b).
+"""Mechanical summary and fixed gate verdicts for phase1-signal2 (E1-E3, E1b, E1c).
 
 Reads the run log only. Renders `reports/signal2/summary.md` with per-arm delta tables,
 W/T/L counts at +-0.01, cost per arm, and the three gates of
@@ -17,7 +17,7 @@ import pandas as pd
 
 from tor.config import get_settings
 from tor.runlog import read_all
-from tor.signal.signal2 import E1B, MODELS_E2, STATUS_PATH
+from tor.signal.signal2 import E1B, E1C, MODELS_E2, STATUS_PATH
 
 # Fixed thresholds of experiments/specs/phase1-signal2.md "Gates (fixed now)".
 WTL_MARGIN = 0.01
@@ -31,8 +31,12 @@ E3_GAP_SPREAD_MIN = 0.05
 E3_MRHYDRA_TOL = 0.02
 N_PILOT_DATASETS = 20
 # The oracle is descriptive only (optimistic upper bound); it never feeds a gate.
-ORACLE_EXPERIMENTS = ("E1", "E2", E1B)
+ORACLE_EXPERIMENTS = ("E1", "E2", E1B, E1C)
 ORACLE_BUDGETS = ("fraction_1.0", "per_class_5")
+# At fraction_1.0 the E1/E2 grid cells train on the inner 80% split, so they are not an upper
+# bound on full-data tuning; only experiments whose fraction_1.0 grid trains on 100% of the pool
+# feed that oracle (E1c; E1b for chronos-bolt-base). per_class_5 has no inner split.
+FULL_DATA_GRID_EXPERIMENTS = (E1B, E1C)
 
 
 # ---------------------------------------------------------------- loading
@@ -193,14 +197,18 @@ def _costs(s2: pd.DataFrame) -> dict:
 def _oracle(s2: pd.DataFrame, refs: dict[tuple, float]) -> dict:
     """Optimistic best of the 6 grid configs on the held-out 30% (never used for a gate).
 
-    Covers E1, E2 and the E1b completion at both budgets, so every model has an oracle bound
-    at fraction_1.0 and per_class_5.
+    Covers E1, E2, E1b and E1c at both budgets. At fraction_1.0 only cells trained on 100% of
+    the training pool count (E1c, and E1b for chronos-bolt-base); the E1/E2 cells trained on the
+    inner 80% are excluded, so the bound is not undercut by the smaller fitting set.
     """
     best: dict[tuple, dict] = {}
     for row in _rows(s2):
         if row["experiment"] not in ORACLE_EXPERIMENTS or row["arm"] != "grid":
             continue
         if row["budget"] not in ORACLE_BUDGETS or not _valid(row):
+            continue
+        if (row["budget"] == "fraction_1.0"
+                and row["experiment"] not in FULL_DATA_GRID_EXPERIMENTS):
             continue
         config = row["config"]
         try:
@@ -413,7 +421,7 @@ def _gate_lines(gate: dict) -> list[str]:
 def render(summary: dict) -> str:
     counts = summary["counts"]
     lines = [
-        "# Phase 1 signal2 summary (E1-E3, E1b)",
+        "# Phase 1 signal2 summary (E1-E3, E1b, E1c)",
         "",
         "Exploratory data. Accuracy on the held-out 30% of the TRAIN split only; the official test "
         "split is never read. Gate verdicts are computed mechanically from the fixed thresholds of "
@@ -518,7 +526,9 @@ def render(summary: dict) -> str:
         lines.append("| missing: see verdict | — | — | — | 0 |")
 
     lines += ["", "## Oracle over the 6 configs (optimistic; never used for a gate)", "",
-              "Covers E1, E2 and E1b at both budgets; the E1b cells contribute only here.",
+              "Covers E1, E2, E1b and E1c at both budgets. At fraction_1.0 only full-data grid "
+              "cells count (E1c, plus E1b for chronos-bolt-base); the E1/E2 cells trained on the "
+              "inner 80% are excluded. At per_class_5 no inner split is used.",
               "",
               "| model | dataset | budget | best lr | epoch multiple | best accuracy | best-free | "
               "Δ |",

@@ -22,12 +22,12 @@ spec.loader.exec_module(make_assets)
 
 
 def record(dataset, budget, model, arm, seed, accuracy, status="ok", wall_s=10.0,
-           cpu_cores=40, kind="pilot", gpu_model="Test GPU", device="cuda"):
+           cpu_cores=40, kind="pilot", gpu_model="Test GPU", device="cuda", experiment=None):
     return {
         "kind": kind,
-        "run_id": f"{kind}-{dataset}-{budget}-{model}-{arm}-{seed}",
+        "run_id": f"{kind}-{dataset}-{budget}-{model}-{arm}-{seed}-{experiment}",
         "config": {"dataset": dataset, "budget": budget, "model": model, "arm": arm,
-                   "seed": seed, "grad_ckpt": False},
+                   "seed": seed, "grad_ckpt": False, "experiment": experiment},
         "status": status,
         "extra": {"accuracy": accuracy, "device": device},
         "cost": {"wall_s": wall_s, "cpu_cores": cpu_cores, "hosted": False,
@@ -245,7 +245,8 @@ def test_coverage_lines_are_derived_from_cells():
 
 def test_oracle_table_covers_all_models_and_budgets():
     records = [
-        record(ds, budget, model, "grid", 0, 0.8)
+        record(ds, budget, model, "grid", 0, 0.8,
+               experiment="E1c" if budget == "fraction_1.0" else "E1")
         for model in make_assets.ALL_MODELS
         for budget in make_assets.BUDGETS
         for ds in ("A", "B", "C")
@@ -267,6 +268,39 @@ def test_oracle_table_covers_all_models_and_budgets():
     assert values["numOracleMantisFiveMean"] == "+0.100"
     assert values["numOracleMantisFiveCiLo"] == "+0.100"
     assert values["numOracleMantisFiveWins"] == "3"
+
+
+def test_inner_80_grid_cells_are_excluded_from_the_full_data_oracle():
+    records = [
+        # Inner-80% E1/E2 fraction grids score higher but must not feed the oracle.
+        record("A", "fraction_1.0", "mantisv2", "grid", 0, 0.99, experiment="E1"),
+        record("A", "fraction_1.0", "moment-base", "grid", 0, 0.97, experiment="E2"),
+        # Full-data E1c grid is the oracle value for mantisv2.
+        record("A", "fraction_1.0", "mantisv2", "grid", 0, 0.75, experiment="E1c"),
+        # E1b chronos fraction grid trains on 100% of the pool.
+        record("A", "fraction_1.0", "chronos-bolt-base", "grid", 0, 0.70, experiment="E1b"),
+        # per_class_5 is unchanged: its E1 grid still counts.
+        record("A", "per_class_5", "mantisv2", "grid", 0, 0.74, experiment="E1"),
+        record("A", "fraction_1.0", "none", "rocketpfn", 0, 0.60),
+        record("A", "fraction_1.0", "none", "mr_hydra", 0, 0.58),
+        record("A", "per_class_5", "none", "rocketpfn", 0, 0.60),
+        record("A", "per_class_5", "none", "mr_hydra", 0, 0.58),
+    ]
+    cells, _ = cells_of(records)
+    refs = make_assets.reference_table(cells)
+
+    full = make_assets.oracle_table(cells, refs, "mantisv2", "fraction_1.0")
+    assert float(full["accuracy"].iloc[0]) == pytest.approx(0.75)
+    assert float(full["delta"].iloc[0]) == pytest.approx(0.15)
+
+    chronos = make_assets.oracle_table(cells, refs, "chronos-bolt-base", "fraction_1.0")
+    assert float(chronos["accuracy"].iloc[0]) == pytest.approx(0.70)
+
+    # moment-base has only an inner-80% fraction grid: no oracle row at full data.
+    assert make_assets.oracle_table(cells, refs, "moment-base", "fraction_1.0") is None
+
+    five = make_assets.oracle_table(cells, refs, "mantisv2", "per_class_5")
+    assert float(five["accuracy"].iloc[0]) == pytest.approx(0.74)
 
 
 def test_failed_cells_excluded_and_not_imputed():

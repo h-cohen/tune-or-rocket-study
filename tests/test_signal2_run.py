@@ -223,6 +223,52 @@ def test_e1b_plan_has_exact_cells_and_no_e1_e2_collisions(tmp_path):
     assert signal2.first_pass_cells(datasets, ("E1b",), status) == cells
 
 
+def test_e1c_config_accepts_only_full_data_grid():
+    from tor.signal.signal2 import signal2_config
+
+    grid = dict(lr=1e-4, epoch_multiplier=1)
+    for model in ("mantisv2", "moment-base", "moment-large", "unishape"):
+        assert signal2_config(model, "Car", ("fraction", 1.0), "grid", 0, "E1c", **grid)
+        with pytest.raises(ValueError):
+            signal2_config(model, "Car", ("per_class", 5), "grid", 0, "E1c", **grid)
+    with pytest.raises(ValueError):
+        signal2_config("chronos-bolt-base", "Car", ("fraction", 1.0), "grid", 0, "E1c", **grid)
+    with pytest.raises(ValueError):
+        signal2_config("mantisv2", "Car", ("fraction", 1.0), "tuned", 0, "E1c",
+                       selected_lr=1e-4, selected_epochs=10)
+
+
+def test_e1c_plan_is_full_data_grid_without_key_collisions(tmp_path):
+    from tor.signal import signal2
+
+    status = {"moment-large": {"available": True, "reason": ""},
+              "unishape": {"available": True, "reason": ""}}
+    datasets = ["A", "B"]
+    cells = signal2.e1c_cells(datasets, status)
+
+    # 24 per dataset: 4 models x 6 configs at fraction_1.0 only.
+    assert len(cells) == 48
+    assert len({signal2._config_key(cell) for cell in cells}) == len(cells)
+    assert all(cell["experiment"] == "E1c" and cell["arm"] == "grid" and cell["seed"] == 0
+               and cell["budget"] == "fraction_1.0" for cell in cells)
+    assert {cell["model"] for cell in cells} == {"mantisv2", "moment-base", "moment-large",
+                                                "unishape"}
+
+    existing = set()
+    for only in (("E1",), ("E2",), ("E1b",)):
+        for cell in signal2.first_pass_cells(datasets, only, status):
+            existing.add(signal2._config_key(cell))
+    assert not existing & {signal2._config_key(cell) for cell in cells}
+    assert signal2.first_pass_cells(datasets, ("E1c",), status) == cells
+    assert signal2.dependent_cells(datasets, ("E1c",), tmp_path / "absent.jsonl", status) == []
+
+    # An unavailable E2 adapter cannot yield a cell (E1b/E2 convention).
+    partial = signal2.e1c_cells(datasets, {"moment-large": {"available": False, "reason": "x"},
+                                           "unishape": {"available": True, "reason": ""}})
+    assert len(partial) == 36
+    assert not any(cell["model"] == "moment-large" for cell in partial)
+
+
 # ---------------------------------------------------------------- cells
 
 def test_grid_cell_records_inner_val_every_epoch(monkeypatch):
@@ -268,6 +314,20 @@ def test_e1b_fraction_grid_cell_skips_inner_validation(monkeypatch):
     assert "inner_val_accuracy" not in rec.extra and "inner_val" not in rec.extra
     assert "best_inner_val_accuracy" not in rec.extra and "best_epoch" not in rec.extra
     assert rec.extra["n_train"] == 14  # the full training portion, no 80/20 hold-out
+    assert rec.extra["epochs"] == 3 * signal2.floor_epochs(14, 128)
+
+
+def test_e1c_fraction_grid_cell_skips_inner_validation(monkeypatch):
+    signal2, _ = _install_fakes(monkeypatch)
+    cfg = signal2.signal2_config("mantisv2", "Car", ("fraction", 1.0), "grid", 0,
+                                 "E1c", lr=3e-5, epoch_multiplier=3)
+
+    rec = signal2.run_cell(cfg, "cpu")
+
+    assert rec.status == "ok"
+    assert "inner_val_accuracy" not in rec.extra and "inner_val" not in rec.extra
+    assert "best_inner_val_accuracy" not in rec.extra and "best_epoch" not in rec.extra
+    assert rec.extra["n_train"] == 14  # 100% of the training pool, no 80/20 hold-out
     assert rec.extra["epochs"] == 3 * signal2.floor_epochs(14, 128)
 
 
