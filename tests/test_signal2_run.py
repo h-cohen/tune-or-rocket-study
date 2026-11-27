@@ -349,11 +349,17 @@ def test_oom_accum_probe_random_records_true_fields(monkeypatch):
 def test_oom_accum_batches_shrink_training_and_eval_batches(monkeypatch):
     from tor.signal.signal2 import ACCUM_KS, _accum_batches
 
-    assert ACCUM_KS == (2, 4, 8)
+    # The ladder extends to 64: the k-independent retained activations of the split
+    # step (~5.1 GiB for unishape/HandOutlines) leave only micro-batch-sized headroom,
+    # so cells whose chunked transformer stage still OOMs at k=8 escalate further.
+    assert ACCUM_KS == (2, 4, 8, 16, 32, 64)
     assert _accum_batches(None, 512) == (1, None, 256)
     assert _accum_batches({"k": 2}, 512) == (2, 256, 128)
     assert _accum_batches({"k": 4}, 512) == (4, 128, 64)
     assert _accum_batches({"k": 8}, 512) == (8, 64, 32)
+    assert _accum_batches({"k": 16}, 512) == (16, 32, 16)
+    assert _accum_batches({"k": 32}, 512) == (32, 16, 8)
+    assert _accum_batches({"k": 64}, 512) == (64, 8, 4)
     with pytest.raises(ValueError):
         _accum_batches({"k": 1}, 512)
 
@@ -453,6 +459,7 @@ def test_oom_accum_retry_cells_only_latest_oom(tmp_path):
                              selected_lr=3e-5, selected_epochs=7)
     full_d = signal2_config("unishape", "D", ("fraction", 1.0), "full", 0, "E2")
     probe_e = signal2_config("unishape", "E", ("fraction", 1.0), "probe", 0, "E2")
+    probe_f = signal2_config("unishape", "F", ("fraction", 1.0), "probe", 0, "E2")
 
     append(new_record("a1", "signal2", full_a, "oom"), log)
     append(new_record("a2", "signal2", {**full_a, "grad_ckpt": True}, "ok"), log)
@@ -463,18 +470,23 @@ def test_oom_accum_retry_cells_only_latest_oom(tmp_path):
     append(new_record("e1", "signal2", probe_e, "oom", extra={"oom_accum": {"k": 2}}), log)
     append(new_record("e2", "signal2", {**probe_e, "grad_ckpt": True}, "oom",
                       extra={"oom_accum": {"k": 8}}), log)
+    append(new_record("f1", "signal2", probe_f, "oom", extra={"oom_accum": {"k": 64}}), log)
     append(new_record("p1", "pilot", {**full_a, "heldout_frac": 0.3}, "oom"), log)
 
     tasks = oom_accum_retry_cells(log)
     by_dataset = {task["config"]["dataset"]: task for task in tasks}
 
-    assert set(by_dataset) == {"B", "C"}  # A healed, D ok, E exhausted, pilot ignored
+    # A healed, D ok, F exhausted (k=64 is the ladder's top), pilot ignored; E tried
+    # only k=8, so the extended ladder still offers it 16/32/64.
+    assert set(by_dataset) == {"B", "C", "E"}
     # The recovery keeps the ORIGINAL cell's config (the earliest plain attempt), so its
     # config_hash equals the superseded record's and the report dedups them into one cell.
     assert by_dataset["B"]["config"] == grid_b
     assert config_hash(by_dataset["B"]["config"]) == config_hash(grid_b)
     assert by_dataset["C"]["config"] == tuned_c
-    assert all(task["ks"] == [2, 4, 8] for task in tasks)
+    assert by_dataset["B"]["ks"] == [2, 4, 8, 16, 32, 64]
+    assert by_dataset["C"]["ks"] == [2, 4, 8, 16, 32, 64]
+    assert by_dataset["E"]["ks"] == [16, 32, 64]
 
 
 def test_oom_accum_retry_supersedes_the_original_oom_cell_in_report_dedup(tmp_path):

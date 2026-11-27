@@ -80,7 +80,15 @@ FULL_LR = 1e-4  # pilot `full` recipe learning rate
 E3_SEEDS = (0, 1, 2)
 S2_SEEDS = (0,)
 ARMS = ("grid", "tuned", "probe", "full", "probe_random")
-ACCUM_KS = (2, 4, 8)  # micro-batch divisors tried by the second OOM recovery, in order
+# Micro-batch divisors tried by the second OOM recovery, in order. Measured on
+# unishape/HandOutlines fraction_1.0 (512-row logical batch, 677+1 tokens, RTX 2080 Ti
+# 10.57 GiB usable, probe 2026-11-27, experiments/reviews/phase1-signal2_fix4.md): the
+# retained activations of the split step are k-independent (token-embedding chunks
+# ~2.95 GiB + full-batch pre-transformer stage ~2.13 GiB), so only the chunked
+# transformer's per-micro-batch attention transient (~14 MiB/row) shrinks with k. k=8
+# (micro 64) still OOMs on the 898 MiB attention softmax; k=16 peaks at 8921 MiB,
+# k=32 at 8195 MiB, k=64 at 7651 MiB. The ladder therefore extends to 64.
+ACCUM_KS = (2, 4, 8, 16, 32, 64)
 PROBE_TEXT = "StandardScaler + LogisticRegression(max_iter=1000)"
 # Provenance of the second OOM recovery: training runs the model's exact stage split at k
 # micro-batches per logical batch (batch-coupled stages and the head stay full-batch; one
@@ -680,7 +688,7 @@ def oom_accum_retry_cells(runlog: Path) -> list[dict]:
 
 def run_oom_accum(tasks: list[dict], runner_for_k, runlog: Path, jobs: int = 1,
                   kind: str = KIND, on_append=None) -> list[RunRecord]:
-    """Run each task's cell with k = 2, 4, 8 ... until a non-OOM record; append every attempt."""
+    """Run each task's cell with its ks (ascending k ladder) until a non-OOM record; append every attempt."""
     jobs = max(1, min(jobs, get_settings().max_gpus))
     runlog = Path(runlog)
     new: list[RunRecord] = []
@@ -803,7 +811,7 @@ def main(argv: list[str] | None = None) -> int:
                           help="one grad_ckpt=True retry per latest uncheckpointed OOM cell")
     run_mode.add_argument("--oom-retry-accum", action="store_true",
                           help="second OOM recovery: latest-OOM cells rerun with exact "
-                               "stage-split micro-batching (k=2,4,8) plus grad_ckpt "
+                               "stage-split micro-batching (k=2,4,8,16,32,64) plus grad_ckpt "
                                "where supported, same config")
     ap.add_argument("--only", action="append", choices=ALL_EXPERIMENTS, default=None,
                     help="repeatable experiment filter; default all of E1, E2, E3 (E1b is opt-in)")
