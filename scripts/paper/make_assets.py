@@ -20,7 +20,8 @@ Outputs (written to --out, default `paper/generated`):
 Determinism: no timestamps, every iteration order sorted or fixed by a module constant.  The only
 RNG is the bootstrap, which uses `numpy.random.default_rng(0)` independently for every interval.
 Run: `python scripts/paper/make_assets.py --out paper/generated`.  Add `--strict` to exit non-zero
-when any data cell behind a paper table is missing (failed/OOM cells are excluded, never imputed).
+when any data cell behind a paper table is missing (a failed attempt leaves a missing cell only
+when no sibling config succeeded; nothing is imputed).
 """
 from __future__ import annotations
 
@@ -92,8 +93,6 @@ COVERAGE_ARM_LABEL = {**ARM_LABEL, "probe_random": "probe-random", "grid": "grid
 # Best-of comparison arms (all five models where they exist).  Every "best FM" in the paper uses
 # exactly this set, scored by its seed mean per dataset before taking the maximum.
 WTL_ARMS = ("full", "lora", "ft_tabpfn")
-# Kept for the per-seed reference deltas in tab_main; no "best FM" series uses it.
-FM_ARMS = ("probe", "head", "lora", "full", "ft_tabpfn", "tuned")
 # Arms with a measured GPU cost.  FT-TabPFN is a derived component of its parent full run: it is
 # reported on its own but never added to the GPU-hour total.  MR-Hydra is CPU-only.
 GPU_COST_ARMS = ("probe", "head", "lora", "full", "scratch", "grid", "tuned", "probe_random",
@@ -175,11 +174,12 @@ def _row(kind: str, record: dict) -> dict:
 
 
 def cells_frame(records: list[dict]) -> tuple[pd.DataFrame, dict]:
-    """Deduplicate to one cell per (kind, config) and drop every failed cell.
+    """Deduplicate to one cell per (kind, config) and drop every failed attempt.
 
     Rule (same as `tor/signal/signal2_report.py`): records sharing a config collapse to the last
-    `ok` record, preferring non-grad-checkpoint retries.  Failed cells (oom/error) are excluded
-    per cell, never imputed.
+    `ok` record, preferring non-grad-checkpoint retries.  A failed config is dropped; it leaves a
+    missing cell only when no sibling config (identical apart from gradient checkpointing) has an
+    `ok` record, and no value is ever imputed.
     """
     grouped: dict[tuple, list[dict]] = defaultdict(list)
     for record in records:
@@ -187,14 +187,22 @@ def cells_frame(records: list[dict]) -> tuple[pd.DataFrame, dict]:
 
     rows, dropped = [], Counter()
     failed_detail: Counter = Counter()
+    failed_recovered: Counter = Counter()
     ok_raw = 0
-    for (kind, _), group in sorted(grouped.items()):
+    for (kind, _key), group in sorted(grouped.items()):
         ok = [record for record in group if record.get("status") == "ok"]
         if not ok:
             dropped[kind] += 1
             last = group[-1]
-            failed_detail[(kind, (last.get("config") or {}).get("model"),
-                           last.get("status"))] += 1
+            key = (kind, (last.get("config") or {}).get("model"), last.get("status"))
+            failed_detail[key] += 1
+            # A failed attempt is not a missing cell when its sibling config (identical except
+            # for gradient checkpointing) has an ok record: that record is the cell used.
+            sibling = dict(last.get("config") or {})
+            sibling["grad_ckpt"] = not bool(sibling.get("grad_ckpt", False))
+            if any(record.get("status") == "ok"
+                   for record in grouped.get((kind, _config_key(sibling)), [])):
+                failed_recovered[key] += 1
             continue
         ok_raw += 1
         plain = [record for record in ok if not (record.get("config") or {}).get("grad_ckpt", False)]
@@ -208,6 +216,7 @@ def cells_frame(records: list[dict]) -> tuple[pd.DataFrame, dict]:
         "cells_ok": ok_raw,
         "failed_cells": dict(sorted(dropped.items())),
         "failed_detail": dict(sorted(failed_detail.items(), key=lambda item: str(item[0]))),
+        "failed_recovered": dict(sorted(failed_recovered.items(), key=lambda item: str(item[0]))),
         "cells_used": len(cells),
     }
     return cells, summary
@@ -239,14 +248,6 @@ def reference_table(cells: pd.DataFrame) -> pd.DataFrame:
     table = table.dropna(subset=list(REF_ARMS)).reset_index()
     table["best_free"] = table[list(REF_ARMS)].max(axis=1)
     return table
-
-
-def with_reference(cells: pd.DataFrame, refs: pd.DataFrame) -> pd.DataFrame:
-    merged = cells.merge(refs, on=["dataset", "budget", "seed"], how="inner")
-    merged["delta_rocketpfn"] = merged["accuracy"] - merged["rocketpfn"]
-    merged["delta_mr_hydra"] = merged["accuracy"] - merged["mr_hydra"]
-    merged["delta_best_free"] = merged["accuracy"] - merged["best_free"]
-    return merged
 
 
 def per_dataset_mean(frame: pd.DataFrame, column: str) -> pd.Series:
@@ -357,6 +358,21 @@ def paired_delta(left: pd.Series, right: pd.Series) -> pd.Series:
     """Per-dataset difference over the datasets present in both series."""
     index = left.index.intersection(right.index)
     return (left.reindex(index) - right.reindex(index)).dropna()
+
+
+def arm_reference_deltas(cells: pd.DataFrame, arm: str, model: str | None, budget: str,
+                         ref: str) -> pd.Series:
+    """One delta per dataset: seed-mean arm minus seed-mean reference on the same budget.
+
+    Both sides are averaged over their own seeds *first*, so a difference never mixes a
+    single-seed arm cell with a multi-seed reference cell (or vice versa); datasets where
+    either side has no cell are dropped, never imputed.  This is the one definition behind
+    every reference delta in the paper: the ``\\numFullDelta*`` macros, the ``FullStat*``
+    comparisons and the tab_main delta columns.
+    """
+    left = dataset_seed_mean(cells, arm, model, budget)
+    right = dataset_seed_mean(cells, ref, None, budget)
+    return paired_delta(left, right)
 
 
 def bootstrap_ci(values, resamples: int = BOOTSTRAP_RESAMPLES,
@@ -493,9 +509,8 @@ def add_statistics(book: NumberBook, cells: pd.DataFrame, refs: pd.DataFrame,
     raw = {}
     for model in ALL_MODELS:
         for budget in BUDGETS:
-            full = dataset_seed_mean(cells, "full", model, budget)
             for ref in REF_ARMS:
-                diffs = paired_delta(full, dataset_seed_mean(cells, ref, None, budget))
+                diffs = arm_reference_deltas(cells, "full", model, budget, ref)
                 if len(diffs) == 0:
                     continue
                 low, high = bootstrap_ci(diffs)
@@ -585,18 +600,18 @@ def build_numbers(cells: pd.DataFrame, metadata: pd.DataFrame) -> tuple[NumberBo
     book.count("NSeeds", len(seeds), "no pilot seeds")
     book.count("NModels", len(ALL_MODELS), "no models")
 
-    full = with_reference(_sel(cells, arm="full"), refs)
+    full = _sel(cells, arm="full")
     info["full_delta"] = {}
     for model in ALL_MODELS:
         for budget in BUDGETS:
-            sub = full[(full["model"] == model) & (full["budget"] == budget)]
             for ref in REF_ARMS:
                 name = f"FullDelta{MODEL_MACRO[model]}{BUDGET_MACRO[budget]}{REF_MACRO[ref]}"
-                value = _dataset_mean(sub, f"delta_{ref}")
+                diffs = arm_reference_deltas(cells, "full", model, budget, ref)
+                value = float(diffs.mean()) if len(diffs) else None
                 book.delta(name, value, f"no full fine-tune cells for {model} at {budget}")
                 info["full_delta"][(model, budget, ref)] = {
                     "mean_delta": value,
-                    "n_datasets": int(sub["dataset"].nunique()) if not sub.empty else 0,
+                    "n_datasets": int(len(diffs)),
                 }
 
     fm = best_fm_cells(cells, refs)
@@ -710,7 +725,9 @@ def build_numbers(cells: pd.DataFrame, metadata: pd.DataFrame) -> tuple[NumberBo
     book.hours("GpuHoursFtTabpfn", derived_hours, "no measured wall time for ft_tabpfn")
     info["derived_gpu_hours"] = derived_hours
 
-    for arm in ("mr_hydra", "rocketpfn"):
+    # CPU core-hours are defined only for MR-Hydra: it is the only CPU-only arm.  RocketPFN
+    # runs on the GPU and is reported in GPU-hours above.
+    for arm in ("mr_hydra",):
         sub = _sel(cells, arm=arm)
         if sub.empty or sub["cpu_cores"].isna().any() or sub["wall_s"].isna().any():
             value = None
@@ -742,26 +759,27 @@ def build_numbers(cells: pd.DataFrame, metadata: pd.DataFrame) -> tuple[NumberBo
 
 # ---------------------------------------------------------------- tables
 
-def table_main(cells: pd.DataFrame, refs: pd.DataFrame) -> str:
+def table_main(cells: pd.DataFrame) -> str:
     rows = [(model, arm) for model in BASE_MODELS for arm in MAIN_ARMS]
     rows += [("none", "mr_hydra"), ("none", "rocketpfn")]
-    merged = with_reference(cells, refs)
 
+    # Delta is the same seed-mean pairing as the FullDelta/FullStat macros; accuracy is the
+    # arm's own seed mean.  Both are reported on the common dataset block of every row.
+    deltas = {(model, arm, budget): arm_reference_deltas(cells, arm, model, budget, "rocketpfn")
+              for budget in BUDGETS for model, arm in rows}
     values: dict[tuple, dict] = {}
     n_datasets = {}
     for budget in BUDGETS:
-        present = {}
-        for model, arm in rows:
-            sub = merged[(merged["model"] == model) & (merged["arm"] == arm)]
-            present[(model, arm)] = set(sub[sub["budget"] == budget]["dataset"])
-        common = set.intersection(*present.values()) if present else set()
+        common = set.intersection(*[set(deltas[(model, arm, budget)].index)
+                                    for model, arm in rows])
         n_datasets[budget] = len(common)
         for model, arm in rows:
-            sub = merged[(merged["model"] == model) & (merged["arm"] == arm)
-                         & (merged["budget"] == budget) & merged["dataset"].isin(common)]
+            sub = _sel(cells, arm=arm, budget=budget, model=model)
+            sub = sub[sub["dataset"].isin(common)]
+            diffs = deltas[(model, arm, budget)].reindex(sorted(common))
             values[(model, arm, budget)] = {
                 "accuracy": _dataset_mean(sub, "accuracy"),
-                "delta": _dataset_mean(sub, "delta_rocketpfn"),
+                "delta": float(diffs.mean()) if len(diffs) else None,
             }
 
     lines = [
@@ -1356,6 +1374,9 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
     duplicates = summary["records_raw"] - summary["config_keys"]
     failed_cells = summary["config_keys"] - summary["cells_ok"]
     failed_detail = summary.get("failed_detail", {})
+    failed_recovered = summary.get("failed_recovered", {})
+    recovered_total = sum(failed_recovered.values())
+    unrecovered_total = failed_cells - recovered_total
     missing = missing_cells(cells)
     commit = _git_commit(runlog)
     commit_line = f"- Run-log commit: `{commit}`."
@@ -1397,16 +1418,23 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         f"- Distinct configs: {summary['config_keys']}. Records that repeat an earlier config "
         f"collapse to the last `ok` record of that config (preferring non-grad-checkpoint "
         f"retries): {duplicates} repeated record(s).",
-        f"- Configs with no `ok` record (excluded per cell, never imputed): {failed_cells}.",
+        f"- Configs with no `ok` record (failed attempts, never imputed): {failed_cells}.",
+        f"- Of those failed attempts, {recovered_total} have a successful sibling config (same "
+        f"dataset, budget, model, arm and seed; only the gradient-checkpointing flag differs), "
+        f"so {unrecovered_total} attempt(s) leave a missing data cell. A failed attempt only "
+        "removes a cell when no sibling succeeds.",
         f"- Cells with status `ok` and a finite accuracy: {summary['cells_used']}.",
         f"- Registered number macros: {len(book.items)}; macros without data (`--`): "
         f"{len(book.missing)}.",
-        "- Failed cells are excluded per cell and never imputed. Failed cells after the same "
-        "dedup (configs with no `ok` record):",
+        "- Failed attempts after the same dedup (configs with no `ok` record), recovered by a "
+        "gradient-checkpointed retry or by their non-checkpointed sibling where one succeeded:",
     ]
     for (kind, model, status), count in sorted(failed_detail.items(),
                                                key=lambda item: str(item[0])):
-        lines.append(f"  - {kind} / {model} / {status}: {count}")
+        recovered = int(failed_recovered.get((kind, model, status), 0))
+        lines.append(f"  - {kind} / {model} / {status}: {count} "
+                     f"(recovered by a sibling config: {recovered}, "
+                     f"still missing: {count - recovered})")
     lines += [
         "",
         "## Coverage",
@@ -1421,7 +1449,8 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "- Budgets: `per_class_5` = 5 examples per class (\u201cfive\u201d); `fraction_1.0` = full "
         "training split (\u201cfull\u201d).",
         "- Averaging order: average seeds first (one number per dataset), then datasets. Paired "
-        "comparisons use identical (dataset, budget, seed) cells only.",
+        "comparisons pair datasets at the same budget after each side is averaged over its own "
+        "seeds (identical `FullDelta*`/`FullStat*` definition).",
         "- Best training-free (`best free`) = max(seed-mean RocketPFN, seed-mean MR-Hydra) per "
         "(dataset, budget).",
         "- Best FM = max over the seed means of {full, LoRA, FT-TabPFN} over all five models "
@@ -1500,8 +1529,9 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "MR-Hydra and RocketPFN.",
         "- Datasets: restricted to the intersection of datasets where every listed row has at "
         "least one ok cell at that budget (denominators in the caption).",
-        "- Cells: mean accuracy over seeds then datasets; delta vs RocketPFN per "
-        "(dataset, budget, seed), then the same averaging.",
+        "- Cells: mean accuracy over seeds then datasets; delta vs RocketPFN is the seed-mean "
+        "difference per dataset (the same definition as the `\\numFullDelta*` macros), then the "
+        "mean over the common dataset block.",
         "",
         "### tab_pretrain.tex",
         "",
@@ -1565,8 +1595,9 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "",
         "### Missing cells",
         "",
-        "- Failed/OOM cells are read as missing and never imputed. Every missing data cell behind "
-        "a paper table is listed here; `--strict` exits non-zero while any remains.",
+        "- A data cell is missing only when its failed attempts have no successful sibling "
+        "config; nothing is imputed. Every missing data cell behind a paper table is listed "
+        "here; `--strict` exits non-zero while any remains.",
     ]
     if missing:
         for entry in missing:
@@ -1580,10 +1611,12 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "### UniShape OOM cells",
         "",
         commit_line,
-        "- UniShape records with a failed status are excluded per cell; no value is imputed.",
-        "- Failed cells after dedup: " + (", ".join(f"{status} x{count}" for status, count
-                                                   in sorted(unishape_failed.items())) or "none") + ".",
-        "- Datasets contributing after exclusion:",
+        "- UniShape failed attempts are recovered by a sibling config that succeeded (with or "
+        "without gradient checkpointing); no value is imputed.",
+        "- Failed attempts after dedup: " + (", ".join(f"{status} x{count}" for status, count
+                                                   in sorted(unishape_failed.items())) or "none")
+        + ".",
+        "- Datasets contributing after dedup:",
     ] + unishape_lines + [
         "",
         "## Missing numbers",
@@ -1617,7 +1650,7 @@ def main(argv: list[str] | None = None) -> int:
 
     (args.out / "numbers.tex").write_text(
         book.render(f"{args.runlog} @ {_git_commit(args.runlog)}"), encoding="utf-8")
-    (args.out / "tab_main.tex").write_text(table_main(cells, refs), encoding="utf-8")
+    (args.out / "tab_main.tex").write_text(table_main(cells), encoding="utf-8")
     (args.out / "tab_pretrain.tex").write_text(table_pretrain(cells), encoding="utf-8")
     (args.out / "tab_stats.tex").write_text(table_stats(infos), encoding="utf-8")
     (args.out / "tab_oracle.tex").write_text(table_oracle(infos["stats"]), encoding="utf-8")
@@ -1631,7 +1664,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"wrote {len(list(args.out.iterdir()))} files to {args.out}")
     if missing:
         print(f"warning: {len(missing)} missing data cell(s) behind paper tables "
-              "(listed in provenance.md); failed/OOM cells are excluded, never imputed")
+              "(listed in provenance.md); failed attempts are recovered by sibling configs "
+              "where one succeeded, and nothing is imputed")
         if args.strict:
             print("error: --strict and missing cells", flush=True)
             return 1

@@ -1,8 +1,8 @@
 """Tests for scripts/paper/make_assets.py on a synthetic run log.
 
-Covers the two rules the paper numbers hinge on: cells are paired by
-(dataset, budget, seed), seeds are averaged first and datasets second, and the
-win/tie/loss thresholds are inclusive at +-0.01.
+Covers the two rules the paper numbers hinge on: each side is averaged over its own
+seeds per dataset and paired by dataset at the same budget, and datasets are averaged
+last; and the win/tie/loss thresholds are inclusive at +-0.01.
 """
 from __future__ import annotations
 
@@ -69,6 +69,63 @@ def test_seeds_averaged_first_then_datasets():
     assert info["full_delta"][("mantisv2", "per_class_5", "rocketpfn")]["mean_delta"] == pytest.approx(0.085)
     # mr_hydra reference: (0.11 + 0.13) / 2 = 0.12 on A, 0.07 on B -> mean 0.095
     assert values["numFullDeltaMantisFiveMrhydra"] == "+0.095"
+
+
+def test_full_delta_and_full_stat_share_one_seed_mean_definition():
+    """Every FullDelta macro must equal its FullStat*Mean partner (one definition, R1 style).
+
+    Here the full arm has one seed and the references three, so a seed-level merge would compare
+    full's seed-0 cell with the reference's seed-0 cell only, while the paired statistics use the
+    reference's seed mean.  Both must average each side over its own seeds first.
+    """
+    models = make_assets.ALL_MODELS
+    records = []
+    for model in models:
+        for budget in make_assets.BUDGETS:
+            for ds, value in (("A", 0.60), ("B", 0.64)):
+                records.append(record(ds, budget, model, "full", 0, value))
+    for budget in make_assets.BUDGETS:
+        for ds in ("A", "B"):
+            for seed in (0, 1, 2):
+                records.append(record(ds, budget, "none", "rocketpfn", seed, 0.55 + 0.01 * seed))
+                records.append(record(ds, budget, "none", "mr_hydra", seed, 0.50 + 0.01 * seed))
+    cells, _ = cells_of(records)
+    values, info, _ = numbers(cells, meta(("A", 100.0), ("B", 200.0)))
+    pairs = 0
+    for model in models:
+        for budget in make_assets.BUDGETS:
+            for ref in make_assets.REF_ARMS:
+                suffix = (f"{make_assets.MODEL_MACRO[model]}"
+                          f"{make_assets.BUDGET_MACRO[budget]}{make_assets.REF_MACRO[ref]}")
+                assert values[f"numFullDelta{suffix}"] == values[f"numFullStat{suffix}Mean"], suffix
+                pairs += 1
+    assert pairs == len(models) * len(make_assets.BUDGETS) * len(make_assets.REF_ARMS)
+    # rocketpfn seed mean = 0.56 on both datasets; full mean = 0.62 -> +0.060.
+    assert values["numFullDeltaUnishapeFiveRocketpfn"] == "+0.060"
+
+
+def test_tab_main_full_row_matches_full_stat_definition():
+    records = []
+    for model in make_assets.BASE_MODELS:
+        for budget in make_assets.BUDGETS:
+            for ds in ("A", "B"):
+                for arm in make_assets.MAIN_ARMS:
+                    records.append(record(ds, budget, model, arm, 0, 0.60))
+    for budget in make_assets.BUDGETS:
+        for ds in ("A", "B"):
+            for seed in (0, 1, 2):
+                records.append(record(ds, budget, "none", "rocketpfn", seed, 0.55))
+                records.append(record(ds, budget, "none", "mr_hydra", seed, 0.52))
+    cells, _ = cells_of(records)
+    values, _, _ = numbers(cells, meta(("A", 100.0), ("B", 200.0)))
+    tex = make_assets.table_main(cells)
+    full_rows = [line for line in tex.splitlines() if line.startswith("full & ")]
+    assert len(full_rows) == len(make_assets.BASE_MODELS)
+    for model, row in zip(make_assets.BASE_MODELS, full_rows):
+        cells_row = [part.strip() for part in row.rstrip(" \\").split("&")]
+        macro = make_assets.MODEL_MACRO[model]
+        assert cells_row[2] == values[f"numFullDelta{macro}FiveRocketpfn"], model
+        assert cells_row[4] == values[f"numFullDelta{macro}FullRocketpfn"], model
 
 
 def test_wtl_thresholds_are_inclusive():
