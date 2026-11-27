@@ -70,24 +70,26 @@ regenerated from the run log, none typed.
 ## 3. Build
 
 `latexmk` is **not installed** on this host (`/usr/bin/latexmk` absent). `pdflatex` exists, but the
-TeX Live tree is `texlive-latex-base` only: `booktabs.sty`, `xcolor.sty` and hyperref's
-`pdftexcmds.sty` / `infwarerr.sty` are missing, so the paper cannot be built as-is and nothing may
-be installed. Best-effort structural build: a copy in `/tmp/paperbuild` with local stub packages
-(booktabs rules drawn as `\hline`/`\cline`, hyperref and xcolor made no-ops; `paper/main.tex`,
-`paper/refs.bib` and `paper/generated/` untouched). Results of that build
-(`pdflatex` → `bibtex` → `pdflatex` ×2):
+system TeX tree is `texlive-latex-base` only: `booktabs.sty`, `xcolor.sty` and hyperref's
+`pdftexcmds.sty` / `infwarerr.sty` are missing, and nothing may be installed. A faithful build was
+still possible without installing anything: a cached tectonic bundle on the host
+(`~/.cache/tectonic/bundles/data/…`, read-only) supplies the real `booktabs.sty` and hyperref's
+dependency chain; the system hyperref 7.00n is kept (the bundle's hyperref mismatches the system
+`hpdftex.def`), and only `xcolor.sty` is a no-op stub, which affects just the three `\todo` colour
+markers (text unchanged). Build in `/tmp/paperbuild2` (`pdflatex` → `bibtex` → `pdflatex` ×2);
+`paper/main.tex`, `paper/refs.bib` and `paper/generated/` untouched.
 
-- **Body:** 4 pages before the references; `References` starts on page 4 (after Section 5,
-  Limitations), total PDF 6 pages.
+- **Body:** 4 pages (pages 1–4, ending with Section 5, Limitations); `References` starts on
+  page 5; total PDF 6 pages.
 - **LaTeX errors:** none (`^!` count 0). No undefined `\num...` macros, no undefined citations.
 - **Undefined references:** 1 — `\ref{tab:stats}` (`paper/main.tex:81`) has no matching label; the
   generated tables define `tab:stats-full`, `tab:stats-bestfm`, `tab:stats-pretrain`,
   `tab:stats-oracle`. The fix is `tab:stats-full` (not applied: `main.tex` is off-limits in this task).
-- **Overfull boxes:** 0 (so none >5 pt) in the stub build; booktabs' own spacing could add
-  negligible differences, but no table content reaches the margin.
+- **Overfull boxes:** 0, so none >5 pt.
 
-Caveat: because `latexmk` and two packages are missing, the page/box numbers come from the stub
-build, not from a faithful `booktabs` build. No PDF was committed.
+Because `latexmk` is missing, `latexmk -pdf -interaction=nonstopmode main.tex` could not be run
+verbatim; the numbers above come from the equivalent `pdflatex`/`bibtex` sequence. No PDF was
+committed (the build tree is outside the repo).
 
 ## 4. Critical-difference data and the 20-dataset selection
 
