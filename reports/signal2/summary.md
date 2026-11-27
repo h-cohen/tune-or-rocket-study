@@ -1,17 +1,17 @@
-# Phase 1 signal2 summary (E1-E3, E1b)
+# Phase 1 signal2 summary (E1-E3, E1b, E1c)
 
 Exploratory data. Accuracy on the held-out 30% of the TRAIN split only; the official test split is never read. Gate verdicts are computed mechanically from the fixed thresholds of the spec. No interpretation.
 
 ## Counts
 
-- signal2 cells (deduplicated): 2185
-- Ok cells with accuracy: 2118
+- signal2 cells (deduplicated): 2667
+- Ok cells with accuracy: 2598
 - Ok cells without accuracy: 0
 - Datasets: 20 (Car, DistalPhalanxOutlineAgeGroup, ElectricDevices, FreezerRegularTrain, GunPoint, GunPointAgeSpan, HandOutlines, Lightning2, MiddlePhalanxOutlineAgeGroup, MixedShapesRegularTrain, ScreenType, SemgHandGenderCh2, SemgHandSubjectCh2, ToeSegmentation2, TwoLeadECG, TwoPatterns, UWaveGestureLibraryAll, UWaveGestureLibraryX, UWaveGestureLibraryZ, WormsTwoClass)
-- Cells by experiment: {'E1': 560, 'E1b': 507, 'E2': 518, 'E3': 600}
+- Cells by experiment: {'E1': 560, 'E1b': 507, 'E1c': 480, 'E2': 520, 'E3': 600}
 - Failed/missing cells by status:
-  - oom: 67
-- OOM-accumulation recovered cells: 14 (extra.oom_accum; stage-split micro-batching: per-row stages per chunk, batch-coupled stages and the head full-batch; chunked stages redraw dropout masks)
+  - oom: 69
+- OOM-accumulation recovered cells: 44 (extra.oom_accum; stage-split micro-batching: per-row stages per chunk, batch-coupled stages and the head full-batch; chunked stages redraw dropout masks)
 
 ## E2 model status
 
@@ -50,6 +50,14 @@ Exploratory data. Accuracy on the held-out 30% of the TRAIN split only; the offi
 | E1b | moment-large | grid | per_class_5 | rocketpfn | -0.0688 | 0.1101 | 5 | 2 | 13 | 20 |
 | E1b | unishape | grid | per_class_5 | mr_hydra | -0.0642 | 0.1133 | 3 | 3 | 14 | 20 |
 | E1b | unishape | grid | per_class_5 | rocketpfn | -0.0668 | 0.1104 | 4 | 0 | 16 | 20 |
+| E1c | mantisv2 | grid | fraction_1.0 | mr_hydra | -0.0065 | 0.0444 | 4 | 7 | 9 | 20 |
+| E1c | mantisv2 | grid | fraction_1.0 | rocketpfn | -0.0264 | 0.0523 | 3 | 6 | 11 | 20 |
+| E1c | moment-base | grid | fraction_1.0 | mr_hydra | -0.0379 | 0.0606 | 2 | 5 | 13 | 20 |
+| E1c | moment-base | grid | fraction_1.0 | rocketpfn | -0.0578 | 0.0735 | 2 | 5 | 13 | 20 |
+| E1c | moment-large | grid | fraction_1.0 | mr_hydra | -0.0496 | 0.0884 | 3 | 4 | 13 | 20 |
+| E1c | moment-large | grid | fraction_1.0 | rocketpfn | -0.0695 | 0.0938 | 2 | 4 | 14 | 20 |
+| E1c | unishape | grid | fraction_1.0 | mr_hydra | -0.0517 | 0.0455 | 0 | 5 | 15 | 20 |
+| E1c | unishape | grid | fraction_1.0 | rocketpfn | -0.0715 | 0.0688 | 0 | 3 | 17 | 20 |
 | E2 | moment-large | full | fraction_1.0 | mr_hydra | -0.0429 | 0.0734 | 2 | 6 | 12 | 20 |
 | E2 | moment-large | full | fraction_1.0 | rocketpfn | -0.0628 | 0.0851 | 1 | 6 | 13 | 20 |
 | E2 | moment-large | full | per_class_5 | mr_hydra | -0.0686 | 0.1091 | 3 | 2 | 15 | 20 |
@@ -151,7 +159,7 @@ Gap pairs each probe_random record with the probe record of the same model, data
 
 ## Oracle over the 6 configs (optimistic; never used for a gate)
 
-Covers E1, E2 and E1b at both budgets; the E1b cells contribute only here.
+Covers E1, E2, E1b and E1c at both budgets. At fraction_1.0 only full-data grid cells count (E1c, plus E1b for chronos-bolt-base); the E1/E2 cells trained on the inner 80% are excluded. At per_class_5 no inner split is used.
 
 | model | dataset | budget | best lr | epoch multiple | best accuracy | best-free | Δ |
 |---|---|---|---:|---:|---:|---:|---:|
@@ -195,11 +203,11 @@ Covers E1, E2 and E1b at both budgets; the E1b cells contribute only here.
 | chronos-bolt-base | UWaveGestureLibraryZ | per_class_5 | 0.0003 | 1 | 0.6245 | 0.6766 | -0.0520 |
 | chronos-bolt-base | WormsTwoClass | fraction_1.0 | 0.0001 | 1 | 0.7091 | 0.7091 | 0.0000 |
 | chronos-bolt-base | WormsTwoClass | per_class_5 | 3e-05 | 1 | 0.5818 | 0.6909 | -0.1091 |
-| mantisv2 | Car | fraction_1.0 | 0.0003 | 1 | 0.8333 | 1.0000 | -0.1667 |
+| mantisv2 | Car | fraction_1.0 | 0.0001 | 3 | 0.9444 | 1.0000 | -0.0556 |
 | mantisv2 | Car | per_class_5 | 3e-05 | 1 | 0.7222 | 0.8889 | -0.1667 |
-| mantisv2 | DistalPhalanxOutlineAgeGroup | fraction_1.0 | 0.0003 | 3 | 0.8667 | 0.8750 | -0.0083 |
+| mantisv2 | DistalPhalanxOutlineAgeGroup | fraction_1.0 | 0.0003 | 1 | 0.8500 | 0.8750 | -0.0250 |
 | mantisv2 | DistalPhalanxOutlineAgeGroup | per_class_5 | 0.0003 | 1 | 0.8833 | 0.8583 | 0.0250 |
-| mantisv2 | ElectricDevices | fraction_1.0 | 0.0003 | 3 | 0.9047 | 0.9197 | -0.0149 |
+| mantisv2 | ElectricDevices | fraction_1.0 | 0.0003 | 3 | 0.9092 | 0.9197 | -0.0105 |
 | mantisv2 | ElectricDevices | per_class_5 | 0.0001 | 1 | 0.5839 | 0.6511 | -0.0672 |
 | mantisv2 | FreezerRegularTrain | fraction_1.0 | 3e-05 | 1 | 0.9773 | 0.9773 | 0.0000 |
 | mantisv2 | FreezerRegularTrain | per_class_5 | 3e-05 | 1 | 0.8636 | 0.9773 | -0.1136 |
@@ -207,19 +215,19 @@ Covers E1, E2 and E1b at both budgets; the E1b cells contribute only here.
 | mantisv2 | GunPoint | per_class_5 | 3e-05 | 1 | 1.0000 | 1.0000 | 0.0000 |
 | mantisv2 | GunPointAgeSpan | fraction_1.0 | 3e-05 | 1 | 1.0000 | 0.9750 | 0.0250 |
 | mantisv2 | GunPointAgeSpan | per_class_5 | 3e-05 | 1 | 0.9000 | 0.8000 | 0.1000 |
-| mantisv2 | HandOutlines | fraction_1.0 | 0.0001 | 1 | 0.9533 | 0.9800 | -0.0267 |
+| mantisv2 | HandOutlines | fraction_1.0 | 0.0001 | 1 | 0.9667 | 0.9800 | -0.0133 |
 | mantisv2 | HandOutlines | per_class_5 | 0.0003 | 3 | 0.8533 | 0.7800 | 0.0733 |
-| mantisv2 | Lightning2 | fraction_1.0 | 0.0003 | 3 | 1.0000 | 0.9444 | 0.0556 |
+| mantisv2 | Lightning2 | fraction_1.0 | 0.0003 | 1 | 0.8889 | 0.9444 | -0.0556 |
 | mantisv2 | Lightning2 | per_class_5 | 0.0001 | 1 | 0.8889 | 0.7778 | 0.1111 |
-| mantisv2 | MiddlePhalanxOutlineAgeGroup | fraction_1.0 | 3e-05 | 3 | 0.7815 | 0.7815 | 0.0000 |
+| mantisv2 | MiddlePhalanxOutlineAgeGroup | fraction_1.0 | 0.0001 | 1 | 0.8067 | 0.7815 | 0.0252 |
 | mantisv2 | MiddlePhalanxOutlineAgeGroup | per_class_5 | 0.0003 | 1 | 0.7311 | 0.7563 | -0.0252 |
-| mantisv2 | MixedShapesRegularTrain | fraction_1.0 | 0.0001 | 1 | 0.9800 | 0.9933 | -0.0133 |
+| mantisv2 | MixedShapesRegularTrain | fraction_1.0 | 0.0001 | 1 | 0.9733 | 0.9933 | -0.0200 |
 | mantisv2 | MixedShapesRegularTrain | per_class_5 | 3e-05 | 3 | 0.8667 | 0.9133 | -0.0467 |
-| mantisv2 | ScreenType | fraction_1.0 | 3e-05 | 3 | 0.6842 | 0.8421 | -0.1579 |
+| mantisv2 | ScreenType | fraction_1.0 | 0.0003 | 1 | 0.6930 | 0.8421 | -0.1491 |
 | mantisv2 | ScreenType | per_class_5 | 0.0001 | 3 | 0.4035 | 0.4825 | -0.0789 |
-| mantisv2 | SemgHandGenderCh2 | fraction_1.0 | 3e-05 | 3 | 0.9222 | 0.9667 | -0.0444 |
+| mantisv2 | SemgHandGenderCh2 | fraction_1.0 | 0.0001 | 1 | 0.9333 | 0.9667 | -0.0333 |
 | mantisv2 | SemgHandGenderCh2 | per_class_5 | 3e-05 | 3 | 0.7000 | 0.7556 | -0.0556 |
-| mantisv2 | SemgHandSubjectCh2 | fraction_1.0 | 0.0003 | 1 | 0.8815 | 0.9407 | -0.0593 |
+| mantisv2 | SemgHandSubjectCh2 | fraction_1.0 | 0.0003 | 1 | 0.9185 | 0.9407 | -0.0222 |
 | mantisv2 | SemgHandSubjectCh2 | per_class_5 | 3e-05 | 1 | 0.5333 | 0.7407 | -0.2074 |
 | mantisv2 | ToeSegmentation2 | fraction_1.0 | 3e-05 | 1 | 0.9000 | 0.9000 | 0.0000 |
 | mantisv2 | ToeSegmentation2 | per_class_5 | 0.0001 | 1 | 1.0000 | 0.8000 | 0.2000 |
@@ -227,131 +235,131 @@ Covers E1, E2 and E1b at both budgets; the E1b cells contribute only here.
 | mantisv2 | TwoLeadECG | per_class_5 | 3e-05 | 1 | 1.0000 | 1.0000 | 0.0000 |
 | mantisv2 | TwoPatterns | fraction_1.0 | 0.0001 | 1 | 1.0000 | 1.0000 | 0.0000 |
 | mantisv2 | TwoPatterns | per_class_5 | 0.0001 | 3 | 0.7767 | 0.8467 | -0.0700 |
-| mantisv2 | UWaveGestureLibraryAll | fraction_1.0 | 0.0001 | 3 | 0.9628 | 0.9703 | -0.0074 |
+| mantisv2 | UWaveGestureLibraryAll | fraction_1.0 | 0.0003 | 3 | 0.9554 | 0.9703 | -0.0149 |
 | mantisv2 | UWaveGestureLibraryAll | per_class_5 | 0.0003 | 1 | 0.7026 | 0.9182 | -0.2156 |
-| mantisv2 | UWaveGestureLibraryX | fraction_1.0 | 0.0003 | 1 | 0.8439 | 0.8810 | -0.0372 |
+| mantisv2 | UWaveGestureLibraryX | fraction_1.0 | 0.0001 | 1 | 0.8476 | 0.8810 | -0.0335 |
 | mantisv2 | UWaveGestureLibraryX | per_class_5 | 0.0001 | 1 | 0.6989 | 0.7472 | -0.0483 |
-| mantisv2 | UWaveGestureLibraryZ | fraction_1.0 | 0.0001 | 3 | 0.7918 | 0.7658 | 0.0260 |
+| mantisv2 | UWaveGestureLibraryZ | fraction_1.0 | 0.0003 | 1 | 0.7918 | 0.7658 | 0.0260 |
 | mantisv2 | UWaveGestureLibraryZ | per_class_5 | 0.0003 | 3 | 0.6506 | 0.6766 | -0.0260 |
-| mantisv2 | WormsTwoClass | fraction_1.0 | 0.0001 | 1 | 0.7273 | 0.7091 | 0.0182 |
+| mantisv2 | WormsTwoClass | fraction_1.0 | 0.0003 | 1 | 0.7273 | 0.7091 | 0.0182 |
 | mantisv2 | WormsTwoClass | per_class_5 | 3e-05 | 1 | 0.6000 | 0.6909 | -0.0909 |
-| moment-base | Car | fraction_1.0 | 0.0001 | 1 | 0.7778 | 1.0000 | -0.2222 |
+| moment-base | Car | fraction_1.0 | 3e-05 | 1 | 0.8889 | 1.0000 | -0.1111 |
 | moment-base | Car | per_class_5 | 3e-05 | 1 | 0.7222 | 0.8889 | -0.1667 |
-| moment-base | DistalPhalanxOutlineAgeGroup | fraction_1.0 | 0.0003 | 3 | 0.8667 | 0.8750 | -0.0083 |
+| moment-base | DistalPhalanxOutlineAgeGroup | fraction_1.0 | 3e-05 | 1 | 0.8500 | 0.8750 | -0.0250 |
 | moment-base | DistalPhalanxOutlineAgeGroup | per_class_5 | 0.0001 | 1 | 0.8583 | 0.8583 | 0.0000 |
-| moment-base | ElectricDevices | fraction_1.0 | 0.0001 | 1 | 0.8524 | 0.9197 | -0.0672 |
+| moment-base | ElectricDevices | fraction_1.0 | 3e-05 | 1 | 0.8513 | 0.9197 | -0.0684 |
 | moment-base | ElectricDevices | per_class_5 | 3e-05 | 3 | 0.5133 | 0.6511 | -0.1378 |
 | moment-base | FreezerRegularTrain | fraction_1.0 | 3e-05 | 1 | 1.0000 | 0.9773 | 0.0227 |
 | moment-base | FreezerRegularTrain | per_class_5 | 3e-05 | 1 | 0.9091 | 0.9773 | -0.0682 |
 | moment-base | GunPoint | fraction_1.0 | 3e-05 | 1 | 1.0000 | 1.0000 | 0.0000 |
 | moment-base | GunPoint | per_class_5 | 3e-05 | 1 | 1.0000 | 1.0000 | 0.0000 |
-| moment-base | GunPointAgeSpan | fraction_1.0 | 0.0001 | 3 | 0.9750 | 0.9750 | 0.0000 |
+| moment-base | GunPointAgeSpan | fraction_1.0 | 3e-05 | 1 | 0.9750 | 0.9750 | 0.0000 |
 | moment-base | GunPointAgeSpan | per_class_5 | 0.0001 | 1 | 0.7500 | 0.8000 | -0.0500 |
-| moment-base | HandOutlines | fraction_1.0 | 0.0001 | 3 | 0.9600 | 0.9800 | -0.0200 |
+| moment-base | HandOutlines | fraction_1.0 | 3e-05 | 3 | 0.9433 | 0.9800 | -0.0367 |
 | moment-base | HandOutlines | per_class_5 | 0.0001 | 1 | 0.8833 | 0.7800 | 0.1033 |
-| moment-base | Lightning2 | fraction_1.0 | 3e-05 | 1 | 0.8889 | 0.9444 | -0.0556 |
+| moment-base | Lightning2 | fraction_1.0 | 0.0001 | 3 | 0.8889 | 0.9444 | -0.0556 |
 | moment-base | Lightning2 | per_class_5 | 0.0003 | 1 | 0.8889 | 0.7778 | 0.1111 |
-| moment-base | MiddlePhalanxOutlineAgeGroup | fraction_1.0 | 0.0001 | 1 | 0.8067 | 0.7815 | 0.0252 |
+| moment-base | MiddlePhalanxOutlineAgeGroup | fraction_1.0 | 3e-05 | 1 | 0.8067 | 0.7815 | 0.0252 |
 | moment-base | MiddlePhalanxOutlineAgeGroup | per_class_5 | 3e-05 | 1 | 0.7983 | 0.7563 | 0.0420 |
-| moment-base | MixedShapesRegularTrain | fraction_1.0 | 0.0003 | 3 | 0.9333 | 0.9933 | -0.0600 |
+| moment-base | MixedShapesRegularTrain | fraction_1.0 | 3e-05 | 3 | 0.9467 | 0.9933 | -0.0467 |
 | moment-base | MixedShapesRegularTrain | per_class_5 | 3e-05 | 3 | 0.8133 | 0.9133 | -0.1000 |
-| moment-base | ScreenType | fraction_1.0 | 3e-05 | 3 | 0.6316 | 0.8421 | -0.2105 |
+| moment-base | ScreenType | fraction_1.0 | 0.0001 | 1 | 0.6228 | 0.8421 | -0.2193 |
 | moment-base | ScreenType | per_class_5 | 0.0003 | 1 | 0.4211 | 0.4825 | -0.0614 |
-| moment-base | SemgHandGenderCh2 | fraction_1.0 | 3e-05 | 3 | 0.8222 | 0.9667 | -0.1444 |
+| moment-base | SemgHandGenderCh2 | fraction_1.0 | 0.0001 | 3 | 0.8778 | 0.9667 | -0.0889 |
 | moment-base | SemgHandGenderCh2 | per_class_5 | 0.0003 | 1 | 0.6556 | 0.7556 | -0.1000 |
-| moment-base | SemgHandSubjectCh2 | fraction_1.0 | 3e-05 | 1 | 0.8000 | 0.9407 | -0.1407 |
+| moment-base | SemgHandSubjectCh2 | fraction_1.0 | 0.0001 | 3 | 0.8148 | 0.9407 | -0.1259 |
 | moment-base | SemgHandSubjectCh2 | per_class_5 | 0.0001 | 3 | 0.5037 | 0.7407 | -0.2370 |
 | moment-base | ToeSegmentation2 | fraction_1.0 | 3e-05 | 1 | 0.9000 | 0.9000 | 0.0000 |
 | moment-base | ToeSegmentation2 | per_class_5 | 3e-05 | 1 | 0.9000 | 0.8000 | 0.1000 |
-| moment-base | TwoLeadECG | fraction_1.0 | 3e-05 | 1 | 0.8571 | 1.0000 | -0.1429 |
+| moment-base | TwoLeadECG | fraction_1.0 | 3e-05 | 1 | 1.0000 | 1.0000 | 0.0000 |
 | moment-base | TwoLeadECG | per_class_5 | 3e-05 | 1 | 0.8571 | 1.0000 | -0.1429 |
 | moment-base | TwoPatterns | fraction_1.0 | 3e-05 | 1 | 1.0000 | 1.0000 | 0.0000 |
 | moment-base | TwoPatterns | per_class_5 | 0.0003 | 3 | 0.6633 | 0.8467 | -0.1833 |
-| moment-base | UWaveGestureLibraryAll | fraction_1.0 | 0.0001 | 1 | 0.9591 | 0.9703 | -0.0112 |
+| moment-base | UWaveGestureLibraryAll | fraction_1.0 | 3e-05 | 3 | 0.9628 | 0.9703 | -0.0074 |
 | moment-base | UWaveGestureLibraryAll | per_class_5 | 0.0003 | 1 | 0.6914 | 0.9182 | -0.2268 |
-| moment-base | UWaveGestureLibraryX | fraction_1.0 | 0.0001 | 1 | 0.8216 | 0.8810 | -0.0595 |
+| moment-base | UWaveGestureLibraryX | fraction_1.0 | 0.0003 | 1 | 0.8327 | 0.8810 | -0.0483 |
 | moment-base | UWaveGestureLibraryX | per_class_5 | 0.0001 | 1 | 0.7026 | 0.7472 | -0.0446 |
-| moment-base | UWaveGestureLibraryZ | fraction_1.0 | 0.0003 | 3 | 0.7361 | 0.7658 | -0.0297 |
+| moment-base | UWaveGestureLibraryZ | fraction_1.0 | 0.0001 | 3 | 0.7323 | 0.7658 | -0.0335 |
 | moment-base | UWaveGestureLibraryZ | per_class_5 | 0.0001 | 1 | 0.6580 | 0.6766 | -0.0186 |
-| moment-base | WormsTwoClass | fraction_1.0 | 3e-05 | 1 | 0.7455 | 0.7091 | 0.0364 |
+| moment-base | WormsTwoClass | fraction_1.0 | 0.0001 | 1 | 0.7455 | 0.7091 | 0.0364 |
 | moment-base | WormsTwoClass | per_class_5 | 0.0001 | 1 | 0.7091 | 0.6909 | 0.0182 |
-| moment-large | Car | fraction_1.0 | 0.0001 | 1 | 0.8889 | 1.0000 | -0.1111 |
+| moment-large | Car | fraction_1.0 | 0.0001 | 1 | 0.7222 | 1.0000 | -0.2778 |
 | moment-large | Car | per_class_5 | 3e-05 | 1 | 0.6667 | 0.8889 | -0.2222 |
-| moment-large | DistalPhalanxOutlineAgeGroup | fraction_1.0 | 0.0003 | 1 | 0.8500 | 0.8750 | -0.0250 |
+| moment-large | DistalPhalanxOutlineAgeGroup | fraction_1.0 | 0.0003 | 1 | 0.8417 | 0.8750 | -0.0333 |
 | moment-large | DistalPhalanxOutlineAgeGroup | per_class_5 | 3e-05 | 3 | 0.8750 | 0.8583 | 0.0167 |
-| moment-large | ElectricDevices | fraction_1.0 | 0.0001 | 1 | 0.8412 | 0.9197 | -0.0784 |
+| moment-large | ElectricDevices | fraction_1.0 | 0.0001 | 1 | 0.8573 | 0.9197 | -0.0624 |
 | moment-large | ElectricDevices | per_class_5 | 0.0001 | 3 | 0.5331 | 0.6511 | -0.1180 |
 | moment-large | FreezerRegularTrain | fraction_1.0 | 3e-05 | 1 | 1.0000 | 0.9773 | 0.0227 |
 | moment-large | FreezerRegularTrain | per_class_5 | 3e-05 | 1 | 0.8636 | 0.9773 | -0.1136 |
 | moment-large | GunPoint | fraction_1.0 | 3e-05 | 1 | 1.0000 | 1.0000 | 0.0000 |
 | moment-large | GunPoint | per_class_5 | 0.0003 | 1 | 1.0000 | 1.0000 | 0.0000 |
-| moment-large | GunPointAgeSpan | fraction_1.0 | 3e-05 | 1 | 0.9750 | 0.9750 | 0.0000 |
+| moment-large | GunPointAgeSpan | fraction_1.0 | 0.0001 | 1 | 0.9750 | 0.9750 | 0.0000 |
 | moment-large | GunPointAgeSpan | per_class_5 | 3e-05 | 1 | 0.7750 | 0.8000 | -0.0250 |
-| moment-large | HandOutlines | fraction_1.0 | 3e-05 | 3 | 0.9133 | 0.9800 | -0.0667 |
+| moment-large | HandOutlines | fraction_1.0 | 3e-05 | 3 | 0.9300 | 0.9800 | -0.0500 |
 | moment-large | HandOutlines | per_class_5 | 0.0001 | 1 | 0.8767 | 0.7800 | 0.0967 |
 | moment-large | Lightning2 | fraction_1.0 | 3e-05 | 1 | 0.8889 | 0.9444 | -0.0556 |
 | moment-large | Lightning2 | per_class_5 | 0.0003 | 1 | 0.8889 | 0.7778 | 0.1111 |
-| moment-large | MiddlePhalanxOutlineAgeGroup | fraction_1.0 | 0.0003 | 3 | 0.8067 | 0.7815 | 0.0252 |
+| moment-large | MiddlePhalanxOutlineAgeGroup | fraction_1.0 | 0.0001 | 3 | 0.7899 | 0.7815 | 0.0084 |
 | moment-large | MiddlePhalanxOutlineAgeGroup | per_class_5 | 0.0003 | 1 | 0.7983 | 0.7563 | 0.0420 |
-| moment-large | MixedShapesRegularTrain | fraction_1.0 | 3e-05 | 3 | 0.9333 | 0.9933 | -0.0600 |
+| moment-large | MixedShapesRegularTrain | fraction_1.0 | 3e-05 | 3 | 0.9400 | 0.9933 | -0.0533 |
 | moment-large | MixedShapesRegularTrain | per_class_5 | 3e-05 | 3 | 0.8467 | 0.9133 | -0.0667 |
-| moment-large | ScreenType | fraction_1.0 | 3e-05 | 3 | 0.5526 | 0.8421 | -0.2895 |
+| moment-large | ScreenType | fraction_1.0 | 3e-05 | 3 | 0.5877 | 0.8421 | -0.2544 |
 | moment-large | ScreenType | per_class_5 | 3e-05 | 3 | 0.3947 | 0.4825 | -0.0877 |
-| moment-large | SemgHandGenderCh2 | fraction_1.0 | 3e-05 | 3 | 0.8667 | 0.9667 | -0.1000 |
+| moment-large | SemgHandGenderCh2 | fraction_1.0 | 3e-05 | 1 | 0.8889 | 0.9667 | -0.0778 |
 | moment-large | SemgHandGenderCh2 | per_class_5 | 0.0003 | 1 | 0.7444 | 0.7556 | -0.0111 |
-| moment-large | SemgHandSubjectCh2 | fraction_1.0 | 3e-05 | 1 | 0.8296 | 0.9407 | -0.1111 |
+| moment-large | SemgHandSubjectCh2 | fraction_1.0 | 0.0001 | 3 | 0.8370 | 0.9407 | -0.1037 |
 | moment-large | SemgHandSubjectCh2 | per_class_5 | 0.0003 | 3 | 0.5556 | 0.7407 | -0.1852 |
-| moment-large | ToeSegmentation2 | fraction_1.0 | 0.0001 | 1 | 0.9000 | 0.9000 | 0.0000 |
+| moment-large | ToeSegmentation2 | fraction_1.0 | 3e-05 | 1 | 0.9000 | 0.9000 | 0.0000 |
 | moment-large | ToeSegmentation2 | per_class_5 | 0.0003 | 3 | 1.0000 | 0.8000 | 0.2000 |
-| moment-large | TwoLeadECG | fraction_1.0 | 3e-05 | 1 | 0.8571 | 1.0000 | -0.1429 |
+| moment-large | TwoLeadECG | fraction_1.0 | 3e-05 | 3 | 1.0000 | 1.0000 | 0.0000 |
 | moment-large | TwoLeadECG | per_class_5 | 3e-05 | 3 | 0.8571 | 1.0000 | -0.1429 |
 | moment-large | TwoPatterns | fraction_1.0 | 3e-05 | 1 | 1.0000 | 1.0000 | 0.0000 |
 | moment-large | TwoPatterns | per_class_5 | 0.0003 | 1 | 0.7333 | 0.8467 | -0.1133 |
-| moment-large | UWaveGestureLibraryAll | fraction_1.0 | 0.0003 | 1 | 0.9554 | 0.9703 | -0.0149 |
+| moment-large | UWaveGestureLibraryAll | fraction_1.0 | 0.0001 | 3 | 0.9591 | 0.9703 | -0.0112 |
 | moment-large | UWaveGestureLibraryAll | per_class_5 | 0.0003 | 3 | 0.8104 | 0.9182 | -0.1078 |
 | moment-large | UWaveGestureLibraryX | fraction_1.0 | 0.0003 | 1 | 0.8290 | 0.8810 | -0.0520 |
 | moment-large | UWaveGestureLibraryX | per_class_5 | 3e-05 | 1 | 0.6989 | 0.7472 | -0.0483 |
-| moment-large | UWaveGestureLibraryZ | fraction_1.0 | 0.0001 | 3 | 0.7398 | 0.7658 | -0.0260 |
+| moment-large | UWaveGestureLibraryZ | fraction_1.0 | 0.0003 | 1 | 0.7546 | 0.7658 | -0.0112 |
 | moment-large | UWaveGestureLibraryZ | per_class_5 | 0.0003 | 1 | 0.6208 | 0.6766 | -0.0558 |
-| moment-large | WormsTwoClass | fraction_1.0 | 0.0003 | 3 | 0.7273 | 0.7091 | 0.0182 |
+| moment-large | WormsTwoClass | fraction_1.0 | 3e-05 | 3 | 0.8000 | 0.7091 | 0.0909 |
 | moment-large | WormsTwoClass | per_class_5 | 0.0003 | 3 | 0.6182 | 0.6909 | -0.0727 |
-| unishape | Car | fraction_1.0 | 3e-05 | 3 | 0.8333 | 1.0000 | -0.1667 |
+| unishape | Car | fraction_1.0 | 0.0003 | 3 | 0.8889 | 1.0000 | -0.1111 |
 | unishape | Car | per_class_5 | 0.0003 | 3 | 0.7222 | 0.8889 | -0.1667 |
-| unishape | DistalPhalanxOutlineAgeGroup | fraction_1.0 | 0.0001 | 1 | 0.8750 | 0.8750 | 0.0000 |
+| unishape | DistalPhalanxOutlineAgeGroup | fraction_1.0 | 0.0001 | 1 | 0.8583 | 0.8750 | -0.0167 |
 | unishape | DistalPhalanxOutlineAgeGroup | per_class_5 | 0.0001 | 1 | 0.8667 | 0.8583 | 0.0083 |
-| unishape | ElectricDevices | fraction_1.0 | 0.0003 | 3 | 0.8782 | 0.9197 | -0.0415 |
+| unishape | ElectricDevices | fraction_1.0 | 0.0003 | 3 | 0.8943 | 0.9197 | -0.0254 |
 | unishape | ElectricDevices | per_class_5 | 0.0001 | 1 | 0.5723 | 0.6511 | -0.0788 |
-| unishape | FreezerRegularTrain | fraction_1.0 | 0.0003 | 3 | 1.0000 | 0.9773 | 0.0227 |
+| unishape | FreezerRegularTrain | fraction_1.0 | 0.0003 | 1 | 1.0000 | 0.9773 | 0.0227 |
 | unishape | FreezerRegularTrain | per_class_5 | 0.0003 | 3 | 0.9091 | 0.9773 | -0.0682 |
 | unishape | GunPoint | fraction_1.0 | 3e-05 | 1 | 1.0000 | 1.0000 | 0.0000 |
 | unishape | GunPoint | per_class_5 | 0.0001 | 1 | 1.0000 | 1.0000 | 0.0000 |
 | unishape | GunPointAgeSpan | fraction_1.0 | 0.0001 | 1 | 1.0000 | 0.9750 | 0.0250 |
 | unishape | GunPointAgeSpan | per_class_5 | 3e-05 | 1 | 0.8000 | 0.8000 | 0.0000 |
-| unishape | HandOutlines | fraction_1.0 | 0.0003 | 3 | 0.9467 | 0.9800 | -0.0333 |
+| unishape | HandOutlines | fraction_1.0 | 0.0003 | 3 | 0.9533 | 0.9800 | -0.0267 |
 | unishape | HandOutlines | per_class_5 | 0.0003 | 3 | 0.7700 | 0.7800 | -0.0100 |
-| unishape | Lightning2 | fraction_1.0 | 3e-05 | 1 | 0.8333 | 0.9444 | -0.1111 |
+| unishape | Lightning2 | fraction_1.0 | 0.0003 | 3 | 0.8333 | 0.9444 | -0.1111 |
 | unishape | Lightning2 | per_class_5 | 3e-05 | 1 | 0.7778 | 0.7778 | 0.0000 |
-| unishape | MiddlePhalanxOutlineAgeGroup | fraction_1.0 | 0.0001 | 1 | 0.7815 | 0.7815 | 0.0000 |
+| unishape | MiddlePhalanxOutlineAgeGroup | fraction_1.0 | 0.0003 | 3 | 0.7899 | 0.7815 | 0.0084 |
 | unishape | MiddlePhalanxOutlineAgeGroup | per_class_5 | 0.0001 | 1 | 0.7563 | 0.7563 | 0.0000 |
-| unishape | MixedShapesRegularTrain | fraction_1.0 | 0.0003 | 1 | 0.9733 | 0.9933 | -0.0200 |
+| unishape | MixedShapesRegularTrain | fraction_1.0 | 0.0003 | 3 | 0.9800 | 0.9933 | -0.0133 |
 | unishape | MixedShapesRegularTrain | per_class_5 | 0.0001 | 3 | 0.8933 | 0.9133 | -0.0200 |
-| unishape | ScreenType | fraction_1.0 | 0.0003 | 3 | 0.6930 | 0.8421 | -0.1491 |
+| unishape | ScreenType | fraction_1.0 | 0.0003 | 1 | 0.7281 | 0.8421 | -0.1140 |
 | unishape | ScreenType | per_class_5 | 3e-05 | 3 | 0.4825 | 0.4825 | 0.0000 |
-| unishape | SemgHandGenderCh2 | fraction_1.0 | 0.0001 | 3 | 0.9444 | 0.9667 | -0.0222 |
+| unishape | SemgHandGenderCh2 | fraction_1.0 | 0.0003 | 1 | 0.9556 | 0.9667 | -0.0111 |
 | unishape | SemgHandGenderCh2 | per_class_5 | 0.0001 | 1 | 0.6889 | 0.7556 | -0.0667 |
-| unishape | SemgHandSubjectCh2 | fraction_1.0 | 0.0003 | 3 | 0.9481 | 0.9407 | 0.0074 |
+| unishape | SemgHandSubjectCh2 | fraction_1.0 | 0.0003 | 3 | 0.9556 | 0.9407 | 0.0148 |
 | unishape | SemgHandSubjectCh2 | per_class_5 | 0.0003 | 3 | 0.7185 | 0.7407 | -0.0222 |
-| unishape | ToeSegmentation2 | fraction_1.0 | 3e-05 | 1 | 0.8000 | 0.9000 | -0.1000 |
+| unishape | ToeSegmentation2 | fraction_1.0 | 3e-05 | 1 | 0.9000 | 0.9000 | 0.0000 |
 | unishape | ToeSegmentation2 | per_class_5 | 3e-05 | 3 | 1.0000 | 0.8000 | 0.2000 |
-| unishape | TwoLeadECG | fraction_1.0 | 3e-05 | 1 | 0.7143 | 1.0000 | -0.2857 |
+| unishape | TwoLeadECG | fraction_1.0 | 3e-05 | 3 | 0.8571 | 1.0000 | -0.1429 |
 | unishape | TwoLeadECG | per_class_5 | 3e-05 | 3 | 0.7143 | 1.0000 | -0.2857 |
 | unishape | TwoPatterns | fraction_1.0 | 0.0003 | 3 | 0.9967 | 1.0000 | -0.0033 |
 | unishape | TwoPatterns | per_class_5 | 0.0003 | 3 | 0.5733 | 0.8467 | -0.2733 |
-| unishape | UWaveGestureLibraryAll | fraction_1.0 | 0.0003 | 3 | 0.9591 | 0.9703 | -0.0112 |
+| unishape | UWaveGestureLibraryAll | fraction_1.0 | 0.0003 | 3 | 0.9665 | 0.9703 | -0.0037 |
 | unishape | UWaveGestureLibraryAll | per_class_5 | 0.0003 | 3 | 0.7732 | 0.9182 | -0.1450 |
-| unishape | UWaveGestureLibraryX | fraction_1.0 | 0.0001 | 3 | 0.8736 | 0.8810 | -0.0074 |
+| unishape | UWaveGestureLibraryX | fraction_1.0 | 0.0003 | 1 | 0.8662 | 0.8810 | -0.0149 |
 | unishape | UWaveGestureLibraryX | per_class_5 | 0.0001 | 3 | 0.6766 | 0.7472 | -0.0706 |
-| unishape | UWaveGestureLibraryZ | fraction_1.0 | 0.0003 | 3 | 0.7844 | 0.7658 | 0.0186 |
+| unishape | UWaveGestureLibraryZ | fraction_1.0 | 0.0003 | 1 | 0.7807 | 0.7658 | 0.0149 |
 | unishape | UWaveGestureLibraryZ | per_class_5 | 0.0003 | 1 | 0.6580 | 0.6766 | -0.0186 |
 | unishape | WormsTwoClass | fraction_1.0 | 0.0003 | 1 | 0.7091 | 0.7091 | 0.0000 |
 | unishape | WormsTwoClass | per_class_5 | 0.0001 | 1 | 0.7091 | 0.6909 | 0.0182 |
@@ -367,6 +375,10 @@ Covers E1, E2 and E1b at both budgets; the E1b cells contribute only here.
 | E1b | chronos-bolt-base | grid | 8.3195 | 4196.0190 | 240 |
 | E1b | moment-large | grid | 7.1741 | 7319.4453 | 140 |
 | E1b | unishape | grid | 2.6068 | 9867.2646 | 127 |
+| E1c | mantisv2 | grid | 1.7530 | 644.0884 | 120 |
+| E1c | moment-base | grid | 5.7252 | 2318.6201 | 120 |
+| E1c | moment-large | grid | 17.2688 | 7326.9619 | 120 |
+| E1c | unishape | grid | 9.3899 | 8948.4873 | 120 |
 | E2 | moment-large | full | 2.1030 | 8544.5396 | 40 |
 | E2 | moment-large | grid | 17.2933 | 8541.3325 | 120 |
 | E2 | moment-large | probe | 0.3621 | 2365.8555 | 40 |
@@ -374,7 +386,7 @@ Covers E1, E2 and E1b at both budgets; the E1b cells contribute only here.
 | E2 | unishape | full | 1.0125 | 10254.4346 | 46 |
 | E2 | unishape | grid | 8.7904 | 10211.9263 | 150 |
 | E2 | unishape | probe | 0.1565 | 9328.1841 | 40 |
-| E2 | unishape | tuned | 0.8487 | 10254.4346 | 42 |
+| E2 | unishape | tuned | 0.8619 | 10254.4346 | 44 |
 | E3 | chronos-bolt-base | probe_random | 1.4093 | 1968.9609 | 120 |
 | E3 | mantisv2 | probe_random | 0.5652 | 558.4448 | 120 |
 | E3 | moment-base | probe_random | 1.3199 | 1150.6890 | 120 |
