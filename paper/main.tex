@@ -49,8 +49,11 @@ with many?
 
 \section{Setup}
 
-\paragraph{Data and protocol.} We use \numNDatasets{} univariate UCR datasets~\cite{dau2019ucr}
-\todo{selection rule}. The official test splits are held back for a later preregistered study. Each
+\paragraph{Data and protocol.} We use \numNDatasets{} univariate UCR datasets~\cite{dau2019ucr},
+drawn by a fixed rule before any model was run: among equal-length datasets without missing values,
+of length at least 16 and with 2 to 10 classes, we order names by a hash and accept them in that order
+if every class has at least eight training examples after the split below, stopping at
+\numNDatasets{}. The official test splits are held back for a later preregistered study. Each
 method is trained on a stratified 70\% of the official training split and evaluated on the remaining
 30\%; the split is fixed per dataset. Two label budgets are drawn from the 70\%: five examples per
 class, and all of it. Every configuration is run with \numNSeeds{} seeds. Accuracies are averaged over
@@ -78,7 +81,7 @@ Wilcoxon signed-rank tests, Holm-corrected within each family of comparisons.
 
 \section{Results}
 
-\paragraph{No foundation model beats the random-feature baselines.} Table~\ref{tab:stats} compares the
+\paragraph{No foundation model beats the random-feature baselines.} Table~\ref{tab:stats-full} compares the
 full fine-tune of each model with both baselines. Every mean difference is negative. Against RocketPFN
 with full data, MOMENT-base (\numFullStatMomentbaseFullRocketpfnMean{}, $p=\numFullStatMomentbaseFullRocketpfnP$),
 MOMENT-large (\numFullStatMomentlargeFullRocketpfnMean{}, $p=\numFullStatMomentlargeFullRocketpfnP$),
@@ -90,7 +93,7 @@ significantly worse after correction. MantisV2 is the closest: \numFullStatManti
 \ci{\numFullStatMantisFullMrhydraCiLo}{\numFullStatMantisFullMrhydraCiHi} against MR-Hydra, i.e.\ level
 with MR-Hydra and slightly behind RocketPFN.
 
-\input{generated/tab_stats}
+\input{generated/tab_stats_full}
 
 The most favourable comparison we can construct picks, for every dataset, the best of all fine-tuned
 configurations (full, LoRA, and TabPFN on fine-tuned features, across five models) and sets it against

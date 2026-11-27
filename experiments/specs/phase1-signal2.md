@@ -80,3 +80,13 @@ Added after the gates were computed; exploratory; does not change any gate verdi
 - No inner-validation selection or retrain for E1b (the validation-based rule failed for lack of data;
   see `experiments/reviews/phase1-signal2_diag1.md`). The oracle is reported as an upper bound only.
 - OOM: use the accumulation recovery (`--oom-retry-accum`); no cell may be left missing.
+
+## Addendum 2026-11-27 — E1c: full-data grid on 100% of the training pool
+Exploratory; does not change any gate verdict.
+- Finding (`experiments/reviews/paper-assets_fix3.md`, fix4 report): E1/E2 grid cells at fraction_1.0
+  trained on the inner 80% split, so their oracle is not an upper bound on full-data tuning.
+- New cells: mantisv2, moment-base, moment-large, unishape grid at fraction_1.0, 6 configs, seed 0,
+  20 datasets, trained on 100% of the 70% pool (no inner split), scored on the held-out 30%.
+  `kind: "signal2"`, `--only E1c`. Chronos-bolt-base full-data grid (E1b) already trains on 100%.
+- The paper's oracle at fraction_1.0 uses E1c (+E1b for chronos-bolt) only; the 80% grid cells are not
+  used for the oracle. Accumulation OOM recovery applies; no cell may be missing.
