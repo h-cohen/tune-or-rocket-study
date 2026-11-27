@@ -11,6 +11,7 @@ Outputs (written to --out, default `paper/generated`):
     tab_main.tex     main accuracy table (booktabs, single column)
     tab_pretrain.tex pretraining / probe gains per model
     tab_stats.tex    paired tests: fine-tune vs baselines, pretraining, oracle
+    tab_oracle.tex   oracle delta and W/T/L per model and budget
     fig_delta.pdf    per-dataset delta of the best FM arm vs the best training-free arm
     fig_cost.pdf     accuracy vs GPU-hours per arm (full data, GPU arms only)
     fig_cd.pdf       critical-difference diagram (both budgets)
@@ -83,6 +84,11 @@ ARM_LABEL = {
     "scratch": "scratch",
     "ft_tabpfn": "FT-TabPFN",
 }
+# Arm order used by the provenance coverage list (derived from the cells, never typed).
+COVERAGE_ARMS = ("probe", "probe_random", "head", "lora", "full", "scratch", "ft_tabpfn",
+                 "grid", "tuned")
+COVERAGE_ARM_LABEL = {**ARM_LABEL, "probe_random": "probe-random", "grid": "grid",
+                      "tuned": "tuned"}
 # Best-of comparison arms (all five models where they exist).  Every "best FM" in the paper uses
 # exactly this set, scored by its seed mean per dataset before taking the maximum.
 WTL_ARMS = ("full", "lora", "ft_tabpfn")
@@ -278,7 +284,7 @@ class NumberBook:
         self.items.append((name, text))
 
     def delta(self, name: str, value: float | None, reason: str) -> None:
-        self.add(name, DELTA_FMT.format(value) if value is not None else _missing(reason), reason)
+        self.add(name, fmt_delta(value) if value is not None else _missing(reason), reason)
 
     def hours(self, name: str, value: float | None, reason: str) -> None:
         self.add(name, HOURS_FMT.format(value) if value is not None else _missing(reason), reason)
@@ -393,12 +399,29 @@ def holm_adjust(pvalues: dict) -> dict:
     return adjusted
 
 
+def fmt_delta(value: float | None) -> str:
+    """Signed 3-decimal delta; anything that rounds to zero prints as an unsigned ``0.000``."""
+    if value is None:
+        return "--"
+    if abs(value) < 0.0005:
+        return "0.000"
+    return DELTA_FMT.format(value)
+
+
 def fmt_p(value: float | None) -> str:
+    """Bare p-value payload, for cells under a ``p`` column header."""
     if value is None:
         return "--"
     if not math.isfinite(value):
         return "--"
     return "<0.001" if value < 0.001 else f"{value:.3f}"
+
+
+def fmt_p_label(value: float | None) -> str:
+    """A p-value written out in running text: ``p<0.001`` or ``p=0.012``, never ``p=<...``."""
+    if value is None or not math.isfinite(value):
+        return "--"
+    return "p<0.001" if value < 0.001 else f"p={value:.3f}"
 
 
 def wtl_counts(deltas: pd.Series, margin: float = WTL_MARGIN) -> dict:
@@ -769,8 +792,7 @@ def table_main(cells: pd.DataFrame, refs: pd.DataFrame) -> str:
             for budget in BUDGETS:
                 entry = values[(model, arm, budget)]
                 acc = ACC_FMT.format(entry["accuracy"]) if entry["accuracy"] is not None else "--"
-                delta = (DELTA_FMT.format(entry["delta"])
-                         if entry["delta"] is not None else "--")
+                delta = fmt_delta(entry["delta"])
                 cells_row += [acc, delta]
             lines.append(f"{ARM_LABEL[arm]} & " + " & ".join(cells_row) + " \\\\")
         if model != BASE_MODELS[-1]:
@@ -782,7 +804,7 @@ def table_main(cells: pd.DataFrame, refs: pd.DataFrame) -> str:
         for budget in BUDGETS:
             entry = values[("none", arm, budget)]
             acc = ACC_FMT.format(entry["accuracy"]) if entry["accuracy"] is not None else "--"
-            delta = DELTA_FMT.format(entry["delta"]) if entry["delta"] is not None else "--"
+            delta = fmt_delta(entry["delta"])
             cells_row += [acc, delta]
         lines.append(f"{REF_LABEL[arm]} & " + " & ".join(cells_row) + " \\\\")
     lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
@@ -845,10 +867,10 @@ def table_pretrain(cells: pd.DataFrame) -> str:
         row = [MODEL_LABEL[model]]
         row.append(ACC_FMT.format(pre) if pre is not None else "--")
         row.append(ACC_FMT.format(rnd) if rnd is not None else "--")
-        row.append(DELTA_FMT.format(p_gain) if p_gain is not None else "--")
+        row.append(fmt_delta(p_gain))
         row.append(ACC_FMT.format(ft) if ft is not None else "--")
         row.append(ACC_FMT.format(sc) if sc is not None else "--")
-        row.append(DELTA_FMT.format(f_gain) if f_gain is not None else "--")
+        row.append(fmt_delta(f_gain))
         lines.append(" & ".join(row) + " \\\\")
     lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
     return "\n".join(lines) + "\n"
@@ -862,8 +884,8 @@ def _delta_ci(entry: dict | None, key: str = "mean") -> str:
     if mean is None:
         return "--"
     if low is None or high is None:
-        return DELTA_FMT.format(mean)
-    return f"{DELTA_FMT.format(mean)} [{DELTA_FMT.format(low)}, {DELTA_FMT.format(high)}]"
+        return fmt_delta(mean)
+    return f"{fmt_delta(mean)} [{fmt_delta(low)}, {fmt_delta(high)}]"
 
 
 def table_stats(info: dict) -> str:
@@ -980,6 +1002,44 @@ def table_stats(info: dict) -> str:
             MODEL_LABEL[model], BUDGET_LABEL[budget], _delta_ci(entry, "mean_delta"),
             f"{entry['wins']}/{entry['ties']}/{entry['losses']}", str(entry["n_datasets"]),
         ]) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
+    return "\n".join(lines) + "\n"
+
+
+def table_oracle(stats: dict) -> str:
+    """Compact oracle table: one row per model, one (delta [CI], W/T/L) block per budget."""
+    oracle = stats.get("oracle", {})
+    lines = [
+        "% Generated by scripts/paper/make_assets.py -- do not edit by hand.",
+        "% Oracle = best of the six grid configs on the held-out split (seed 0) minus the seed-0",
+        "% best training-free arm; percentile bootstrap 95% CI over datasets; W/T/L tie band +/-0.01.",
+        "\\begin{table}[t]",
+        "\\centering",
+        "\\scriptsize",
+        "\\setlength{\\tabcolsep}{3.5pt}",
+        "\\caption{Oracle: the best of six learning-rate and training-length grid settings chosen "
+        "on the held-out split itself (seed 0), minus the seed-0 best training-free arm. $\\Delta$ "
+        "is the mean per-dataset accuracy difference with a 95\\% bootstrap CI; W/T/L counts "
+        "datasets with $\\Delta>0.01$, $|\\Delta|\\le0.01$, $\\Delta<-0.01$. ``--'' marks a model "
+        "and budget without grid cells.}",
+        "\\label{tab:oracle}",
+        "\\begin{tabular}{@{}lrrrr@{}}",
+        "\\toprule",
+        " & \\multicolumn{2}{c}{5 per class} & \\multicolumn{2}{c}{Full data} \\\\",
+        "\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}",
+        "Model & $\\Delta$ [95\\% CI] & W/T/L & $\\Delta$ [95\\% CI] & W/T/L \\\\",
+        "\\midrule",
+    ]
+    for model in ALL_MODELS:
+        row = [MODEL_LABEL[model]]
+        for budget in BUDGETS:
+            entry = oracle.get((model, budget))
+            if not entry:
+                row += ["--", "--"]
+                continue
+            row.append(_delta_ci(entry, "mean_delta"))
+            row.append(f"{entry['wins']}/{entry['ties']}/{entry['losses']}")
+        lines.append(" & ".join(row) + " \\\\")
     lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
     return "\n".join(lines) + "\n"
 
@@ -1184,7 +1244,7 @@ def figure_cd(cells: pd.DataFrame, path: Path) -> dict:
         if panel is None:
             ax.set_axis_off()
             continue
-        title = (f"{BUDGET_LABEL[budget]}: Friedman $p$={fmt_p(panel['p'])}, "
+        title = (f"{BUDGET_LABEL[budget]}: Friedman ${fmt_p_label(panel['p'])}$, "
                  f"CD={panel['cd']:.2f} ($k$={panel['k']}, $N$={panel['n']})")
         _draw_cd(ax, panel, title)
         info[budget] = {"p": panel["p"], "cd": panel["cd"], "k": panel["k"],
@@ -1214,6 +1274,37 @@ def _sha256(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1 << 20), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def coverage_lines(cells: pd.DataFrame) -> list[str]:
+    """Per-model arm coverage, derived from the cells and grouped by identical arm sets."""
+    groups: list[tuple[tuple[str, ...], list[str]]] = []
+    for model in ALL_MODELS:
+        subset = cells[cells["model"] == model]
+        arms = tuple(arm for arm in COVERAGE_ARMS if not subset[subset["arm"] == arm].empty)
+        for known, models in groups:
+            if known == arms:
+                models.append(model)
+                break
+        else:
+            groups.append((arms, [model]))
+    lines = []
+    for arms, models in groups:
+        subset = cells[cells["model"].isin(models)]
+        labels = ", ".join(COVERAGE_ARM_LABEL[arm] for arm in arms) or "no arms"
+        kinds = sorted({str(kind) for kind in subset["kind"].dropna()})
+        budgets = [BUDGET_LABEL[budget] for budget in BUDGETS
+                   if not subset[subset["budget"] == budget].empty]
+        notes = []
+        if kinds:
+            notes.append("kinds: " + ", ".join(kinds))
+        if len(budgets) == len(BUDGETS):
+            notes.append("both budgets")
+        elif budgets:
+            notes.append("budget: " + ", ".join(budgets))
+        suffix = f" ({'; '.join(notes)})" if notes else ""
+        lines.append(f"  - {', '.join(models)}: {labels}{suffix}.")
+    return lines
 
 
 def missing_cells(cells: pd.DataFrame) -> list[dict]:
@@ -1322,11 +1413,8 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "",
         f"- Datasets: {len(datasets)} ({', '.join(datasets)}).",
         f"- Seeds: 0, 1, 2 in `pilot`; seed 0 (plus 1-2 for the random-init probes) in `signal2`.",
-        "- Per-model arms present:",
-        "  - mantisv2, moment-base: probe, head, LoRA, full, scratch, FT-TabPFN, and tuned "
-        "(signal2, seed 0);",
-        "  - chronos-bolt-base: probe, head, LoRA, full, scratch, FT-TabPFN;",
-        "  - moment-large, unishape: probe and full only (signal2; full data and 5 per class).",
+        "- Per-model arms present (derived from the cells; arms with at least one ok cell):",
+    ] + coverage_lines(cells) + [
         "",
         "## Definitions",
         "",
@@ -1359,7 +1447,7 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         f"`numpy.random.default_rng({BOOTSTRAP_SEED})` recomputed per interval); p-values are "
         "paired two-sided Wilcoxon signed-rank tests (`zero_method=\"wilcox\"`) for the reference "
         "comparisons and one-sided (greater) for the pretraining controls, Holm-adjusted within "
-        "each stated family. p-values print as three decimals or `<0.001`.",
+        "each stated family. p-values print as three decimals or `p<0.001`.",
         "- GPU-hours = sum of measured `cost.wall_s` over GPU cells of an arm / 3600, both "
         "budgets, all models. A cell is a GPU cell when `cost.gpu_model` is set or "
         "`extra.device == \"cuda\"`. FT-TabPFN is a derived component of its parent full run "
@@ -1380,8 +1468,9 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "MR-Hydra. n datasets per cell:",
     ]
     for (model, budget, ref), entry in sorted(infos["full_delta"].items()):
+        mean_delta = entry["mean_delta"]
         lines.append(f"  - {model} / {budget} / {ref}: n={entry['n_datasets']}, "
-                     f"mean delta={entry['mean_delta'] if entry['mean_delta'] is None else round(entry['mean_delta'], 3)}")
+                     f"mean delta={fmt_delta(mean_delta)}")
     lines += [
         f"- W/T/L block: n={infos['wtl']['per_class_5']['n']} datasets at 5 per class, "
         f"n={infos['wtl']['fraction_1.0']['n']} with full data; best of {len(WTL_ARMS)} arms x "
@@ -1393,7 +1482,7 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
     ]
     for (model, budget), oracle in sorted(infos.get("oracle_all", {}).items()):
         lines.append(f"- Oracle {model} / {budget}: n={oracle['n_datasets']} datasets, "
-                     f"mean delta={oracle['mean_delta']:.3f}, W/T/L="
+                     f"mean delta={fmt_delta(oracle['mean_delta'])}, W/T/L="
                      f"{oracle['wins']}/{oracle['ties']}/{oracle['losses']}.")
     lines += [
         "- GPU-hours per arm (GPU cells only, both budgets, all models): "
@@ -1434,6 +1523,14 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "- Oracle: best of the six grid configs on the held-out split (seed 0) vs seed-0 best "
         "free, for every (model, budget) with grid cells.",
         "",
+        "### tab_oracle.tex",
+        "",
+        commit_line,
+        "- One row per model (all five), one column block per budget: mean delta vs best free "
+        "with its 95% bootstrap CI and W/T/L (tie band +/-0.01).",
+        "- Same oracle cells as the tab_stats oracle block and the `\\numOracle*` macros; "
+        "`--` marks a model and budget without grid cells.",
+        "",
         "### fig_delta.pdf",
         "",
         commit_line,
@@ -1452,7 +1549,7 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "studentized range q from `scipy.stats.studentized_range` and k methods / N datasets.",
     ]
     for budget, entry in sorted(infos["fig_cd"].items()):
-        lines.append(f"  - {budget}: p={fmt_p(entry['p'])}, CD={entry['cd']:.3f}, "
+        lines.append(f"  - {budget}: {fmt_p_label(entry['p'])}, CD={entry['cd']:.3f}, "
                      f"k={entry['k']}, N={entry['n']}.")
     lines += [
         "",
@@ -1523,6 +1620,7 @@ def main(argv: list[str] | None = None) -> int:
     (args.out / "tab_main.tex").write_text(table_main(cells, refs), encoding="utf-8")
     (args.out / "tab_pretrain.tex").write_text(table_pretrain(cells), encoding="utf-8")
     (args.out / "tab_stats.tex").write_text(table_stats(infos), encoding="utf-8")
+    (args.out / "tab_oracle.tex").write_text(table_oracle(infos["stats"]), encoding="utf-8")
     infos["fig_delta"] = figure_delta(cells, refs, args.out / "fig_delta.pdf")
     infos["fig_cost"] = figure_cost(cells, args.out / "fig_cost.pdf")
     infos["fig_cd"] = figure_cd(cells, args.out / "fig_cd.pdf")

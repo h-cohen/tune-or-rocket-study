@@ -140,6 +140,78 @@ def test_best_fm_scores_seed_means_before_taking_maximum():
     assert float(fm["delta"].iloc[0]) == pytest.approx(0.15)
 
 
+def test_small_deltas_print_unsigned_zero():
+    """|v| < 0.0005 prints as an unsigned ``0.000`` instead of ``-0.000``."""
+    assert make_assets.fmt_delta(-0.0002) == "0.000"
+    assert make_assets.fmt_delta(0.0004) == "0.000"
+    assert make_assets.fmt_delta(-0.0005) == "-0.001"
+    assert make_assets.fmt_delta(0.0005) == "+0.001"
+    assert make_assets.fmt_delta(0.0123) == "+0.012"
+    assert make_assets.fmt_delta(-0.0123) == "-0.012"
+    assert make_assets.fmt_delta(None) == "--"
+
+    records = [
+        record("A", "fraction_1.0", "mantisv2", "full", 0, 0.5002),
+        record("A", "fraction_1.0", "none", "rocketpfn", 0, 0.5),
+        record("A", "fraction_1.0", "none", "mr_hydra", 0, 0.5),
+    ]
+    cells, _ = cells_of(records)
+    values, _, _ = numbers(cells, meta(("A", 100.0)))
+    assert values["numFullDeltaMantisFullRocketpfn"] == "0.000"
+    assert values["numBestFmStatFullMean"] == "0.000"
+
+
+def test_p_value_labels_never_render_double_equals():
+    assert make_assets.fmt_p_label(0.0004) == "p<0.001"
+    assert make_assets.fmt_p_label(0.0123) == "p=0.012"
+    assert make_assets.fmt_p_label(None) == "--"
+    assert make_assets.fmt_p(0.0004) == "<0.001"
+    assert make_assets.fmt_p_label(0.0004) != "p=<0.001"
+
+
+def test_coverage_lines_are_derived_from_cells():
+    records = [
+        record("A", "fraction_1.0", "mantisv2", arm, 0, 0.5)
+        for arm in make_assets.COVERAGE_ARMS
+    ] + [
+        record("A", "fraction_1.0", "moment-large", arm, 0, 0.5)
+        for arm in ("probe", "probe_random", "full", "grid", "tuned")
+    ]
+    cells, _ = cells_of(records)
+    text = "\n".join(make_assets.coverage_lines(cells))
+    assert ("mantisv2: probe, probe-random, head, LoRA, full, scratch, FT-TabPFN, grid, "
+            "tuned") in text
+    assert "moment-large: probe, probe-random, full, grid, tuned" in text
+    assert "probe and full only" not in text
+    assert "moment-base, chronos-bolt-base, unishape: no arms" in text
+
+
+def test_oracle_table_covers_all_models_and_budgets():
+    records = [
+        record(ds, budget, model, "grid", 0, 0.8)
+        for model in make_assets.ALL_MODELS
+        for budget in make_assets.BUDGETS
+        for ds in ("A", "B", "C")
+    ] + [
+        record(ds, budget, "none", ref, 0, 0.7)
+        for budget in make_assets.BUDGETS
+        for ref in make_assets.REF_ARMS
+        for ds in ("A", "B", "C")
+    ]
+    cells, _ = cells_of(records)
+    values, info, _ = numbers(cells, meta(("A", 100.0), ("B", 200.0), ("C", 300.0)))
+    tex = make_assets.table_oracle(info["stats"])
+    assert "5 per class" in tex and "Full data" in tex
+    for model in make_assets.ALL_MODELS:
+        assert make_assets.MODEL_LABEL[model] in tex
+        for budget in make_assets.BUDGETS:
+            assert (model, budget) in info["oracle_all"]
+    assert tex.count("3/0/0") == 2 * len(make_assets.ALL_MODELS)
+    assert values["numOracleMantisFiveMean"] == "+0.100"
+    assert values["numOracleMantisFiveCiLo"] == "+0.100"
+    assert values["numOracleMantisFiveWins"] == "3"
+
+
 def test_failed_cells_excluded_and_not_imputed():
     records = [
         record("A", "per_class_5", "unishape", "full", 0, 0.80),
@@ -224,13 +296,17 @@ def test_deterministic_outputs(tmp_path):
     assert make_assets.main(["--out", str(second), "--runlog", str(runlog),
                              "--metadata", str(metadata)]) == 0
     for name in ("numbers.tex", "tab_main.tex", "tab_pretrain.tex", "tab_stats.tex",
-                 "provenance.md", "fig_delta.pdf", "fig_cost.pdf", "fig_cd.pdf"):
+                 "tab_oracle.tex", "provenance.md", "fig_delta.pdf", "fig_cost.pdf",
+                 "fig_cd.pdf"):
         assert (first / name).exists(), name
         if name.endswith((".tex", ".md")):
             assert (first / name).read_text() == (second / name).read_text(), name
     assert (first / "numbers.tex").read_text() == (second / "numbers.tex").read_text()
     for name in ("fig_delta.pdf", "fig_cost.pdf", "fig_cd.pdf"):
         assert (first / name).read_bytes() == (second / name).read_bytes(), name
+    for name in ("numbers.tex", "tab_main.tex", "tab_pretrain.tex", "tab_stats.tex",
+                 "tab_oracle.tex", "provenance.md"):
+        assert "p=<" not in (first / name).read_text(), name
 
 
 def test_strict_fails_on_missing_paper_cell(tmp_path):
