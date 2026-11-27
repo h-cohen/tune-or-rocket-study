@@ -103,8 +103,11 @@ five labels per class and \numBestFmStatFullMean{} \ci{\numBestFmStatFullCiLo}{\
 with full data, winning \numWinsFive{} and \numWinsFull{} of \numNDatasets{} datasets
 (Figure~\ref{fig:delta}, left; ties within $\pm0.01$). Their margin shrinks as training sets grow
 (Spearman $\rho=\numSpearmanBestFmNTrainFive$ and $\numSpearmanBestFmNTrainFull$ with the size of the
-training split). Figure~\ref{fig:delta} (right) gives the average ranks. \todo{state rank result after
-checking fig\_cd}
+training split). Ranked per dataset with full data (Figure~\ref{fig:delta}, right), RocketPFN comes
+first (average rank \numRankRocketpfnFull), followed by MantisV2 (\numRankMantisFull) and MR-Hydra
+(\numRankMrhydraFull); the other four models rank between \numRankChronosboltFull{} and
+\numRankUnishapeFull{} and are significantly worse than RocketPFN (Friedman $p\numFriedmanPFull$,
+critical difference \numCdValueFull).
 
 \begin{figure}[t]
 \centering
@@ -120,10 +123,12 @@ a bar are not significantly different (Nemenyi, $\alpha=0.05$).}
 models were undertrained. For every model and budget we swept the learning rate
 ($3\times10^{-5}, 10^{-4}, 3\times10^{-4}$) and the training length (default and three times longer) of
 the full fine-tune, and kept, per dataset, the setting with the best accuracy \emph{on the evaluation
-split}. No honest selection rule can do better than this oracle. It still trails the best baseline for
-every model (Table~\ref{tab:oracle}); for the best model, MantisV2 with full data, the gap is
-\numOracleMantisFullMean{} \ci{\numOracleMantisFullCiLo}{\numOracleMantisFullCiHi} with
-\numOracleMantisFullWins{} wins in \numOracleMantisFullNdatasets{} datasets. Selecting the setting on a
+split}, each setting trained on the full training data of its budget. No honest selection rule can do
+better than this oracle. It still trails the best baseline for every model at both budgets
+(Table~\ref{tab:oracle}), and with full data the interval excludes zero for all five. For the best model,
+MantisV2 with full data, the gap is \numOracleMantisFullMean{}
+\ci{\numOracleMantisFullCiLo}{\numOracleMantisFullCiHi}, with \numOracleMantisFullWins{} wins in
+\numOracleMantisFullNdatasets{} datasets. Selecting the setting on a
 validation split carved from the training data instead made results worse: with as few as four
 validation examples, the choice was noise.
 
