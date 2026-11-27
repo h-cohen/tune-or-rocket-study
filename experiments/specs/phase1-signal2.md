@@ -90,3 +90,14 @@ Exploratory; does not change any gate verdict.
   `kind: "signal2"`, `--only E1c`. Chronos-bolt-base full-data grid (E1b) already trains on 100%.
 - The paper's oracle at fraction_1.0 uses E1c (+E1b for chronos-bolt) only; the 80% grid cells are not
   used for the oracle. Accumulation OOM recovery applies; no cell may be missing.
+
+## Addendum 2026-11-27 — E2b: complete arms and seeds for MOMENT-large and UniShape
+Exploratory; for the paper's completeness (review `experiments/reviews/paper_r1.md` items 3-4).
+- New cells for moment-large and unishape, both budgets, 20 datasets, pilot recipe and pilot cell
+  semantics (`tor/signal/pilot.py` run_cell): arms head, lora, full (+ derived ft_tabpfn) for seeds
+  0, 1, 2, and probe for seeds 1, 2. Reuse existing seed-0 probe/full records where the config is
+  identical; never rerun an existing ok cell.
+- After E2b every arm of every model in the paper has 3 seeds. The oracle grid stays seed 0 (selection
+  over 6 configs on one seed biases the oracle upward, i.e. in the foundation models' favour; stated
+  in the paper).
+- `kind: "signal2"`, `--only E2b`. Accumulation OOM recovery applies; no cell may be missing.
