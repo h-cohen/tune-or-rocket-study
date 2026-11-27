@@ -5,12 +5,12 @@ Exploratory data. Accuracy on the held-out 30% of the TRAIN split only; the offi
 ## Counts
 
 - signal2 cells (deduplicated): 2185
-- Ok cells with accuracy: 2111
+- Ok cells with accuracy: 2118
 - Ok cells without accuracy: 0
 - Datasets: 20 (Car, DistalPhalanxOutlineAgeGroup, ElectricDevices, FreezerRegularTrain, GunPoint, GunPointAgeSpan, HandOutlines, Lightning2, MiddlePhalanxOutlineAgeGroup, MixedShapesRegularTrain, ScreenType, SemgHandGenderCh2, SemgHandSubjectCh2, ToeSegmentation2, TwoLeadECG, TwoPatterns, UWaveGestureLibraryAll, UWaveGestureLibraryX, UWaveGestureLibraryZ, WormsTwoClass)
 - Cells by experiment: {'E1': 560, 'E1b': 507, 'E2': 518, 'E3': 600}
 - Failed/missing cells by status:
-  - oom: 74
+  - oom: 67
 - OOM-accumulation recovered cells: 14 (extra.oom_accum; stage-split micro-batching: per-row stages per chunk, batch-coupled stages and the head full-batch; chunked stages redraw dropout masks)
 
 ## E2 model status
@@ -64,12 +64,12 @@ Exploratory data. Accuracy on the held-out 30% of the TRAIN split only; the offi
 | E2 | moment-large | tuned | fraction_1.0 | rocketpfn | -0.0829 | 0.1057 | 1 | 3 | 16 | 20 |
 | E2 | moment-large | tuned | per_class_5 | mr_hydra | -0.1419 | 0.1681 | 4 | 1 | 15 | 20 |
 | E2 | moment-large | tuned | per_class_5 | rocketpfn | -0.1445 | 0.1675 | 3 | 2 | 15 | 20 |
-| E2 | unishape | full | fraction_1.0 | mr_hydra | -0.0488 | 0.0513 | 1 | 5 | 13 | 19 |
-| E2 | unishape | full | fraction_1.0 | rocketpfn | -0.0694 | 0.0796 | 1 | 4 | 14 | 19 |
+| E2 | unishape | full | fraction_1.0 | mr_hydra | -0.0501 | 0.0503 | 1 | 5 | 14 | 20 |
+| E2 | unishape | full | fraction_1.0 | rocketpfn | -0.0699 | 0.0775 | 1 | 4 | 15 | 20 |
 | E2 | unishape | full | per_class_5 | mr_hydra | -0.0630 | 0.1219 | 3 | 5 | 12 | 20 |
 | E2 | unishape | full | per_class_5 | rocketpfn | -0.0656 | 0.1184 | 5 | 4 | 11 | 20 |
-| E2 | unishape | grid | fraction_1.0 | mr_hydra | -0.0758 | 0.0697 | 0 | 3 | 16 | 19 |
-| E2 | unishape | grid | fraction_1.0 | rocketpfn | -0.0964 | 0.0870 | 0 | 3 | 16 | 19 |
+| E2 | unishape | grid | fraction_1.0 | mr_hydra | -0.0765 | 0.0679 | 0 | 3 | 17 | 20 |
+| E2 | unishape | grid | fraction_1.0 | rocketpfn | -0.0963 | 0.0846 | 0 | 3 | 17 | 20 |
 | E2 | unishape | probe | fraction_1.0 | mr_hydra | -0.0708 | 0.0815 | 2 | 2 | 16 | 20 |
 | E2 | unishape | probe | fraction_1.0 | rocketpfn | -0.0907 | 0.1043 | 1 | 2 | 17 | 20 |
 | E2 | unishape | probe | per_class_5 | mr_hydra | -0.1020 | 0.1268 | 3 | 0 | 17 | 20 |
@@ -132,7 +132,7 @@ Exploratory data. Accuracy on the held-out 30% of the TRAIN split only; the offi
 | moment-large | full | per_class_5 | -0.0712 | 20 |
 | moment-large | tuned | fraction_1.0 | -0.0829 | 20 |
 | moment-large | tuned | per_class_5 | -0.1445 | 20 |
-| unishape | full | fraction_1.0 | -0.0694 | 19 |
+| unishape | full | fraction_1.0 | -0.0699 | 20 |
 | unishape | full | per_class_5 | -0.0656 | 20 |
 | unishape | tuned | fraction_1.0 | -0.0688 | 19 |
 | unishape | tuned | per_class_5 | -0.0759 | 19 |
@@ -327,6 +327,7 @@ Covers E1, E2 and E1b at both budgets; the E1b cells contribute only here.
 | unishape | GunPoint | per_class_5 | 0.0001 | 1 | 1.0000 | 1.0000 | 0.0000 |
 | unishape | GunPointAgeSpan | fraction_1.0 | 0.0001 | 1 | 1.0000 | 0.9750 | 0.0250 |
 | unishape | GunPointAgeSpan | per_class_5 | 3e-05 | 1 | 0.8000 | 0.8000 | 0.0000 |
+| unishape | HandOutlines | fraction_1.0 | 0.0003 | 3 | 0.9467 | 0.9800 | -0.0333 |
 | unishape | HandOutlines | per_class_5 | 0.0003 | 3 | 0.7700 | 0.7800 | -0.0100 |
 | unishape | Lightning2 | fraction_1.0 | 3e-05 | 1 | 0.8333 | 0.9444 | -0.1111 |
 | unishape | Lightning2 | per_class_5 | 3e-05 | 1 | 0.7778 | 0.7778 | 0.0000 |
@@ -370,8 +371,8 @@ Covers E1, E2 and E1b at both budgets; the E1b cells contribute only here.
 | E2 | moment-large | grid | 17.2933 | 8541.3325 | 120 |
 | E2 | moment-large | probe | 0.3621 | 2365.8555 | 40 |
 | E2 | moment-large | tuned | 1.5001 | 8544.5396 | 40 |
-| E2 | unishape | full | 0.7147 | 10254.4346 | 46 |
-| E2 | unishape | grid | 5.7117 | 10211.9263 | 150 |
+| E2 | unishape | full | 1.0125 | 10254.4346 | 46 |
+| E2 | unishape | grid | 8.7904 | 10211.9263 | 150 |
 | E2 | unishape | probe | 0.1565 | 9328.1841 | 40 |
 | E2 | unishape | tuned | 0.8487 | 10254.4346 | 42 |
 | E3 | chronos-bolt-base | probe_random | 1.4093 | 1968.9609 | 120 |
