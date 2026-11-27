@@ -329,6 +329,46 @@ def test_formatting_and_macro_names():
     assert values["numFullDeltaMantisFullRocketpfn"] == "+0.100"
 
 
+def test_cd_ranks_put_most_accurate_method_first():
+    """Rank 1 is the most accurate method on a dataset, not the least accurate."""
+    methods = [(model, "full") for model in make_assets.ALL_MODELS]
+    methods += [("none", "mr_hydra"), ("none", "rocketpfn")]
+    top = {method: 0.90 - 0.02 * index for index, method in enumerate(methods)}
+    records = [
+        record(ds, budget, model, arm, 0, value + 0.001 * offset)
+        for offset, ds in enumerate(("A", "B", "C", "D"))
+        for budget in make_assets.BUDGETS
+        for (model, arm), value in top.items()
+    ]
+    cells, _ = cells_of(records)
+    panel = make_assets._cd_panel(cells, "fraction_1.0")
+    ranks = dict(zip(panel["labels"], panel["average_ranks"]))
+    assert ranks["MantisV2"] == pytest.approx(1.0)
+    assert ranks["RocketPFN"] == pytest.approx(len(methods))
+    values, _, _ = numbers(cells, meta(("A", 10.0), ("B", 20.0), ("C", 30.0), ("D", 40.0)))
+    assert values["numRankMantisFull"] == "1.00"
+    assert values["numRankRocketpfnFull"] == f"{len(methods):.2f}"
+    assert values["numRankMantisFive"] == "1.00"
+    assert values["numFriedmanPFull"] not in ("--", "")
+    assert values["numCdValue"] == values["numCdValueFull"]
+
+
+def test_cd_ranks_average_ties():
+    records = [
+        record(ds, "fraction_1.0", model, arm, 0, value)
+        for ds in ("A", "B", "C")
+        for model, arm, value in (("mantisv2", "full", 0.90),
+                                  ("moment-base", "full", 0.90),
+                                  ("none", "rocketpfn", 0.70))
+    ]
+    cells, _ = cells_of(records)
+    panel = make_assets._cd_panel(cells, "fraction_1.0")
+    ranks = dict(zip(panel["labels"], panel["average_ranks"]))
+    assert ranks["MantisV2"] == pytest.approx(1.5)
+    assert ranks["Moment-base"] == pytest.approx(1.5)
+    assert ranks["RocketPFN"] == pytest.approx(3.0)
+
+
 def test_deterministic_outputs(tmp_path):
     datasets = ("A", "B", "C")
     records = [
@@ -352,17 +392,18 @@ def test_deterministic_outputs(tmp_path):
                              "--metadata", str(metadata)]) == 0
     assert make_assets.main(["--out", str(second), "--runlog", str(runlog),
                              "--metadata", str(metadata)]) == 0
-    for name in ("numbers.tex", "tab_main.tex", "tab_pretrain.tex", "tab_stats.tex",
-                 "tab_oracle.tex", "provenance.md", "fig_delta.pdf", "fig_cost.pdf",
-                 "fig_cd.pdf"):
+    for name in ("numbers.tex", "tab_main.tex", "tab_pretrain.tex", "tab_stats_full.tex",
+                 "tab_stats_bestfm.tex", "tab_stats_pretrain.tex", "tab_oracle.tex",
+                 "provenance.md", "fig_delta.pdf", "fig_cost.pdf", "fig_cd.pdf"):
         assert (first / name).exists(), name
         if name.endswith((".tex", ".md")):
             assert (first / name).read_text() == (second / name).read_text(), name
     assert (first / "numbers.tex").read_text() == (second / "numbers.tex").read_text()
     for name in ("fig_delta.pdf", "fig_cost.pdf", "fig_cd.pdf"):
         assert (first / name).read_bytes() == (second / name).read_bytes(), name
-    for name in ("numbers.tex", "tab_main.tex", "tab_pretrain.tex", "tab_stats.tex",
-                 "tab_oracle.tex", "provenance.md"):
+    for name in ("numbers.tex", "tab_main.tex", "tab_pretrain.tex", "tab_stats_full.tex",
+                 "tab_stats_bestfm.tex", "tab_stats_pretrain.tex", "tab_oracle.tex",
+                 "provenance.md"):
         assert "p=<" not in (first / name).read_text(), name
 
 
