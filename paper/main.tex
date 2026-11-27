@@ -1,0 +1,172 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs,graphicx,amsmath,xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\ci}[2]{$[#1,\,#2]$}
+\input{generated/numbers}
+
+\title{Pretrained or Random? Fine-Tuned Time-Series Foundation Models\\Against Random-Feature Classifiers}
+\author{Anonymous}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Random-convolution classifiers of the ROCKET family need no gradient training and are among the most
+accurate methods on the UCR archive. We ask whether fine-tuning a pretrained time-series foundation
+model beats them, and what pretraining contributes when it does well. We fine-tune five public models
+(MantisV2, MOMENT-base, MOMENT-large, Chronos-Bolt, UniShape) on \numNDatasets{} UCR datasets with five
+labels per class and with full training data, and compare them with MultiRocket-Hydra and RocketPFN.
+No model is more accurate than RocketPFN at either budget; four of the five are significantly less
+accurate with full data. A learning-rate and length sweep scored on the evaluation data, an upper bound
+on what tuning can achieve, does not change this. Two controls, the same architecture trained from
+scratch and the same architecture with random frozen weights, show that the value of pretraining
+differs sharply between models: it is large for Chronos-Bolt and MOMENT and statistically
+indistinguishable from zero for MantisV2 and UniShape, the two strongest fine-tuned models.
+\end{abstract}
+
+\section{Introduction}
+
+ROCKET~\cite{dempster2020rocket} and its successors~\cite{dempster2021minirocket,tan2022multirocket,dempster2023hydra}
+classify time series with features from thousands of random convolution kernels and a linear head.
+They are fast and hard to beat on the UCR archive~\cite{middlehurst2024bakeoff}. RocketPFN~\cite{orourke2026rocketpfn}
+replaces the linear head with a tabular foundation model. Time-series foundation
+models~\cite{goswami2024moment,feofanov2026mantis,ansari2024chronos,liu2026unishape} offer a different
+route: pretrain a large network once and fine-tune it on each task.
+
+Whether that route pays off for classification is not settled. We run a controlled comparison, with
+one recipe for all models, two label budgets and two controls for pretraining, and address three
+questions.
+\begin{enumerate}
+\item Does a fine-tuned foundation model beat a strong random-feature classifier, with few labels or
+with many?
+\item Is the answer an artefact of the training recipe?
+\item How much of a foundation model's accuracy is due to pretraining rather than to its architecture?
+\end{enumerate}
+
+\section{Setup}
+
+\paragraph{Data and protocol.} We use \numNDatasets{} univariate UCR datasets~\cite{dau2019ucr}
+\todo{selection rule}. The official test splits are held back for a later preregistered study. Each
+method is trained on a stratified 70\% of the official training split and evaluated on the remaining
+30\%; the split is fixed per dataset. Two label budgets are drawn from the 70\%: five examples per
+class, and all of it. Every configuration is run with \numNSeeds{} seeds. Accuracies are averaged over
+seeds and then compared per dataset.
+
+\paragraph{Foundation models.} MantisV2~\cite{feofanov2026mantisv2}, MOMENT-base and
+MOMENT-large~\cite{goswami2024moment}, Chronos-Bolt-base~\cite{ansari2024chronosbolt}, and
+UniShape~\cite{liu2026unishape}. For each we train a linear probe on frozen features, a classification
+head on a frozen backbone, LoRA adapters~\cite{hu2022lora}, and the full network, and we fit
+TabPFN~\cite{hollmann2025tabpfn} on the features of the fully fine-tuned network. All trained arms share
+one recipe fixed before any accuracy was observed: AdamW with weight decay 0.01, 10\% linear warm-up and
+cosine decay; learning rate $10^{-3}$ for the head, $5\times10^{-4}$ for LoRA and $10^{-4}$ for full
+training; $\min(100,\max(10,\lceil 500/s\rceil))$ epochs for $s$ steps per epoch. The final epoch is
+evaluated; no early stopping.
+
+\paragraph{Controls.} Two controls isolate pretraining. The \emph{scratch} control trains the same
+architecture from random initialisation with the full-training recipe (MantisV2, MOMENT-base,
+Chronos-Bolt). The \emph{random-probe} control fits the linear probe on the same architecture with
+random, frozen weights (all five models).
+
+\paragraph{Baselines and statistics.} MultiRocket-Hydra (MR-Hydra)~\cite{dempster2023hydra} and
+RocketPFN~\cite{orourke2026rocketpfn}, both at their published defaults. Differences are paired by
+dataset. We report means with 95\% bootstrap intervals over datasets (10{,}000 resamples) and two-sided
+Wilcoxon signed-rank tests, Holm-corrected within each family of comparisons.
+
+\section{Results}
+
+\paragraph{No foundation model beats the random-feature baselines.} Table~\ref{tab:stats} compares the
+full fine-tune of each model with both baselines. Every mean difference is negative. Against RocketPFN
+with full data, MOMENT-base (\numFullStatMomentbaseFullRocketpfnMean{}, $p=\numFullStatMomentbaseFullRocketpfnP$),
+MOMENT-large (\numFullStatMomentlargeFullRocketpfnMean{}, $p=\numFullStatMomentlargeFullRocketpfnP$),
+Chronos-Bolt (\numFullStatChronosboltFullRocketpfnMean{}, $p=\numFullStatChronosboltFullRocketpfnP$) and
+UniShape (\numFullStatUnishapeFullRocketpfnMean{}, $p=\numFullStatUnishapeFullRocketpfnP$) are
+significantly worse after correction. MantisV2 is the closest: \numFullStatMantisFullRocketpfnMean{}
+\ci{\numFullStatMantisFullRocketpfnCiLo}{\numFullStatMantisFullRocketpfnCiHi} against RocketPFN and
+\numFullStatMantisFullMrhydraMean{}
+\ci{\numFullStatMantisFullMrhydraCiLo}{\numFullStatMantisFullMrhydraCiHi} against MR-Hydra, i.e.\ level
+with MR-Hydra and slightly behind RocketPFN.
+
+\input{generated/tab_stats}
+
+The most favourable comparison we can construct picks, for every dataset, the best of all fine-tuned
+configurations (full, LoRA, and TabPFN on fine-tuned features, across five models) and sets it against
+the better of the two baselines. This selection is biased towards the foundation models, and still they
+only draw level: \numBestFmStatFiveMean{} \ci{\numBestFmStatFiveCiLo}{\numBestFmStatFiveCiHi} with
+five labels per class and \numBestFmStatFullMean{} \ci{\numBestFmStatFullCiLo}{\numBestFmStatFullCiHi}
+with full data, winning \numWinsFive{} and \numWinsFull{} of \numNDatasets{} datasets
+(Figure~\ref{fig:delta}, left; ties within $\pm0.01$). Their margin shrinks as training sets grow
+(Spearman $\rho=\numSpearmanBestFmNTrainFive$ and $\numSpearmanBestFmNTrainFull$ with the size of the
+training split). Figure~\ref{fig:delta} (right) gives the average ranks. \todo{state rank result after
+checking fig\_cd}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.48\linewidth]{generated/fig_delta.pdf}\hfill
+\includegraphics[width=0.48\linewidth]{generated/fig_cd.pdf}
+\caption{Left: per-dataset accuracy of the best fine-tuned configuration minus the best random-feature
+baseline, sorted, at both budgets. Right: average ranks over datasets with full data; methods joined by
+a bar are not significantly different (Nemenyi, $\alpha=0.05$).}
+\label{fig:delta}
+\end{figure}
+
+\paragraph{Tuning does not close the gap.} A shared recipe invites the objection that the foundation
+models were undertrained. For every model and budget we swept the learning rate
+($3\times10^{-5}, 10^{-4}, 3\times10^{-4}$) and the training length (default and three times longer) of
+the full fine-tune, and kept, per dataset, the setting with the best accuracy \emph{on the evaluation
+split}. No honest selection rule can do better than this oracle. It still trails the best baseline for
+every model (Table~\ref{tab:oracle}); for the best model, MantisV2 with full data, the gap is
+\numOracleMantisFullMean{} \ci{\numOracleMantisFullCiLo}{\numOracleMantisFullCiHi} with
+\numOracleMantisFullWins{} wins in \numOracleMantisFullNdatasets{} datasets. Selecting the setting on a
+validation split carved from the training data instead made results worse: with as few as four
+validation examples, the choice was noise.
+
+\input{generated/tab_oracle}
+
+\paragraph{What pretraining buys.} Table~\ref{tab:pretrain} separates the contribution of pretraining
+from that of the architecture. On frozen features, pretraining improves the linear probe of
+Chronos-Bolt by \numProbeRandChronosboltFullMean{}
+\ci{\numProbeRandChronosboltFullCiLo}{\numProbeRandChronosboltFullCiHi}, of MOMENT-large by
+\numProbeRandMomentlargeFullMean{} and of MOMENT-base by \numProbeRandMomentbaseFullMean{}. For MantisV2
+(\numProbeRandMantisFullMean{}, $p=\numProbeRandMantisFullP$) and UniShape
+(\numProbeRandUnishapeFullMean{}, $p=\numProbeRandUnishapeFullP$) the improvement is not distinguishable
+from zero. Fine-tuning shows the same ordering. A Chronos-Bolt trained from scratch is
+\numFtScratchChronosboltFullMean{} behind its fine-tuned counterpart, MOMENT-base
+\numFtScratchMomentbaseFullMean{}, MantisV2 only \numFtScratchMantisFullMean{}.
+
+The two models that gain least from pretraining are the two most accurate after fine-tuning. Their
+advantage over Chronos-Bolt and MOMENT comes from architectures that are already good feature
+extractors without it. Random weights are not the whole story, though: a linear probe on any randomly
+initialised foundation model trails MR-Hydra by \numRandomProbeMinusMrhydraMean{} on average. As a random
+feature map, a stack of random convolutions is far better than a random transformer.
+
+\input{generated/tab_pretrain}
+
+\paragraph{Cost.} Across all datasets, budgets and seeds, full fine-tuning of the five models took
+\numGpuHoursFull{} GPU-hours and the tuning sweep \numGpuHoursGrid{}. RocketPFN took
+\numGpuHoursRocketpfn{} GPU-hours and MR-Hydra \numMrhydraCpuCoreHours{} CPU core-hours, with no GPU.
+
+\section{Related work}
+
+Two recent studies apply the random-weight control to frozen time-series foundation models, on the UEA
+multivariate archive~\cite{isiacik2026random} and on large MONSTER datasets~\cite{jain2026bigmodels}.
+Both find that pretrained weights add little beyond the architecture, consistent with our probe results
+for MantisV2 and UniShape but not for Chronos-Bolt and MOMENT. We add full fine-tuning, a from-scratch
+control, a low-label regime, an oracle bound on tuning, and RocketPFN as the reference.
+\citet{auer2025pretrained} use frozen forecasting models as zero-shot feature extractors, and
+\citet{xu2025specialized} report that specialised foundation models in several domains do not beat
+well-tuned supervised baselines.
+
+\section{Limitations}
+
+Twenty datasets give limited power; the intervals above, not the point estimates, carry our claims.
+Scores come from a held-out part of the training split; the official test splits are reserved for a
+preregistered confirmatory study on a larger set of datasets. The from-scratch control exists for three
+of the five models.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}
