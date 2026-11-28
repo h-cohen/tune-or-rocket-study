@@ -24,8 +24,9 @@ No model is more accurate than RocketPFN at either budget; four of the five are 
 accurate with full data. A learning-rate and length sweep scored on the evaluation data, an upper bound
 on what tuning can achieve, does not change this. Two controls, the same architecture trained from
 scratch and the same architecture with random frozen weights, show that the value of pretraining
-differs sharply between models: it is large for Chronos-Bolt and MOMENT and statistically
-indistinguishable from zero for MantisV2 and UniShape, the two strongest fine-tuned models.
+differs sharply between models. On frozen features it is large for Chronos-Bolt and MOMENT and
+indistinguishable from zero for MantisV2 and UniShape, whose random-weight features are already the
+strongest of the five.
 \end{abstract}
 
 \section{Introduction}
@@ -51,12 +52,12 @@ with many?
 
 \paragraph{Data and protocol.} We use \numNDatasets{} univariate UCR datasets~\cite{dau2019ucr},
 drawn by a fixed rule before any model was run: among equal-length datasets without missing values,
-of length at least 16 and with 2 to 10 classes, we order names by a hash and accept them in that order
+of length at least 16 and with 2 to 10 classes, excluding the synthetic ShapeletSim, we order names by a hash and accept them in that order
 if every class has at least eight training examples after the split below, stopping at
 \numNDatasets{}. The official test splits are held back for a later preregistered study. Each
 method is trained on a stratified 70\% of the official training split and evaluated on the remaining
 30\%; the split is fixed per dataset. Two label budgets are drawn from the 70\%: five examples per
-class, and all of it. Every configuration is run with \numNSeeds{} seeds. Accuracies are averaged over
+class, and all of it. Every arm is run with \numNSeeds{} seeds; the tuning sweep below uses one. Accuracies are averaged over
 seeds and then compared per dataset.
 
 \paragraph{Foundation models.} MantisV2~\cite{feofanov2026mantisv2}, MOMENT-base and
@@ -76,8 +77,12 @@ random, frozen weights (all five models).
 
 \paragraph{Baselines and statistics.} MultiRocket-Hydra (MR-Hydra)~\cite{dempster2023hydra} and
 RocketPFN~\cite{orourke2026rocketpfn}, both at their published defaults. Differences are paired by
-dataset. We report means with 95\% bootstrap intervals over datasets (10{,}000 resamples) and two-sided
-Wilcoxon signed-rank tests, Holm-corrected within each family of comparisons.
+dataset. We report means with 95\% bootstrap intervals over datasets (10{,}000 resamples) and Wilcoxon
+signed-rank tests, two-sided for comparisons with the baselines and one-sided for the pretraining
+controls, Holm-corrected within each family. Claims of a difference rest on the corrected test; the
+intervals show its size. Of the ROCKET family we test MR-Hydra, among the most accurate methods in a
+recent large benchmark~\cite{middlehurst2024bakeoff}, and RocketPFN, which adds a tabular foundation
+model on top of random-convolution features, rather than every member.
 
 \section{Results}
 
@@ -90,32 +95,35 @@ UniShape (\numFullStatUnishapeFullRocketpfnMean{}, $p=\numFullStatUnishapeFullRo
 significantly worse after correction. MantisV2 is the closest: \numFullStatMantisFullRocketpfnMean{}
 \ci{\numFullStatMantisFullRocketpfnCiLo}{\numFullStatMantisFullRocketpfnCiHi} against RocketPFN and
 \numFullStatMantisFullMrhydraMean{}
-\ci{\numFullStatMantisFullMrhydraCiLo}{\numFullStatMantisFullMrhydraCiHi} against MR-Hydra, i.e.\ level
-with MR-Hydra and slightly behind RocketPFN.
+\ci{\numFullStatMantisFullMrhydraCiLo}{\numFullStatMantisFullMrhydraCiHi} against MR-Hydra. Its
+interval against RocketPFN excludes zero although the corrected test does not reject; we read MantisV2
+as level with MR-Hydra and behind RocketPFN by about two points.
 
 \input{generated/tab_stats_full}
 
 The most favourable comparison we can construct picks, for every dataset, the best of all fine-tuned
 configurations (full, LoRA, and TabPFN on fine-tuned features, across five models) and sets it against
-the better of the two baselines. This selection is biased towards the foundation models, and still they
-only draw level: \numBestFmStatFiveMean{} \ci{\numBestFmStatFiveCiLo}{\numBestFmStatFiveCiHi} with
-five labels per class and \numBestFmStatFullMean{} \ci{\numBestFmStatFullCiLo}{\numBestFmStatFullCiHi}
-with full data, winning \numWinsFive{} and \numWinsFull{} of \numNDatasets{} datasets
-(Figure~\ref{fig:delta}, left; ties within $\pm0.01$). Their margin shrinks as training sets grow
-(Spearman $\rho=\numSpearmanBestFmNTrainFive$ and $\numSpearmanBestFmNTrainFull$ with the size of the
-training split). Ranked per dataset with full data (Figure~\ref{fig:delta}, right), RocketPFN comes
+the better of the two baselines. The selection favours the foundation models; it reaches parity and no
+more: \numBestFmStatFiveMean{} \ci{\numBestFmStatFiveCiLo}{\numBestFmStatFiveCiHi} with five labels
+per class and \numBestFmStatFullMean{} \ci{\numBestFmStatFullCiLo}{\numBestFmStatFullCiHi} with full
+data. Counting datasets, it wins, ties and loses \numWinsFive/\numTiesFive/\numLossesFive{} and
+\numWinsFull/\numTiesFull/\numLossesFull{} (Figure~\ref{fig:delta}, left; ties within $\pm0.01$). The
+per-dataset difference is weakly negatively associated with the size of the training split (Spearman
+$\rho=\numSpearmanBestFmNTrainFive$, $p=\numSpearmanBestFmNTrainFiveP$, and
+$\rho=\numSpearmanBestFmNTrainFull$, $p=\numSpearmanBestFmNTrainFullP$). Ranked per dataset with full data (Figure~\ref{fig:delta}, right), RocketPFN comes
 first (average rank \numRankRocketpfnFull), followed by MantisV2 (\numRankMantisFull) and MR-Hydra
 (\numRankMrhydraFull); the other four models rank between \numRankChronosboltFull{} and
-\numRankUnishapeFull{} and are significantly worse than RocketPFN (Friedman $p\numFriedmanPFull$,
-critical difference \numCdValueFull).
+\numRankUnishapeFull{}, more than one critical difference behind RocketPFN (Nemenyi,
+$\text{CD}=\numCdValueFull$; Friedman $p\numFriedmanPFull$).
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.48\linewidth]{generated/fig_delta.pdf}\hfill
 \includegraphics[width=0.48\linewidth]{generated/fig_cd.pdf}
 \caption{Left: per-dataset accuracy of the best fine-tuned configuration minus the best random-feature
-baseline, sorted, at both budgets. Right: average ranks over datasets with full data; methods joined by
-a bar are not significantly different (Nemenyi, $\alpha=0.05$).}
+baseline, sorted, at both budgets. Right: average ranks over datasets (1 = most accurate) with five
+labels per class and with full data; methods joined by a bar are not significantly different
+(Nemenyi, $\alpha=0.05$).}
 \label{fig:delta}
 \end{figure}
 
@@ -123,14 +131,13 @@ a bar are not significantly different (Nemenyi, $\alpha=0.05$).}
 models were undertrained. For every model and budget we swept the learning rate
 ($3\times10^{-5}, 10^{-4}, 3\times10^{-4}$) and the training length (default and three times longer) of
 the full fine-tune, and kept, per dataset, the setting with the best accuracy \emph{on the evaluation
-split}, each setting trained on the full training data of its budget. No honest selection rule can do
-better than this oracle. It still trails the best baseline for every model at both budgets
+split}. Every setting is trained on all training data of its budget, and the sweep uses one seed;
+choosing the maximum of six noisy scores biases the oracle upwards, in the foundation models' favour.
+No selection rule that does not see the evaluation split can exceed it. It still trails the best baseline for every model at both budgets
 (Table~\ref{tab:oracle}), and with full data the interval excludes zero for all five. For the best model,
 MantisV2 with full data, the gap is \numOracleMantisFullMean{}
 \ci{\numOracleMantisFullCiLo}{\numOracleMantisFullCiHi}, with \numOracleMantisFullWins{} wins in
-\numOracleMantisFullNdatasets{} datasets. Selecting the setting on a
-validation split carved from the training data instead made results worse: with as few as four
-validation examples, the choice was noise.
+\numOracleMantisFullNdatasets{} datasets.
 
 \input{generated/tab_oracle}
 
@@ -142,20 +149,23 @@ Chronos-Bolt by \numProbeRandChronosboltFullMean{}
 (\numProbeRandMantisFullMean{}, $p=\numProbeRandMantisFullP$) and UniShape
 (\numProbeRandUnishapeFullMean{}, $p=\numProbeRandUnishapeFullP$) the improvement is not distinguishable
 from zero. Fine-tuning shows the same ordering. A Chronos-Bolt trained from scratch is
-\numFtScratchChronosboltFullMean{} behind its fine-tuned counterpart, MOMENT-base
-\numFtScratchMomentbaseFullMean{}, MantisV2 only \numFtScratchMantisFullMean{}.
+\numFtScratchChronosboltFullMean{} behind its fine-tuned counterpart and MOMENT-base
+\numFtScratchMomentbaseFullMean{}. MantisV2 loses only \numFtScratchMantisFullMean{}
+\ci{\numFtScratchMantisFullCiLo}{\numFtScratchMantisFullCiHi}: a small but significant effect.
 
-The two models that gain least from pretraining are the two most accurate after fine-tuning. Their
-advantage over Chronos-Bolt and MOMENT comes from architectures that are already good feature
-extractors without it. Random weights are not the whole story, though: a linear probe on any randomly
-initialised foundation model trails MR-Hydra by \numRandomProbeMinusMrhydraMean{} on average. As a random
-feature map, a stack of random convolutions is far better than a random transformer.
+The two models that gain least from pretraining, MantisV2 and UniShape, are the two whose random-weight
+features are strongest (Table~\ref{tab:pretrain}). For them the architecture, not the pretrained
+weights, carries most of the representation. Random weights alone do not explain the result, however.
+Averaged over models, a linear probe on a randomly initialised foundation model trails MR-Hydra by
+\numRandomProbeMinusMrhydraMean{}. As a random feature map, a stack of random convolutions is far
+better than a random transformer.
 
 \input{generated/tab_pretrain}
 
 \paragraph{Cost.} Across all datasets, budgets and seeds, full fine-tuning of the five models took
 \numGpuHoursFull{} GPU-hours and the tuning sweep \numGpuHoursGrid{}. RocketPFN took
-\numGpuHoursRocketpfn{} GPU-hours and MR-Hydra \numMrhydraCpuCoreHours{} CPU core-hours, with no GPU.
+\numGpuHoursRocketpfn{} GPU-hours and MR-Hydra at most \numMrhydraCpuCoreHours{} CPU core-hours, with
+no GPU (measured on a shared host, so an upper bound).
 
 \section{Related work}
 
