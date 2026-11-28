@@ -151,3 +151,27 @@ venue, baselines, pilot models, TIGER and the TabPFN version only).
 - 20/20 `FullDelta*` == `FullStat*Mean`; `tab_main` full rows equal `tab_stats` full rows.
 - `tests/test_paper_assets.py`: 14 passed.
 - Full fast suite: `pytest -m "not slow and not network"` → 287 passed, 85 deselected (4 min 08 s).
+
+## Correction 2026-11-28 (§4 average ranks)
+
+§4's rank lists are inverted: they print the mirrored value `8 − rank`, not the average rank. In
+`fig_cd.pdf`, `numbers.tex` (`\numRank*`) and `provenance.md` a **lower** value is a **better** rank
+(rank 1 = most accurate on the dataset, ties averaged), so those three are correct and §4 is the
+only place with the inverted numbers. Recomputed read-only from `_cd_panel(cells, budget)` on the
+same run log (k = 7, N = 20, CD = 2.014, unchanged p-values):
+
+- **5 per class** — RocketPFN 2.775, MR-Hydra 2.875, UniShape 3.800, MantisV2 4.225,
+  MOMENT-base 4.600, MOMENT-large 4.600, Chronos-Bolt 5.125. RocketPFN is the best-ranked method;
+  every method except Chronos-Bolt is within one CD of it. §4's "best-ranked method (Chronos-Bolt)
+  ... all five FM arms" names the inverted opposite: its 2.875 for Chronos-Bolt is MR-Hydra's true
+  rank and 5.225 for RocketPFN is `8 − 2.775`, so the group it lists is the complement.
+- **Full data** — RocketPFN 2.475, MantisV2 2.850, MR-Hydra 3.000, Chronos-Bolt 4.525,
+  MOMENT-large 4.950, MOMENT-base 5.025, UniShape 5.175. RocketPFN is the best-ranked method, and
+  RocketPFN, MantisV2 and MR-Hydra are within one CD of it. §4's "best-ranked (UniShape) ... MR-Hydra
+  and MantisV2 exceed CD" is again the inverted reading (UniShape's 2.825 is `8 − 5.175`).
+
+Pairwise rank distances are unaffected by the reflection, so the CD value and every significance
+grouping that §4 reports as a set of distances hold; only the direction ("best"/"worst", and
+therefore which named group is within one CD of the best) is reversed. §4 is left as written rather
+than rewritten; this paragraph is the correction of record.
+
