@@ -123,7 +123,7 @@ def _check_preprocessed(adapter, X, expected_rows: int, dataset: str) -> torch.T
 
 
 def _run_ft_tabpfn(adapter, model, Xtr, ytr, Xho, yho, n_classes: int,
-                   device: torch.device, extra: dict) -> None:
+                   device: torch.device, extra: dict, batch: int = EVAL_BATCH) -> None:
     """Evaluate local TabPFN on the fine-tuned full-arm backbone; never fails the full record."""
     if n_classes > TABPFN_MAX_CLASSES:
         extra["ft_tabpfn"] = {
@@ -137,8 +137,8 @@ def _run_ft_tabpfn(adapter, model, Xtr, ytr, Xho, yho, n_classes: int,
     try:
         # The classifiers own the trained copy; route the adapter embedding API to it.
         adapter._backbone = model.backbone
-        Ftr = _embed(adapter, Xtr, device)
-        Fho = _embed(adapter, Xho, device)
+        Ftr = _embed(adapter, Xtr, device, batch=batch)
+        Fho = _embed(adapter, Xho, device, batch=batch)
         if (Ftr.ndim != 2 or Fho.ndim != 2 or len(Ftr) != len(ytr)
                 or len(Fho) != len(Xho) or Ftr.shape[1] != Fho.shape[1]):
             raise ValueError("fine-tuned adapter embedding returned an invalid feature shape")
@@ -314,7 +314,7 @@ def run_cell(cfg: dict, device: str, gpu_index: int | None = None, progress=None
     return new_record(run_id, "pilot", cfg, status, cost=cost.to_dict(), extra=extra)
 
 
-def split_ft_tabpfn(rec: RunRecord) -> list[RunRecord]:
+def split_ft_tabpfn(rec: RunRecord, kind: str = "pilot") -> list[RunRecord]:
     """Split a successful full cell's nested fine-tuned TabPFN result into its own record."""
     if rec.config.get("arm") != "full" or rec.status != "ok":
         return [rec]
@@ -329,7 +329,7 @@ def split_ft_tabpfn(rec: RunRecord) -> list[RunRecord]:
         extra["error"] = result["error"]
     ft = new_record(
         f"{rec.run_id}-ft_tabpfn",
-        "pilot",
+        kind,
         config,
         result["status"],
         cost={"wall_s": float(result.get("wall_s", 0.0))},

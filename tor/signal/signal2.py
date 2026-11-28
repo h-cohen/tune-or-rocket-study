@@ -15,6 +15,10 @@ Cells:
 - E1c full-data grid (spec addendum 2026-11-27): mantisv2, moment-base, moment-large and unishape
   grid at fraction_1.0 trained on 100% of the training pool (no inner split), so the paper's
   full-data oracle is not limited by the inner-80% E1/E2 cells. No selection and no retrain.
+- E2b (spec addendum 2026-11-27): pilot arms (head, LoRA, full) for moment-large and unishape at
+  seeds 0-2 and the probe at seeds 1-2, both budgets. Seed-0 probe/full cells already exist as E2
+  records with the same recipe and are reused, never rerun. `full` also emits the derived
+  fine-tuned TabPFN arm as its own record, exactly as the pilot does.
 Records are kind "signal2"; one compact line per record also goes to experiments/results.jsonl.
 """
 from __future__ import annotations
@@ -48,10 +52,12 @@ from tor.signal.pilot import (
     PILOT_SPLIT_DIR,
     _check_preprocessed,
     _largest_pool_dataset,
+    _run_ft_tabpfn,
     _run_probe,
     _validate_data,
+    split_ft_tabpfn,
 )
-from tor.signal.recipe import PILOT_WARMUP, PILOT_WD, floor_epochs
+from tor.signal.recipe import PILOT_WARMUP, PILOT_WD, floor_epochs, pilot_recipe
 from tor.signal.run import (
     EVAL_BATCH,
     _budget_from_key,
@@ -66,9 +72,11 @@ KIND = "signal2"
 EXPERIMENTS = ("E1", "E2", "E3")
 E1B = "E1b"
 E1C = "E1c"
-ALL_EXPERIMENTS = (*EXPERIMENTS, E1B, E1C)
+E2B = "E2b"
+ALL_EXPERIMENTS = (*EXPERIMENTS, E1B, E1C, E2B)
 MODELS_E1 = ("mantisv2", "moment-base")
 MODELS_E2 = ("moment-large", "unishape")
+MODELS_E2B = MODELS_E2
 MODELS_E3 = ("mantisv2", "moment-base", "chronos-bolt-base")
 MODELS_E1B = ("chronos-bolt-base", *MODELS_E2)
 # E1c: full-data fraction_1.0 grid for the models whose E1/E2 grid used the inner 80%.
@@ -85,7 +93,12 @@ INNER_VAL_FRAC = 0.2
 FULL_LR = 1e-4  # pilot `full` recipe learning rate
 E3_SEEDS = (0, 1, 2)
 S2_SEEDS = (0,)
-ARMS = ("grid", "tuned", "probe", "full", "probe_random")
+# E2b: the pilot arms (head, LoRA, full) for three seeds and the probe for seeds 1-2; the
+# seed-0 probe and full cells already exist as E2 records and are reused, never rerun.
+E2B_SEEDS = (0, 1, 2)
+E2B_PROBE_SEEDS = (1, 2)
+E2B_FT_ARMS = ("head", "lora", "full")
+ARMS = ("grid", "tuned", "probe", "head", "lora", "full", "probe_random")
 # Micro-batch divisors tried by the second OOM recovery, in order. Measured on
 # unishape/HandOutlines fraction_1.0 (512-row logical batch, 677+1 tokens, RTX 2080 Ti
 # 10.57 GiB usable, probe 2026-11-27, experiments/reviews/phase1-signal2_fix4.md): the
@@ -187,7 +200,16 @@ def signal2_config(model: str, dataset: str, budget, arm: str, seed: int, experi
             raise ValueError(f"E1c supports grid only on {MODELS_E1C}, got {arm!r} on {model!r}")
         if budget_key(budget) != "fraction_1.0":
             raise ValueError(f"E1c supports fraction_1.0 only, got {budget_key(budget)!r}")
-    seeds = E3_SEEDS if experiment == "E3" else S2_SEEDS
+    if experiment == E2B:
+        if arm not in (*E2B_FT_ARMS, "probe") or model not in MODELS_E2B:
+            raise ValueError(f"E2b supports head/lora/full/probe on {MODELS_E2B}, "
+                             f"got {arm!r} on {model!r}")
+    if experiment == "E3":
+        seeds = E3_SEEDS
+    elif experiment == E2B:
+        seeds = E2B_PROBE_SEEDS if arm == "probe" else E2B_SEEDS
+    else:
+        seeds = S2_SEEDS
     if seed not in seeds:
         raise ValueError(f"{experiment} seed must be one of {seeds}, got {seed!r}")
     cfg = {
@@ -404,7 +426,8 @@ def _embed_checked(adapter, X: torch.Tensor, dev, dataset: str,
 
 
 def _train_and_score(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress, *,
-                     lr: float, epochs: int, val_rows=None, oom_accum=None):
+                     lr: float, epochs: int, val_rows=None, oom_accum=None,
+                     mode: str = "full", derive_ft: bool = False):
     """Full fine-tune (pilot recipe shape) then score the held-out 30%.
 
     With `val_rows=(fit_idx, val_idx)` the model trains on the inner 80% and its inner-val
@@ -437,7 +460,7 @@ def _train_and_score(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, pr
                               "method": OOM_ACCUM_METHOD, "note": OOM_ACCUM_NOTE}
     recipe = Recipe(lr=float(lr), weight_decay=PILOT_WD, epochs=epochs, batch_size=batch_size,
                     warmup_frac=PILOT_WARMUP, schedule="warmup_cosine")
-    model = adapter.classifier(n_classes, "full", 1, int(Xtr_t.shape[-1]),
+    model = adapter.classifier(n_classes, mode, 1, int(Xtr_t.shape[-1]),
                                grad_ckpt=ckpt, seed=cfg["seed"])
     inner: list[float] = []
     callback = None
@@ -473,6 +496,10 @@ def _train_and_score(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, pr
     pred = _predict(model, Xho_t, dev, batch=eval_batch)
     if np.asarray(pred).shape != (len(yho),):
         raise ValueError(f"{dataset}: classifier predictions have invalid shape")
+    if derive_ft:
+        # Same nested arm as the pilot `full` cell; a TabPFN failure never erases the full result.
+        _run_ft_tabpfn(adapter, model, Xtr_t, ytr, Xho_t, yho, n_classes, dev, extra,
+                       batch=eval_batch)
     return pred, "ok", inner, result
 
 
@@ -515,6 +542,23 @@ def _run_full(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress,
     pred, status, _inner, _result = _train_and_score(
         cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress,
         lr=FULL_LR, epochs=epochs, oom_accum=oom_accum,
+    )
+    return pred, status
+
+
+def _run_e2b(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress, oom_accum=None):
+    """E2b pilot semantics: the arm's own pilot learning rate and the pilot epoch floor.
+
+    Identical to `tor/signal/pilot.py` `_run_finetune` for head/LoRA/full (including the nested
+    fine-tuned TabPFN arm of `full`), plus the second OOM recovery.
+    """
+    arm = cfg["arm"]
+    batch_size = int(adapter.default_recipe().batch_size)
+    recipe, epochs = pilot_recipe(arm, len(ytr), batch_size)
+    pred, status, _inner, _result = _train_and_score(
+        cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress,
+        lr=recipe.lr, epochs=epochs, oom_accum=oom_accum, mode=arm,
+        derive_ft=(arm == "full"),
     )
     return pred, status
 
@@ -605,7 +649,19 @@ def run_cell(cfg: dict, device: str, gpu_index: int | None = None, progress=None
     with measure(gpu_index if dev.type == "cuda" else None) as cost:
         try:
             adapter = make_adapter(cfg["model"])
-            if arm in ("grid", "tuned", "full"):
+            if cfg["experiment"] == E2B:
+                if arm == "probe":
+                    _, _, eval_batch = _accum_batches(oom_accum, EVAL_BATCH)
+                    if oom_accum is not None:
+                        # This arm builds no module, so nothing is checkpointed.
+                        extra["oom_accum"] = {"k": int(oom_accum["k"]),
+                                              "eval_batch": eval_batch, "grad_ckpt": False}
+                    pred, status = _run_probe(cfg, adapter, X[tr], ytr, X[held], dev, extra,
+                                              batch=eval_batch)
+                else:
+                    pred, status = _run_e2b(cfg, adapter, X[tr], ytr, X[held], yho, len(classes),
+                                            dev, extra, progress, oom_accum=oom_accum)
+            elif arm in ("grid", "tuned", "full"):
                 runner = {"grid": _run_grid, "tuned": _run_tuned, "full": _run_full}[arm]
                 pred, status = runner(cfg, adapter, X[tr], ytr, X[held], yho, len(classes),
                                       dev, extra, progress, oom_accum=oom_accum)
@@ -658,6 +714,8 @@ def oom_retry_cells(runlog: Path) -> list[dict]:
     for rec in latest.values():
         if rec.status != "oom" or rec.config.get("grad_ckpt", False):
             continue
+        if rec.config.get("arm") not in ARMS:  # derived ft_tabpfn is not a cell of its own
+            continue
         retries.append({**rec.config, "grad_ckpt": True})
     return retries
 
@@ -687,6 +745,8 @@ def oom_accum_retry_cells(runlog: Path) -> list[dict]:
     tasks = []
     for key, rec in latest.items():
         if rec.status != "oom":
+            continue
+        if rec.config.get("arm") not in ARMS:  # derived ft_tabpfn is not a cell of its own
             continue
         info = rec.extra.get("oom_accum")
         tried = int(info.get("k", 0)) if isinstance(info, dict) else 0
@@ -799,6 +859,57 @@ def e1c_cells(datasets: list[str], status: dict) -> list[dict]:
     return cells
 
 
+# ---------------------------------------------------------------- E2b (pilot arms / seeds)
+
+def _cell_identity(config: dict) -> tuple:
+    """Scientific identity of a cell, ignoring the experiment label and gradient checkpointing."""
+    return (config["model"], config["dataset"], config["budget"], config["arm"],
+            int(config["seed"]), config["heldout_frac"])
+
+
+def reused_cell_identities(records: list[RunRecord]) -> set[tuple]:
+    """Identities of existing ok signal2 probe/full cells (E2 seed 0), reused by E2b."""
+    reused = set()
+    for rec in records:
+        cfg = rec.config or {}
+        if rec.kind != KIND or rec.status != "ok":
+            continue
+        if cfg.get("arm") not in ("probe", "full"):
+            continue
+        try:
+            reused.add(_cell_identity(cfg))
+        except KeyError:
+            continue
+    return reused
+
+
+def e2b_cells(datasets: list[str], status: dict, records: list[RunRecord]) -> list[dict]:
+    """E2b: pilot arms for MOMENT-large and UniShape, reusing every identical ok cell.
+
+    head/LoRA/full for seeds 0-2 and probe for seeds 1-2, both budgets. Seed-0 probe/full
+    cells already exist as E2 records with the same model, dataset, budget, arm, seed and
+    held-out fraction (the pilot recipe is identical), so they are skipped here and only a
+    missing or failed seed-0 cell is planned. `experiment="E2b"` keeps every key distinct
+    from the E2 records, which are never rewritten.
+    """
+    reused = reused_cell_identities(records)
+    cells: list[dict] = []
+    for model in loaded_e2_models(status):
+        for dataset in datasets:
+            for budget in (("fraction", 1.0), ("per_class", 5)):
+                for arm in (*E2B_FT_ARMS, "probe"):
+                    seeds = E2B_PROBE_SEEDS if arm == "probe" else E2B_SEEDS
+                    for seed in seeds:
+                        cfg = signal2_config(model, dataset, budget, arm, seed, E2B)
+                        if _cell_identity(cfg) in reused:
+                            continue
+                        cells.append(cfg)
+    keys = [_config_key(cell) for cell in cells]
+    if len(set(keys)) != len(keys):
+        raise ValueError("E2b plan contains duplicate config keys")
+    return cells
+
+
 def dependent_cells(datasets: list[str], only, runlog: Path, status: dict) -> list[dict]:
     """Cells built after the grid pass: tuned retrains and E2 probe/full arms."""
     records = [rec for rec in read_all(Path(runlog)) if rec.kind == KIND]
@@ -813,6 +924,8 @@ def dependent_cells(datasets: list[str], only, runlog: Path, status: dict) -> li
                     cells.append(signal2_config(model, dataset, budget, "probe", 0, "E2"))
                     cells.append(signal2_config(model, dataset, budget, "full", 0, "E2"))
         cells += tuned_cells(models, datasets, "E2", records)
+    if E2B in only:
+        cells += e2b_cells(datasets, status, records)
     return cells
 
 
@@ -860,10 +973,12 @@ def main(argv: list[str] | None = None) -> int:
     jobs = max(1, min(args.jobs, settings.max_gpus))
     threads = max(1, settings.max_cores // jobs)
     gpu = isolated_runner(args.timeout, threads=threads, run_cfg=run_cell, kind=KIND)
+    post = partial(split_ft_tabpfn, kind=KIND) if E2B in only else None
 
     def run(cells: list[dict]) -> list[RunRecord]:
         return run_plan(
             cells, lambda _arm: gpu, args.runlog, jobs=jobs, kind=KIND,
+            post=post,
             on_append=lambda rec: append_result(rec, args.results),
         )
 

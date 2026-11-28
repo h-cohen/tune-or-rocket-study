@@ -269,6 +269,97 @@ def test_e1c_plan_is_full_data_grid_without_key_collisions(tmp_path):
     assert not any(cell["model"] == "moment-large" for cell in partial)
 
 
+# ---------------------------------------------------------------- E2b (pilot arms / seeds)
+
+def _e2b_records(datasets, status, *, budgets=("fraction_1.0", "per_class_5"), ok=True):
+    """Seed-0 probe/full records for every E2b (model, dataset, budget)."""
+    records = []
+    for model in signal2_e2b_models(status):
+        for dataset in datasets:
+            for budget in budgets:
+                for arm in ("probe", "full"):
+                    cfg = {
+                        "model": model, "dataset": dataset, "budget": budget, "arm": arm,
+                        "seed": 0, "grad_ckpt": False, "heldout_frac": 0.3,
+                        "experiment": "E2",
+                    }
+                    records.append(new_record(f"e2-{len(records)}", "signal2", cfg,
+                                              "ok" if ok else "oom",
+                                              extra={"accuracy": 0.5}))
+    return records
+
+
+def signal2_e2b_models(status):
+    return [model for model, info in status.items() if info.get("available")]
+
+
+def test_e2b_plan_has_exact_cells_and_reuses_seed0_probe_full():
+    from tor.signal import signal2
+
+    status = {"moment-large": {"available": True, "reason": ""},
+              "unishape": {"available": True, "reason": ""}}
+    datasets = ["A", "B"]
+
+    fresh = signal2.e2b_cells(datasets, status, [])
+    # Per model x dataset x budget: head/lora/full x 3 seeds + probe x 2 seeds = 11.
+    assert len(fresh) == 2 * 2 * 2 * 11
+    assert all(cell["experiment"] == "E2b" for cell in fresh)
+    assert {cell["arm"] for cell in fresh} == {"head", "lora", "full", "probe"}
+    assert {(cell["arm"], cell["seed"]) for cell in fresh if cell["arm"] == "probe"} == {
+        ("probe", 1), ("probe", 2)}
+    assert len({signal2._config_key(cell) for cell in fresh}) == len(fresh)
+
+    reused = signal2.e2b_cells(datasets, status, _e2b_records(datasets, status))
+    # Probe seed 0 is never planned (seeds 1-2 only); full seed 0 of every group is reused.
+    assert len(reused) == len(fresh) - 2 * 2 * 2
+    assert not any(cell["arm"] in ("probe", "full") and cell["seed"] == 0 for cell in reused)
+    assert any(cell["dataset"] == "A" and cell["arm"] == "head" and cell["seed"] == 0
+               for cell in reused)
+    assert {(cell["arm"], cell["seed"]) for cell in reused if cell["arm"] == "full"} == {
+        ("full", 1), ("full", 2)}  # seed 0 of every group is reused
+    assert len({signal2._config_key(cell) for cell in reused}) == len(reused)
+
+    # A failed seed-0 cell is not reused: it stays in the plan.
+    failed = signal2.e2b_cells(datasets, status, _e2b_records(datasets, status, ok=False))
+    assert len(failed) == len(fresh)
+
+
+def test_e2b_plan_never_collides_with_other_experiments(tmp_path):
+    from tor.signal import signal2
+
+    status = {"moment-large": {"available": True, "reason": ""},
+              "unishape": {"available": True, "reason": ""}}
+    datasets = ["A"]
+    cells = signal2.e2b_cells(datasets, status, [])
+    keys = {signal2._config_key(cell) for cell in cells}
+
+    other = []
+    for only in (("E1",), ("E2",), ("E1b",), ("E1c",)):
+        other += signal2.first_pass_cells(datasets, only, status)
+    other += signal2.dependent_cells(datasets, ("E2",), tmp_path / "absent.jsonl", status)
+    assert keys.isdisjoint({signal2._config_key(cell) for cell in other})
+    # E2b is planned as dependent cells; the first pass adds nothing.
+    assert signal2.first_pass_cells(datasets, ("E2b",), status) == []
+    assert signal2.dependent_cells(datasets, ("E2b",), tmp_path / "absent.jsonl",
+                                   status) == cells
+
+
+def test_e2b_config_requires_pilot_arms_and_seeds():
+    from tor.signal.signal2 import signal2_config
+
+    assert signal2_config("moment-large", "Car", ("fraction", 1.0), "head", 2, "E2b")
+    assert signal2_config("unishape", "Car", ("per_class", 5), "lora", 1, "E2b")
+    assert signal2_config("unishape", "Car", ("per_class", 5), "probe", 2, "E2b")
+    with pytest.raises(ValueError):
+        signal2_config("unishape", "Car", ("per_class", 5), "probe", 0, "E2b")
+    with pytest.raises(ValueError):
+        signal2_config("mantisv2", "Car", ("per_class", 5), "head", 0, "E2b")
+    with pytest.raises(ValueError):
+        signal2_config("unishape", "Car", ("per_class", 5), "head", 3, "E2b")
+    with pytest.raises(ValueError):
+        signal2_config("unishape", "Car", ("per_class", 5), "grid", 0, "E2b")
+
+
 # ---------------------------------------------------------------- cells
 
 def test_grid_cell_records_inner_val_every_epoch(monkeypatch):
@@ -331,7 +422,66 @@ def test_e1c_fraction_grid_cell_skips_inner_validation(monkeypatch):
     assert rec.extra["epochs"] == 3 * signal2.floor_epochs(14, 128)
 
 
-def test_tuned_cell_uses_selected_lr_and_epochs(monkeypatch):
+def test_e2b_head_and_lora_cells_use_the_pilot_recipe(monkeypatch):
+    signal2, adapter = _install_fakes(monkeypatch)
+
+    head = signal2.run_cell(signal2.signal2_config("moment-large", "Car", ("fraction", 1.0),
+                                                   "head", 1, "E2b"), "cpu")
+    assert head.status == "ok"
+    assert head.extra["recipe"]["lr"] == 1e-3
+    assert head.extra["recipe"]["epochs"] == signal2.floor_epochs(14, 128)
+    assert adapter.classifier_args[1] == "head"
+    assert "ft_tabpfn" not in head.extra
+
+    adapter.classifier_args = None
+    lora = signal2.run_cell(signal2.signal2_config("unishape", "Car", ("per_class", 5),
+                                                   "lora", 2, "E2b"), "cpu")
+    assert lora.status == "ok"
+    assert lora.extra["recipe"]["lr"] == 5e-4
+    assert lora.extra["recipe"]["epochs"] == signal2.floor_epochs(10, 128)
+    assert adapter.classifier_args[1] == "lora"
+
+
+def test_e2b_full_cell_derives_signal2_ft_tabpfn(monkeypatch):
+    signal2, adapter = _install_fakes(monkeypatch)
+    seen = {}
+
+    def fake_ft(adapter_, model, Xtr, ytr, Xho, yho, n_classes, dev, extra, batch=None):
+        seen["batch"] = batch
+        extra["ft_tabpfn"] = {"status": "ok", "accuracy": 0.75, "wall_s": 0.1}
+
+    monkeypatch.setattr(signal2, "_run_ft_tabpfn", fake_ft)
+    cfg = signal2.signal2_config("moment-large", "Car", ("fraction", 1.0), "full", 2, "E2b")
+
+    rec = signal2.run_cell(cfg, "cpu")
+
+    assert rec.status == "ok" and rec.kind == "signal2"
+    assert rec.extra["recipe"]["lr"] == 1e-4
+    assert rec.extra["ft_tabpfn"]["accuracy"] == 0.75
+    assert seen["batch"] == signal2.EVAL_BATCH
+    assert adapter.classifier_args[1] == "full"
+
+    records = signal2.split_ft_tabpfn(rec, kind="signal2")
+    assert [item.config["arm"] for item in records] == ["full", "ft_tabpfn"]
+    ft = records[1]
+    assert ft.kind == "signal2" and ft.status == "ok"
+    assert ft.config == {**cfg, "arm": "ft_tabpfn"}
+    assert ft.extra["from_full_run_id"] == rec.run_id
+
+
+def test_e2b_probe_cell_uses_the_seed_matched_probe(monkeypatch):
+    signal2, adapter = _install_fakes(monkeypatch)
+    cfg = signal2.signal2_config("unishape", "Car", ("fraction", 1.0), "probe", 2, "E2b")
+
+    rec = signal2.run_cell(cfg, "cpu")
+
+    assert rec.status == "ok"
+    assert adapter.load_calls == ["pretrained"]
+    assert rec.extra["support_draw"] == 2
+    assert rec.extra["probe"] == signal2.PROBE_TEXT
+
+
+
     signal2, adapter = _install_fakes(monkeypatch)
     cfg = signal2.signal2_config("mantisv2", "Car", ("per_class", 5), "tuned", 0, "E1",
                                  selected_lr=3e-4, selected_epochs=3)
