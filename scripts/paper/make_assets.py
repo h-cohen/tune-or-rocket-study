@@ -91,7 +91,8 @@ CD_METHODS = tuple((MODEL_LABEL[model], MODEL_MACRO[model], model, "full")
 )
 
 # Arms shown as "FM fine-tuning" rows in the main table (one row per base model and arm).
-MAIN_ARMS = ("probe", "head", "lora", "full", "scratch", "ft_tabpfn")
+# Scratch is a control reported in the pretraining table, not in the main accuracy table.
+MAIN_ARMS = ("probe", "head", "lora", "full", "ft_tabpfn")
 ARM_LABEL = {
     "probe": "probe",
     "head": "head",
@@ -254,6 +255,13 @@ def _sel(cells: pd.DataFrame, **eq) -> pd.DataFrame:
     return sub
 
 
+def main_models(cells: pd.DataFrame) -> tuple[str, ...]:
+    """Models present in the main table: every model with at least one full fine-tune cell."""
+    present = tuple(model for model in ALL_MODELS
+                    if not _sel(cells, model=model, arm="full").empty)
+    return present or BASE_MODELS
+
+
 def reference_table(cells: pd.DataFrame) -> pd.DataFrame:
     """(dataset, budget, seed) -> rocketpfn / mr_hydra accuracy and their best."""
     refs = cells[cells["arm"].isin(REF_ARMS)]
@@ -377,6 +385,22 @@ def paired_delta(left: pd.Series, right: pd.Series) -> pd.Series:
     return (left.reindex(index) - right.reindex(index)).dropna()
 
 
+def probe_gain_series(cells: pd.DataFrame, model: str, budget: str) -> pd.Series:
+    """One probe gain per dataset: seed-mean pretrained probe minus seed-mean random probe.
+
+    Both sides are averaged over their own seeds first (the same pairing as every reference
+    delta), so this one definition feeds the ``\\numProbeRand*`` macros and tab_pretrain.
+    """
+    return paired_delta(dataset_seed_mean(cells, "probe", model, budget),
+                        dataset_seed_mean(cells, "probe_random", model, budget))
+
+
+def random_mr_series(cells: pd.DataFrame, model: str, budget: str) -> pd.Series:
+    """One random-probe minus MR-Hydra delta per dataset, seeds averaged first on both sides."""
+    return paired_delta(dataset_seed_mean(cells, "probe_random", model, budget),
+                        dataset_seed_mean(cells, "mr_hydra", None, budget))
+
+
 def arm_reference_deltas(cells: pd.DataFrame, arm: str, model: str | None, budget: str,
                          ref: str) -> pd.Series:
     """One delta per dataset: seed-mean arm minus seed-mean reference on the same budget.
@@ -474,6 +498,18 @@ def spearman(x: np.ndarray, y: np.ndarray) -> float | None:
     from scipy.stats import spearmanr
 
     value = float(spearmanr(x, y).statistic)
+    return value if math.isfinite(value) else None
+
+
+def spearman_pvalue(x: np.ndarray, y: np.ndarray) -> float | None:
+    """Two-sided p-value of the Spearman correlation, on the same finite pairs as `spearman`."""
+    if len(x) < 3 or len(y) < 3:
+        return None
+    if np.ptp(x) == 0 or np.ptp(y) == 0:
+        return None
+    from scipy.stats import spearmanr
+
+    value = float(spearmanr(x, y).pvalue)
     return value if math.isfinite(value) else None
 
 
@@ -579,8 +615,7 @@ def add_statistics(book: NumberBook, cells: pd.DataFrame, refs: pd.DataFrame,
     raw = {}
     for model in ALL_MODELS:
         for budget in BUDGETS:
-            diffs = paired_delta(dataset_seed_mean(cells, "probe", model, budget),
-                                 dataset_seed_mean(cells, "probe_random", model, budget))
+            diffs = probe_gain_series(cells, model, budget)
             if len(diffs) == 0:
                 continue
             low, high = bootstrap_ci(diffs)
@@ -694,34 +729,28 @@ def build_numbers(cells: pd.DataFrame, metadata: pd.DataFrame) -> tuple[NumberBo
     info["pretrain"] = {"pairs": int(len(gain)),
                         "models": sorted(gain["model"].unique()) if len(gain) else []}
 
-    probe = _sel(cells, arm="probe")
-    random_probe = _sel(cells, arm="probe_random")
-    probe_gain = probe[["model", "dataset", "budget", "seed", "accuracy"]].merge(
-        random_probe[["model", "dataset", "budget", "seed", "accuracy"]],
-        on=["model", "dataset", "budget", "seed"], how="inner", suffixes=("_pre", "_rand"))
-    probe_gain["delta"] = probe_gain["accuracy_pre"] - probe_gain["accuracy_rand"]
-    book.delta("ProbeGainMean",
-               _dataset_mean(probe_gain, "delta"),
-               "no paired probe/probe_random cells")
-    info["probe_gain"] = {"pairs": int(len(probe_gain))}
-    for model in ALL_MODELS:
-        sub = probe_gain[probe_gain["model"] == model]
-        book.delta(f"ProbeGain{MODEL_MACRO[model]}",
-                   _dataset_mean(sub, "delta"),
-                   f"no paired probe/probe_random cells for {model}")
-        for budget in BUDGETS:
-            sub_b = sub[sub["budget"] == budget]
-            book.delta(f"ProbeGain{MODEL_MACRO[model]}{BUDGET_MACRO[budget]}",
-                       _dataset_mean(sub_b, "delta"),
-                       f"no paired cells for {model} at {budget}")
+    # One probe-gain definition everywhere: seed means first, then pair by dataset.  The
+    # \numProbeRand* macros (add_statistics) and tab_pretrain both use probe_gain_series.
+    info["probe_gain"] = {
+        "pairs": sum(len(probe_gain_series(cells, model, budget))
+                     for model in ALL_MODELS for budget in BUDGETS),
+        "models": [model for model in ALL_MODELS
+                   if any(len(probe_gain_series(cells, model, budget)) for budget in BUDGETS)],
+    }
 
-    random_mr = random_probe.merge(refs[["dataset", "budget", "seed", "mr_hydra"]],
-                                   on=["dataset", "budget", "seed"], how="inner")
-    random_mr["delta"] = random_mr["accuracy"] - random_mr["mr_hydra"]
+    random_mr_series_by_key = {(model, budget): random_mr_series(cells, model, budget)
+                               for model in ALL_MODELS for budget in BUDGETS}
+    for (model, budget), series in sorted(random_mr_series_by_key.items()):
+        book.delta(f"RandomProbeMinusMrhydra{MODEL_MACRO[model]}{BUDGET_MACRO[budget]}",
+                   float(series.mean()) if len(series) else None,
+                   f"no paired probe_random/mr_hydra cells for {model} at {budget}")
+    random_mr_all = [series for series in random_mr_series_by_key.values() if len(series)]
+    random_mr_all = (pd.concat(random_mr_all, ignore_index=True) if random_mr_all
+                     else pd.Series(dtype=float))
     book.delta("RandomProbeMinusMrhydraMean",
-               _dataset_mean(random_mr, "delta"),
+               float(random_mr_all.mean()) if len(random_mr_all) else None,
                "no paired probe_random/mr_hydra cells")
-    info["random_probe_mr"] = {"pairs": int(len(random_mr))}
+    info["random_probe_mr"] = {"pairs": int(len(random_mr_all))}
 
     info["oracle_all"] = {}
     for model in ALL_MODELS:
@@ -797,8 +826,11 @@ def build_numbers(cells: pd.DataFrame, metadata: pd.DataFrame) -> tuple[NumberBo
         ys = per_ds.to_numpy(dtype=float)
         keep = np.isfinite(xs) & np.isfinite(ys)
         rho = spearman(xs[keep], ys[keep])
+        pvalue = spearman_pvalue(xs[keep], ys[keep])
         book.delta(f"SpearmanBestFmNTrain{BUDGET_MACRO[budget]}", rho,
                    f"no n_train values for {budget}")
+        book.pvalue(f"SpearmanBestFmNTrain{BUDGET_MACRO[budget]}P", pvalue,
+                    f"no n_train values for {budget}")
 
     add_statistics(book, cells, refs, info)
 
@@ -808,7 +840,8 @@ def build_numbers(cells: pd.DataFrame, metadata: pd.DataFrame) -> tuple[NumberBo
 # ---------------------------------------------------------------- tables
 
 def table_main(cells: pd.DataFrame) -> str:
-    rows = [(model, arm) for model in BASE_MODELS for arm in MAIN_ARMS]
+    models = main_models(cells)
+    rows = [(model, arm) for model in models for arm in MAIN_ARMS]
     rows += [("none", "mr_hydra"), ("none", "rocketpfn")]
 
     # Delta is the same seed-mean pairing as the FullDelta/FullStat macros; accuracy is the
@@ -818,8 +851,10 @@ def table_main(cells: pd.DataFrame) -> str:
     values: dict[tuple, dict] = {}
     n_datasets = {}
     for budget in BUDGETS:
-        common = set.intersection(*[set(deltas[(model, arm, budget)].index)
-                                    for model, arm in rows])
+        active = [(model, arm) for model, arm in rows
+                  if len(deltas[(model, arm, budget)])]
+        common = (set.intersection(*[set(deltas[(model, arm, budget)].index)
+                                     for model, arm in active]) if active else set())
         n_datasets[budget] = len(common)
         for model, arm in rows:
             sub = _sel(cells, arm=arm, budget=budget, model=model)
@@ -849,8 +884,8 @@ def table_main(cells: pd.DataFrame) -> str:
         "Arm & Acc. & $\\Delta$ & Acc. & $\\Delta$ \\\\",
         "\\midrule",
     ]
-    model_groups = {BASE_MODELS[0]: True, BASE_MODELS[1]: True, BASE_MODELS[2]: True}
-    for model in BASE_MODELS:
+    model_groups = {model: True for model in models}
+    for model in models:
         if model_groups.get(model):
             lines.append(f"\\multicolumn{{5}}{{@{{}}l}}{{\\emph{{{MODEL_LABEL[model]}}}}} \\\\")
         for arm in MAIN_ARMS:
@@ -861,7 +896,7 @@ def table_main(cells: pd.DataFrame) -> str:
                 delta = fmt_delta(entry["delta"])
                 cells_row += [acc, delta]
             lines.append(f"{ARM_LABEL[arm]} & " + " & ".join(cells_row) + " \\\\")
-        if model != BASE_MODELS[-1]:
+        if model != models[-1]:
             lines.append("\\midrule")
     lines.append("\\midrule")
     lines.append("\\multicolumn{5}{@{}l}{\\emph{Training-free}} \\\\")
@@ -878,9 +913,6 @@ def table_main(cells: pd.DataFrame) -> str:
 
 
 def table_pretrain(cells: pd.DataFrame) -> str:
-    probe = cells[cells["arm"] == "probe"][["model", "dataset", "budget", "seed", "accuracy"]]
-    rand = cells[cells["arm"] == "probe_random"][["model", "dataset", "budget", "seed",
-                                                  "accuracy"]]
     full = cells[cells["arm"] == "full"][["model", "dataset", "budget", "seed", "accuracy"]]
     scratch = cells[cells["arm"] == "scratch"][["model", "dataset", "budget", "seed",
                                                 "accuracy"]]
@@ -892,7 +924,6 @@ def table_pretrain(cells: pd.DataFrame) -> str:
         merged["delta"] = merged[f"accuracy{name_l}"] - merged[f"accuracy{name_r}"]
         return merged[merged["budget"] == budget]
 
-    probe_pair = _pair(probe, rand, "_pre", "_rand")
     ft_pair = _pair(full, scratch, "_full", "_scratch")
     # Models without a scratch arm still have a full fine-tune cell: report it alone.
     ft_only = full[(full["budget"] == budget)
@@ -902,6 +933,16 @@ def table_pretrain(cells: pd.DataFrame) -> str:
         sub = frame[frame["model"] == model]
         per_ds = per_dataset_mean(sub, column)
         return float(per_ds.mean()) if len(per_ds) else None
+
+    def _probe_row(model):
+        """Probe cells under the one seed-mean pairing (probe_gain_series)."""
+        gains = probe_gain_series(cells, model, budget)
+        index = gains.index
+        pre = dataset_seed_mean(cells, "probe", model, budget).reindex(index)
+        rand = dataset_seed_mean(cells, "probe_random", model, budget).reindex(index)
+        return (float(pre.mean()) if len(index) else None,
+                float(rand.mean()) if len(index) else None,
+                float(gains.mean()) if len(index) else None)
 
     lines = [
         "% Generated by scripts/paper/make_assets.py -- do not edit by hand.",
@@ -922,9 +963,7 @@ def table_pretrain(cells: pd.DataFrame) -> str:
         "\\midrule",
     ]
     for model in ALL_MODELS:
-        pre = _mean(probe_pair, "accuracy_pre", model)
-        rnd = _mean(probe_pair, "accuracy_rand", model)
-        p_gain = _mean(probe_pair, "delta", model)
+        pre, rnd, p_gain = _probe_row(model)
         ft = _mean(ft_pair, "accuracy_full", model)
         sc = _mean(ft_pair, "accuracy_scratch", model)
         f_gain = _mean(ft_pair, "delta", model)
@@ -1076,8 +1115,8 @@ def table_oracle(stats: dict) -> str:
     lines = [
         "% Generated by scripts/paper/make_assets.py -- do not edit by hand.",
         "% Oracle = best of the six full-data grid configs on the held-out split (seed 0) minus the",
-        "% seed-0 best training-free arm; at full data only cells trained on 100% of the training",
-        "% pool count (E1c, plus E1b for chronos-bolt-base), never the inner-80% E1/E2 cells.",
+        "% seed-0 best training-free arm; at full data only settings trained on 100% of the training",
+        "% pool count, never the settings trained on an inner 80% of it.",
         "% Percentile bootstrap 95% CI over datasets; W/T/L tie band +/-0.01.",
         "\\begin{table}[t]",
         "\\centering",
@@ -1085,8 +1124,8 @@ def table_oracle(stats: dict) -> str:
         "\\setlength{\\tabcolsep}{3.5pt}",
         "\\caption{Oracle: the best of six learning-rate and training-length grid settings chosen "
         "on the held-out split itself (seed 0), minus the seed-0 best training-free arm. At full "
-        "data only grid cells trained on 100\\% of the training pool enter (E1c, plus E1b for "
-        "Chronos-Bolt), never the inner-80\\% cells. $\\Delta$ "
+        "data only settings trained on 100\\% of the training pool enter, never the settings "
+        "trained on an inner 80\\% of it. $\\Delta$ "
         "is the mean per-dataset accuracy difference with a 95\\% bootstrap CI; W/T/L counts "
         "datasets with $\\Delta>0.01$, $|\\Delta|\\le0.01$, $\\Delta<-0.01$. ``--'' marks a model "
         "and budget without grid cells.}",
@@ -1379,7 +1418,7 @@ def missing_cells(cells: pd.DataFrame) -> list[dict]:
     """Data cells behind a paper table that are absent after dedup (failed/OOM, never imputed)."""
     datasets = sorted(str(d) for d in cells["dataset"].dropna().unique())
     expected = set(datasets)
-    main_rows = {(model, arm) for model in BASE_MODELS for arm in MAIN_ARMS}
+    main_rows = {(model, arm) for model in main_models(cells) for arm in MAIN_ARMS}
     main_rows |= {("none", "mr_hydra"), ("none", "rocketpfn")}
     stats_rows = {(model, "full") for model in ALL_MODELS}
     pretrain_rows = ({(model, "probe") for model in ALL_MODELS}
@@ -1421,6 +1460,8 @@ def missing_cells(cells: pd.DataFrame) -> list[dict]:
 def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict,
                runlog: Path, metadata: Path) -> str:
     datasets = sorted(str(d) for d in cells["dataset"].dropna().unique())
+    pilot_seeds = sorted({int(s) for s in _sel(cells, kind="pilot")["seed"].dropna().unique()})
+    signal2_seeds = sorted({int(s) for s in _sel(cells, kind="signal2")["seed"].dropna().unique()})
     duplicates = summary["records_raw"] - summary["config_keys"]
     failed_cells = summary["config_keys"] - summary["cells_ok"]
     failed_detail = summary.get("failed_detail", {})
@@ -1490,7 +1531,8 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "## Coverage",
         "",
         f"- Datasets: {len(datasets)} ({', '.join(datasets)}).",
-        f"- Seeds: 0, 1, 2 in `pilot`; seed 0 (plus 1-2 for the random-init probes) in `signal2`.",
+        f"- Seeds present: pilot {pilot_seeds or 'none'}; signal2 {signal2_seeds or 'none'}. "
+        "Grid and oracle settings use seed 0 only.",
         "- Per-model arms present (derived from the cells; arms with at least one ok cell):",
     ] + coverage_lines(cells) + [
         "",
@@ -1515,9 +1557,11 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "- Pretraining gain = full fine-tune minus the same architecture trained from scratch "
         "(paired cells, three base models; mean over datasets, and the median over all pairs).",
         "- Probe gain = pretrained linear probe minus random-initialised linear probe (paired "
-        "cells, all five models); listed per model and over all pairs.",
+        "cells, all five models); listed per model and over all pairs. Both sides are averaged "
+        "over their own seeds per dataset before the difference (the same definition as the "
+        "`ProbeRand*` macros and tab_pretrain).",
         "- Random probe - MR-Hydra = random-initialised linear probe minus MR-Hydra (paired "
-        "cells, all five models).",
+        "datasets, all five models and both budgets; seeds averaged first on each side).",
         "- Oracle = best of the six grid configs (3 learning rates x 2 epoch multipliers) at seed "
         "0, scored on the held-out 30% (optimistic; never used for a gate). At full data only "
         "grid cells trained on 100% of the training pool count (E1c, plus E1b for "
@@ -1558,8 +1602,8 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         f"{len(ALL_MODELS)} models vs best free (seed means first, then the maximum).",
         f"- Pretraining gain: {infos['pretrain']['pairs']} paired cells, "
         f"models {', '.join(infos['pretrain']['models']) or 'none'}.",
-        f"- Probe gain: {infos['probe_gain']['pairs']} paired cells over all five models.",
-        f"- Random probe - MR-Hydra: {infos['random_probe_mr']['pairs']} paired cells.",
+        f"- Probe gain: {infos['probe_gain']['pairs']} paired dataset cells over all five models.",
+        f"- Random probe - MR-Hydra: {infos['random_probe_mr']['pairs']} paired dataset cells.",
     ]
     for (model, budget), oracle in sorted(infos.get("oracle_all", {}).items()):
         lines.append(f"- Oracle {model} / {budget}: n={oracle['n_datasets']} datasets, "
@@ -1577,10 +1621,11 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "### tab_main.tex",
         "",
         commit_line,
-        "- Rows: probe, head, LoRA, full, scratch, FT-TabPFN for the three base models, plus "
-        "MR-Hydra and RocketPFN.",
-        "- Datasets: restricted to the intersection of datasets where every listed row has at "
-        "least one ok cell at that budget (denominators in the caption).",
+        "- Rows: probe, head, LoRA, full and FT-TabPFN for every model with a full fine-tune "
+        "cell, plus MR-Hydra and RocketPFN.",
+        "- Datasets: restricted to the intersection of datasets where every row that has data at "
+        "that budget has at least one ok cell (denominators in the caption); a row without data "
+        "prints `--`.",
         "- Cells: mean accuracy over seeds then datasets; delta vs RocketPFN is the seed-mean "
         "difference per dataset (the same definition as the `\\numFullDelta*` macros), then the "
         "mean over the common dataset block.",
@@ -1588,7 +1633,7 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "### tab_pretrain.tex",
         "",
         commit_line,
-        "- Full data only (both-budget values are in numbers.tex as `\\numProbeGain*Five/Full` "
+        "- Full data only (both-budget values are in numbers.tex as `\\numProbeRand*Five/Full` "
         "and `\\numFullDelta*`).",
         "- Probe block: probe vs probe_random, paired cells, all five models.",
         "- Fine-tune block: full vs scratch, paired cells; models without a scratch arm "

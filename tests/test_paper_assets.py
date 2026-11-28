@@ -403,6 +403,131 @@ def test_cd_ranks_average_ties():
     assert ranks["RocketPFN"] == pytest.approx(3.0)
 
 
+def test_probe_gain_has_one_seed_mean_definition_and_table_matches_macro():
+    """Probe gain is seed-mean paired everywhere; no cell-level ProbeGain family survives."""
+    records = []
+    # Uneven seed counts: a seed-level merge would report the seed-0 difference only.
+    for model in make_assets.ALL_MODELS:
+        offsets = {
+            "A": (0.90, 0.70, (0.50, 0.90, 0.50)),
+            "B": (0.80, 0.60, (0.40, 0.60, 0.80)),
+        }
+        for ds, (pre0, pre1, rand) in offsets.items():
+            records.append(record(ds, "fraction_1.0", model, "probe", 0, pre0))
+            records.append(record(ds, "fraction_1.0", model, "probe", 1, pre1))
+            for seed, value in enumerate(rand):
+                records.append(record(ds, "fraction_1.0", model, "probe_random", seed, value))
+    cells, _ = cells_of(records)
+    values, _, _ = numbers(cells, meta(("A", 100.0), ("B", 200.0)))
+
+    # A: (0.80 - 0.6333) = 0.1667; B: (0.70 - 0.60) = 0.10 -> +0.133 for every model.
+    assert not any(name.startswith("numProbeGain") for name in values)
+
+    tex = make_assets.table_pretrain(cells)
+    for model in make_assets.ALL_MODELS:
+        macro = make_assets.MODEL_MACRO[model]
+        assert values[f"numProbeRand{macro}FullMean"] == "+0.133"
+        label = make_assets.MODEL_LABEL[model]
+        row = [line for line in tex.splitlines() if line.startswith(f"{label} & ")][0]
+        columns = [part.strip() for part in row.rstrip(" \\").split("&")]
+        # Model, pre., rand., gain, FT, scratch, gain.
+        assert columns[1] == "0.750"
+        assert columns[2] == "0.617"
+        assert columns[3] == values[f"numProbeRand{macro}FullMean"]
+
+
+def test_random_probe_minus_mrhydra_has_per_model_budget_macros():
+    records = [
+        record(ds, budget, "unishape", "probe_random", seed, value)
+        for ds in ("A", "B")
+        for budget in make_assets.BUDGETS
+        for seed, value in ((0, 0.60), (1, 0.80))
+    ] + [
+        record(ds, budget, "none", "mr_hydra", seed, value)
+        for ds in ("A", "B")
+        for budget in make_assets.BUDGETS
+        for seed, value in ((0, 0.50), (1, 0.70), (2, 0.60))
+    ]
+    cells, _ = cells_of(records)
+    values, info, _ = numbers(cells, meta(("A", 100.0), ("B", 200.0)))
+    for budget in make_assets.BUDGETS:
+        suffix = make_assets.BUDGET_MACRO[budget]
+        assert values[f"numRandomProbeMinusMrhydraUnishape{suffix}"] == "+0.100"
+    assert values["numRandomProbeMinusMrhydraMean"] == "+0.100"
+    assert info["random_probe_mr"]["pairs"] == 4
+
+
+def test_spearman_pvalues_are_registered_for_both_budgets():
+    datasets = ("A", "B", "C", "D", "E")
+    records = []
+    for index, ds in enumerate(datasets):
+        for budget in make_assets.BUDGETS:
+            for model in make_assets.ALL_MODELS:
+                records.append(record(ds, budget, model, "full", 0, 0.50 + 0.03 * index))
+            records.append(record(ds, budget, "none", "rocketpfn", 0, 0.55))
+            records.append(record(ds, budget, "none", "mr_hydra", 0, 0.54))
+    cells, _ = cells_of(records)
+    values, _, _ = numbers(cells, meta(*[(ds, 100.0 + 100.0 * i)
+                                        for i, ds in enumerate(datasets)]))
+    for budget in make_assets.BUDGETS:
+        suffix = make_assets.BUDGET_MACRO[budget]
+        assert f"numSpearmanBestFmNTrain{suffix}" in values
+        assert f"numSpearmanBestFmNTrain{suffix}P" in values
+        assert values[f"numSpearmanBestFmNTrain{suffix}P"] != "--"
+
+
+def test_tab_main_has_head_and_lora_for_every_model_present():
+    records = [
+        record(ds, budget, model, arm, 0, 0.60)
+        for model in make_assets.ALL_MODELS
+        for budget in make_assets.BUDGETS
+        for ds in ("A", "B")
+        for arm in make_assets.MAIN_ARMS
+    ] + [
+        record(ds, budget, "none", ref, 0, 0.55)
+        for budget in make_assets.BUDGETS
+        for ds in ("A", "B")
+        for ref in make_assets.REF_ARMS
+    ]
+    cells, _ = cells_of(records)
+    tex = make_assets.table_main(cells)
+    for model in make_assets.ALL_MODELS:
+        assert make_assets.MODEL_LABEL[model] in tex
+    assert tex.count("head & ") == len(make_assets.ALL_MODELS)
+    assert tex.count("LoRA & ") == len(make_assets.ALL_MODELS)
+    assert "scratch & " not in tex
+
+    missing = make_assets.missing_cells(
+        cells[~((cells["model"] == "unishape") & (cells["arm"] == "head"))])
+    assert any(entry["model"] == "unishape" and entry["arm"] == "head"
+               and entry["budget"] == "per_class_5" for entry in missing)
+
+
+def test_table_captions_avoid_internal_experiment_codes():
+    records = [
+        record(ds, budget, model, "grid", 0, 0.8,
+               experiment="E1c" if budget == "fraction_1.0" else "E1")
+        for model in make_assets.ALL_MODELS
+        for budget in make_assets.BUDGETS
+        for ds in ("A", "B", "C")
+    ] + [
+        record(ds, budget, "none", ref, 0, 0.7)
+        for budget in make_assets.BUDGETS
+        for ref in make_assets.REF_ARMS
+        for ds in ("A", "B", "C")
+    ]
+    cells, _ = cells_of(records)
+    _, info, _ = numbers(cells, meta(("A", 100.0), ("B", 200.0), ("C", 300.0)))
+    for tex in (make_assets.table_main(cells),
+                make_assets.table_pretrain(cells),
+                make_assets.table_stats_full(info),
+                make_assets.table_stats_bestfm(info),
+                make_assets.table_stats_pretrain(info),
+                make_assets.table_oracle(info["stats"])):
+        for code in ("E1b", "E1c", "E2b", "E1", "E2", "E3"):
+            assert code not in tex, (code, tex)
+
+
 def test_deterministic_outputs(tmp_path):
     datasets = ("A", "B", "C")
     records = [
