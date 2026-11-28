@@ -758,8 +758,13 @@ def oom_accum_retry_cells(runlog: Path) -> list[dict]:
 
 
 def run_oom_accum(tasks: list[dict], runner_for_k, runlog: Path, jobs: int = 1,
-                  kind: str = KIND, on_append=None) -> list[RunRecord]:
-    """Run each task's cell with its ks (ascending k ladder) until a non-OOM record; append every attempt."""
+                  kind: str = KIND, post=None, on_append=None) -> list[RunRecord]:
+    """Run each task's cell with its ks (ascending k ladder) until a non-OOM record; append every attempt.
+
+    `post` expands a recovered record into sibling records before they are appended, exactly as
+    `run_plan` does, so an accumulation-recovered `full` cell still yields its derived
+    `arm: "ft_tabpfn"` record.
+    """
     jobs = max(1, min(jobs, get_settings().max_gpus))
     runlog = Path(runlog)
     new: list[RunRecord] = []
@@ -767,10 +772,12 @@ def run_oom_accum(tasks: list[dict], runner_for_k, runlog: Path, jobs: int = 1,
     def one(task):
         for k in task["ks"]:
             rec = runner_for_k(k)(task["config"])
-            append(rec, runlog)
-            new.append(rec)
-            if on_append is not None:
-                on_append(rec)
+            records = post(rec) if post is not None else [rec]
+            for item in records:
+                append(item, runlog)
+                new.append(item)
+                if on_append is not None:
+                    on_append(item)
             if rec.status != "oom":
                 break
 
@@ -994,6 +1001,7 @@ def main(argv: list[str] | None = None) -> int:
         }
         records += run_oom_accum(
             tasks, lambda k: runners[k], args.runlog, jobs=jobs, kind=KIND,
+            post=post,
             on_append=lambda rec: append_result(rec, args.results),
         )
     elif args.dry_run:
