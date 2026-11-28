@@ -1,0 +1,8 @@
+GPU 0: 0, 1 MiB, 0 %
+GPU 1: 1, 1 MiB, 0 %
+GPU 2: 2, 1 MiB, 0 %
+GPU 3: Unable to determine the device handle for GPU0000:61:00.0: Unknown Error
+GPU 4: 4, 1 MiB, 0 %
+GPU 5: Unable to determine the device handle for GPU0000:B2:00.0: Unknown Error
+GPU 6: 6, 1 MiB, 0 %
+GPU 7: 7, 1 MiB, 0 %

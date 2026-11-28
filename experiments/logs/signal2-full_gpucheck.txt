@@ -1,0 +1,8 @@
+0, 1 MiB, 0 %
+1, 1 MiB, 0 %
+2, 1 MiB, 0 %
+Unable to determine the device handle for GPU0000:61:00.0: Unknown Error
+4, 1 MiB, 0 %
+Unable to determine the device handle for GPU0000:B2:00.0: Unknown Error
+6, 1 MiB, 0 %
+7, 1 MiB, 0 %

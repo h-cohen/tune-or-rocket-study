@@ -1,0 +1,47 @@
+GPU 0: NVIDIA GeForce RTX 2080 Ti (UUID: GPU-69e42c2d-27a4-ff64-073e-f3f6941027b1)
+GPU 1: NVIDIA GeForce RTX 2080 Ti (UUID: GPU-d54a30ae-7b4d-cc41-7d72-7ebdaf0f4798)
+GPU 2: NVIDIA GeForce RTX 2080 Ti (UUID: GPU-a867db5d-e391-4ccc-825a-8443e68b59a3)
+Unable to determine the device handle for gpu 0000:61:00.0: Unknown Error
+GPU 4: NVIDIA GeForce RTX 2080 Ti (UUID: GPU-acdb7bbc-75c8-fe29-0597-7db4eaefb248)
+GPU 5: NVIDIA GeForce RTX 2080 Ti (UUID: GPU-21b34dcc-0659-c023-ebc5-79493108b99a)
+GPU 6: NVIDIA GeForce RTX 2080 Ti (UUID: GPU-7d513fa3-4201-a1b3-7d45-cdd984b56c57)
+GPU 7: NVIDIA GeForce RTX 2080 Ti (UUID: GPU-3e8744fb-7aff-6a5a-4d03-52ea0ae8b3a4)
+--- nvidia-smi -i 0 ---
+index, uuid, memory.used [MiB], utilization.gpu [%]
+0, GPU-69e42c2d-27a4-ff64-073e-f3f6941027b1, 1 MiB, 0 %
+--- nvidia-smi -i 1 ---
+index, uuid, memory.used [MiB], utilization.gpu [%]
+1, GPU-d54a30ae-7b4d-cc41-7d72-7ebdaf0f4798, 1 MiB, 0 %
+--- nvidia-smi -i 2 ---
+index, uuid, memory.used [MiB], utilization.gpu [%]
+2, GPU-a867db5d-e391-4ccc-825a-8443e68b59a3, 1 MiB, 0 %
+--- nvidia-smi -i 4 ---
+index, uuid, memory.used [MiB], utilization.gpu [%]
+4, GPU-acdb7bbc-75c8-fe29-0597-7db4eaefb248, 1 MiB, 0 %
+--- nvidia-smi -i 5 ---
+index, uuid, memory.used [MiB], utilization.gpu [%]
+5, GPU-21b34dcc-0659-c023-ebc5-79493108b99a, 1 MiB, 0 %
+--- nvidia-smi -i 6 ---
+index, uuid, memory.used [MiB], utilization.gpu [%]
+6, GPU-7d513fa3-4201-a1b3-7d45-cdd984b56c57, 6088 MiB, 0 %
+--- nvidia-smi -i 7 ---
+index, uuid, memory.used [MiB], utilization.gpu [%]
+7, GPU-3e8744fb-7aff-6a5a-4d03-52ea0ae8b3a4, 214 MiB, 0 %
+--- compute-apps ---
+Unable to determine the device handle for GPU0000:61:00.0: Unknown Error
+--- compute-apps -i 0 ---
+gpu_uuid, pid, used_gpu_memory [MiB]
+--- compute-apps -i 1 ---
+gpu_uuid, pid, used_gpu_memory [MiB]
+--- compute-apps -i 2 ---
+gpu_uuid, pid, used_gpu_memory [MiB]
+--- compute-apps -i 4 ---
+gpu_uuid, pid, used_gpu_memory [MiB]
+--- compute-apps -i 5 ---
+gpu_uuid, pid, used_gpu_memory [MiB]
+--- compute-apps -i 6 ---
+gpu_uuid, pid, used_gpu_memory [MiB]
+GPU-7d513fa3-4201-a1b3-7d45-cdd984b56c57, 214832, 6084 MiB
+--- compute-apps -i 7 ---
+gpu_uuid, pid, used_gpu_memory [MiB]
+GPU-3e8744fb-7aff-6a5a-4d03-52ea0ae8b3a4, 214833, 210 MiB

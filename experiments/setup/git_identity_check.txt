@@ -1,0 +1,28 @@
+1. git config --local user.name
+UNSET
+git config --local user.email
+UNSET
+
+2. git log -5 --format='%h %an <%ae> | %cn <%ce> | %s'
+a0e0b3a Hadar Cohen <hal.nls@gmail.com> | Hadar Cohen <hal.nls@gmail.com> | feat: warmup-cosine schedule and pilot recipe
+49f4808 Hadar Cohen <hal.nls@gmail.com> | Hadar Cohen <hal.nls@gmail.com> | docs: pilot experiment spec; CLAUDE.md branch rule
+3b5b566 Hadar Cohen <hal.nls@gmail.com> | Hadar Cohen <hal.nls@gmail.com> | docs: phase 1 pilot plan
+a565a77 Hadar Cohen <hal.nls@gmail.com> | Hadar Cohen <hal.nls@gmail.com> | docs: phase 1 pilot design
+dcc81ca Hadar Cohen <hal.nls@gmail.com> | Hadar Cohen <hal.nls@gmail.com> | docs: pitch drops statistics-matched arm
+
+3. git log -5 --format='%h %(trailers:only)'
+a0e0b3a 
+49f4808 
+3b5b566 
+a565a77 
+dcc81ca 
+none
+
+4. ls -l .git/hooks/commit-msg
+missing
+
+5. after setting local
+git config --local user.name
+Hadar Cohen
+git config --local user.email
+hal.nls@gmail.com
