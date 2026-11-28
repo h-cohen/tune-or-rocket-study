@@ -481,7 +481,7 @@ def test_e2b_probe_cell_uses_the_seed_matched_probe(monkeypatch):
     assert rec.extra["probe"] == signal2.PROBE_TEXT
 
 
-
+def test_tuned_cell_uses_selected_lr_and_epochs(monkeypatch):
     signal2, adapter = _install_fakes(monkeypatch)
     cfg = signal2.signal2_config("mantisv2", "Car", ("per_class", 5), "tuned", 0, "E1",
                                  selected_lr=3e-4, selected_epochs=3)
@@ -755,6 +755,37 @@ def test_run_oom_accum_escalates_until_success_and_keeps_key(tmp_path):
     assert [r.status for r in read_all(log)] == ["oom", "ok"]
 
 
+def test_run_oom_accum_derives_ft_tabpfn_sibling(tmp_path):
+    from functools import partial
+
+    from tor.signal.pilot import split_ft_tabpfn
+    from tor.signal.signal2 import KIND, run_oom_accum, signal2_config
+
+    log = tmp_path / "log.jsonl"
+    cfg = signal2_config("unishape", "C", ("fraction", 1.0), "full", 1, "E2b")
+
+    def runner_for_k(k):
+        def run(one):
+            if k < 4:
+                return new_record(f"run-{k}", KIND, one, "oom")
+            return new_record(f"run-{k}", KIND, one, "ok",
+                              extra={"ft_tabpfn": {"status": "ok", "accuracy": 0.8,
+                                                   "wall_s": 0.2}})
+        return run
+
+    recs = run_oom_accum([{"config": cfg, "ks": [2, 4]}], runner_for_k, log, jobs=1,
+                         kind=KIND, post=partial(split_ft_tabpfn, kind=KIND))
+
+    # The recovered full cell emits the derived arm exactly as the non-accum path does.
+    assert [(r.config["arm"], r.status) for r in recs] == [
+        ("full", "oom"), ("full", "ok"), ("ft_tabpfn", "ok")]
+    assert recs[-1].config == {**cfg, "arm": "ft_tabpfn"}
+    assert recs[-1].kind == KIND
+    assert recs[-1].extra == {"from_full_run_id": "run-4", "accuracy": 0.8}
+    assert [(r.config["arm"], r.status) for r in read_all(log)] == [
+        ("full", "oom"), ("full", "ok"), ("ft_tabpfn", "ok")]
+
+
 def test_main_oom_retry_accum_reruns_latest_oom_cells(monkeypatch, tmp_path):
     from tor.config import Settings
     from tor.signal import signal2
@@ -801,6 +832,56 @@ def test_main_oom_retry_accum_reruns_latest_oom_cells(monkeypatch, tmp_path):
     assert seen == [(2, cfg)]
     lines = [json.loads(line) for line in results.read_text().splitlines()]
     assert len(lines) == 1 and lines[0]["params"] == cfg
+
+
+def test_main_oom_retry_accum_derives_ft_tabpfn_for_e2b_full(monkeypatch, tmp_path):
+    from tor.config import Settings
+    from tor.signal import signal2
+
+    split_dir = tmp_path / "splits"
+    split_dir.mkdir()
+    (split_dir / "datasets.json").write_text(json.dumps({"datasets": ["D"]}))
+    monkeypatch.setattr(signal2, "PILOT_SPLIT_DIR", split_dir)
+    monkeypatch.setattr(signal2, "get_settings", lambda: Settings(
+        phase="0", cache_dir=tmp_path, repo_root=tmp_path,
+        runlog_path=tmp_path / "default.jsonl", max_gpus=1, max_cores=1,
+    ))
+    monkeypatch.setattr(signal2, "e2_status", lambda: {
+        "moment-large": {"available": True, "reason": ""},
+        "unishape": {"available": True, "reason": ""},
+    })
+    runlog = tmp_path / "runlog.jsonl"
+    results = tmp_path / "results.jsonl"
+    cfg = signal2.signal2_config("unishape", "D", ("fraction", 1.0), "full", 1, "E2b")
+    append(new_record("s2-e2b-oom", "signal2", cfg, "oom"), runlog)
+
+    def fake_isolated(*_args, **kwargs):
+        info = getattr(kwargs.get("run_cfg"), "keywords", {}).get("oom_accum")
+        if info is None:  # the ordinary runner built before the branch
+            return lambda one: new_record("plain", "signal2", one, "ok")
+        k = info["k"]
+
+        def runner(one):
+            return new_record(f"rec-{k}", "signal2", one, "ok",
+                              extra={"oom_accum": {"k": k},
+                                     "ft_tabpfn": {"status": "ok", "accuracy": 0.8,
+                                                   "wall_s": 0.2}})
+        return runner
+
+    monkeypatch.setattr(signal2, "isolated_runner", fake_isolated)
+
+    assert signal2.main(["--oom-retry-accum", "--only", "E2b", "--jobs", "1",
+                         "--runlog", str(runlog), "--results", str(results),
+                         "--status", str(tmp_path / "status.json")]) == 0
+
+    # The accumulation-recovery path runs the E2b split hook: the recovered full cell and its
+    # derived ft_tabpfn arm are both logged and both written to the results file.
+    assert [(rec.config["arm"], rec.status) for rec in read_all(runlog)] == [
+        ("full", "oom"), ("full", "ok"), ("ft_tabpfn", "ok")]
+    lines = [json.loads(line) for line in results.read_text().splitlines()]
+    assert [line["params"]["arm"] for line in lines] == ["full", "ft_tabpfn"]
+    assert lines[1]["params"] == {**cfg, "arm": "ft_tabpfn"}
+    assert lines[1]["metrics"] == {"accuracy": 0.8}
 
 
 def test_append_result_schema(tmp_path):
@@ -917,3 +998,80 @@ def test_dry_run_only_e1b_plans_grid_cells_without_retrain(monkeypatch, tmp_path
     assert len(seen) == 24
     assert {cfg["experiment"] for cfg in seen} == {"E1b"}
     assert {cfg["arm"] for cfg in seen} == {"grid"}
+
+
+def test_dry_run_only_e2b_plans_pilot_arms_and_splits_ft_tabpfn(monkeypatch, tmp_path):
+    from tor.config import Settings
+    from tor.signal import signal2
+
+    split_dir = tmp_path / "splits"
+    split_dir.mkdir()
+    (split_dir / "datasets.json").write_text(json.dumps({"datasets": ["Large"]}))
+    (split_dir / "Large.json").write_text(json.dumps({"pool": [0, 1, 2, 3], "heldout": [4]}))
+    monkeypatch.setattr(signal2, "PILOT_SPLIT_DIR", split_dir)
+    monkeypatch.setattr(signal2, "get_settings", lambda: Settings(
+        phase="0", cache_dir=tmp_path, repo_root=tmp_path,
+        runlog_path=tmp_path / "default.jsonl", max_gpus=1, max_cores=1,
+    ))
+    monkeypatch.setattr(signal2, "e2_status", lambda: {
+        "moment-large": {"available": True, "reason": ""},
+        "unishape": {"available": True, "reason": ""},
+    })
+    runlog = tmp_path / "runlog.jsonl"
+    results = tmp_path / "results.jsonl"
+    # One completed E2 seed-0 full cell is reused, never rerun. It predates the derived arm and
+    # carries no nested ft_tabpfn, so it yields no ft_tabpfn record (that cell is recorded as
+    # missing for the derived arm; only cells E2b itself runs derive it).
+    reused_cfg = {
+        "model": "moment-large", "dataset": "Large", "budget": "fraction_1.0", "arm": "full",
+        "seed": 0, "grad_ckpt": False, "heldout_frac": 0.3, "experiment": "E2",
+    }
+    append(new_record("e2-full-0", "signal2", reused_cfg, "ok", extra={"accuracy": 0.5}),
+           runlog)
+    seen = []
+
+    def fake_isolated(*_args, **kwargs):
+        def runner(cfg):
+            seen.append(cfg)
+            extra = {"accuracy": 0.6}
+            if cfg["arm"] == "full":
+                extra["ft_tabpfn"] = {"status": "ok", "accuracy": 0.7, "wall_s": 0.1}
+            return new_record(f"dry-e2b-{len(seen)}", "signal2", cfg, "ok", extra=extra)
+        return runner
+
+    monkeypatch.setattr(signal2, "isolated_runner", fake_isolated)
+
+    assert signal2.main([
+        "--dry-run", "--only", "E2b", "--jobs", "1", "--runlog", str(runlog),
+        "--results", str(results), "--status", str(tmp_path / "status.json"),
+    ]) == 0
+
+    # 2 models x 2 budgets x (head 3 + lora 3 + full 3 + probe 2) = 44, minus the one reused
+    # full seed-0 cell = 43.
+    assert len(seen) == 2 * 2 * 11 - 1
+    assert {cfg["experiment"] for cfg in seen} == {"E2b"}
+    assert {cfg["arm"] for cfg in seen} == {"head", "lora", "full", "probe"}
+    assert {(cfg["arm"], cfg["seed"]) for cfg in seen if cfg["arm"] == "probe"} == {
+        ("probe", 1), ("probe", 2)}
+    assert {cfg["arm"] for cfg in seen if cfg["seed"] == 0} == {"head", "lora", "full"}
+    identities = {(cfg["model"], cfg["budget"], cfg["arm"], cfg["seed"]) for cfg in seen}
+    assert ("moment-large", "fraction_1.0", "full", 0) not in identities  # reused E2 cell
+    assert ("unishape", "fraction_1.0", "full", 0) in identities  # nothing to reuse
+
+    lines = [json.loads(line) for line in results.read_text().splitlines()]
+    planned_full = {(cfg["model"], cfg["budget"], cfg["seed"]) for cfg in seen
+                    if cfg["arm"] == "full"}
+    derived = {(line["params"]["model"], line["params"]["budget"], line["params"]["seed"])
+               for line in lines if line["params"]["arm"] == "ft_tabpfn"}
+    # main() wires the split hook: every full cell run by E2b yields its ft_tabpfn sibling,
+    # and nothing else does.
+    assert len(planned_full) == 11
+    assert derived == planned_full
+    assert ("moment-large", "fraction_1.0", 0) not in derived
+    assert len(lines) == len(seen) + len(planned_full)
+    assert all(line["exp_id"] == "phase1-signal2" for line in lines)
+    # The reused E2 record is untouched and unrerun.
+    logged = read_all(runlog)
+    assert logged[0].run_id == "e2-full-0" and logged[0].config == reused_cfg
+    assert not any(cfg.get("experiment") == "E2" for cfg in seen)
+
