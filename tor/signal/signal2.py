@@ -19,6 +19,14 @@ Cells:
   seeds 0-2 and the probe at seeds 1-2, both budgets. Seed-0 probe/full cells already exist as E2
   records with the same recipe and are reused, never rerun. `full` also emits the derived
   fine-tuned TabPFN arm as its own record, exactly as the pilot does.
+- E2c (spec addendum 2026-11-30): the E2 models' `full` seed-0 cells (both budgets, 20 datasets)
+  rerun with the identical E2b cell, so the derived `ft_tabpfn` seed-0 cells exist. The cells keep
+  the E2 config, so the new record supersedes the older E2 record by the latest-record rule
+  instead of adding a second cell identity; the pass therefore force-reruns all of them.
+- `--retry-failed` (modifier): the latest `error`/`oom` cell of each selected experiment rerun with
+  the second-stage accumulation ladder on its original config. Needed because a cell whose latest
+  record is `error` is unreachable otherwise: the plain plan skips it (its config hash has an
+  earlier `oom` record, which counts as done) and `--oom-retry-accum` targets latest-`oom` cells.
 Records are kind "signal2"; one compact line per record also goes to experiments/results.jsonl.
 """
 from __future__ import annotations
@@ -73,7 +81,8 @@ EXPERIMENTS = ("E1", "E2", "E3")
 E1B = "E1b"
 E1C = "E1c"
 E2B = "E2b"
-ALL_EXPERIMENTS = (*EXPERIMENTS, E1B, E1C, E2B)
+E2C = "E2c"
+ALL_EXPERIMENTS = (*EXPERIMENTS, E1B, E1C, E2B, E2C)
 MODELS_E1 = ("mantisv2", "moment-base")
 MODELS_E2 = ("moment-large", "unishape")
 MODELS_E2B = MODELS_E2
@@ -90,7 +99,6 @@ E1B_BUDGETS = {
 GRID_LRS = (3e-5, 1e-4, 3e-4)
 GRID_MULTIPLIERS = (1, 3)
 INNER_VAL_FRAC = 0.2
-FULL_LR = 1e-4  # pilot `full` recipe learning rate
 E3_SEEDS = (0, 1, 2)
 S2_SEEDS = (0,)
 # E2b: the pilot arms (head, LoRA, full) for three seeds and the probe for seeds 1-2; the
@@ -98,6 +106,15 @@ S2_SEEDS = (0,)
 E2B_SEEDS = (0, 1, 2)
 E2B_PROBE_SEEDS = (1, 2)
 E2B_FT_ARMS = ("head", "lora", "full")
+# E2c: the E2 models' `full` seed-0 cells rerun with the E2b cell semantics so the derived
+# `ft_tabpfn` seed-0 arm exists. The cells keep the E2 config (experiment "E2"): the rerun
+# supersedes the older E2 record under the latest-record rule instead of adding a new identity.
+E2C_SEEDS = (0,)
+E2C_ARM = "full"
+E2C_CONFIG_EXPERIMENT = "E2"
+# `--retry-failed`: latest records that a rerun can still resolve (a `diverged` cell is a result,
+# not a failure, and already counts as done).
+RETRY_STATUSES = ("error", "oom")
 ARMS = ("grid", "tuned", "probe", "head", "lora", "full", "probe_random")
 # Micro-batch divisors tried by the second OOM recovery, in order. Measured on
 # unishape/HandOutlines fraction_1.0 (512-row logical batch, 677+1 tokens, RTX 2080 Ti
@@ -537,13 +554,14 @@ def _run_tuned(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress
 
 
 def _run_full(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress, oom_accum=None):
-    batch_size = int(adapter.default_recipe().batch_size)
-    epochs = floor_epochs(len(ytr), batch_size)
-    pred, status, _inner, _result = _train_and_score(
-        cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress,
-        lr=FULL_LR, epochs=epochs, oom_accum=oom_accum,
-    )
-    return pred, status
+    """E2 `full` cells (and so E2c): exactly the E2b `full` cell, including the derived arm.
+
+    Identical to `_run_e2b` for arm `full` — the pilot `full` recipe and its nested fine-tuned
+    TabPFN evaluation, which the split hook turns into the derived `ft_tabpfn` record. E2c
+    deliberately runs the same cell as E2b so the derived seed-0 arm matches seeds 1-2.
+    """
+    return _run_e2b(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress,
+                    oom_accum=oom_accum)
 
 
 def _run_e2b(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress, oom_accum=None):
@@ -731,6 +749,28 @@ def oom_accum_retry_cells(runlog: Path) -> list[dict]:
     adding a second cell. Factors already attempted (recorded in `extra.oom_accum.k`)
     are not repeated.
     """
+    latest, original = _original_configs(runlog)
+    tasks = []
+    for key, rec in latest.items():
+        if rec.status != "oom":
+            continue
+        if rec.config.get("arm") not in ARMS:  # derived ft_tabpfn is not a cell of its own
+            continue
+        info = rec.extra.get("oom_accum")
+        tried = int(info.get("k", 0)) if isinstance(info, dict) else 0
+        ks = [k for k in ACCUM_KS if k > tried]
+        if not ks:
+            continue
+        tasks.append({"config": dict(original[key].config), "ks": ks})
+    return tasks
+
+
+def _original_configs(runlog: Path) -> tuple[dict[str, RunRecord], dict[str, RunRecord]]:
+    """Per config key (grad checkpointing ignored): the latest record and the original one.
+
+    The original is the earliest record that ran without gradient checkpointing (the planned
+    first-pass config); a lone checkpointed record is used when no plain one exists.
+    """
     latest: dict[str, RunRecord] = {}
     original: dict[str, RunRecord] = {}
     for rec in read_all(Path(runlog)):
@@ -742,15 +782,36 @@ def oom_accum_retry_cells(runlog: Path) -> list[dict]:
         if seen is None or (seen.config.get("grad_ckpt", False)
                             and not rec.config.get("grad_ckpt", False)):
             original[key] = rec
+    return latest, original
+
+
+def retry_failed_tasks(runlog: Path, only) -> list[dict]:
+    """`--retry-failed`: latest `error`/`oom` cell of each selected experiment, original config.
+
+    Same task shape as `oom_accum_retry_cells` (the second-stage accumulation recovery: the
+    exact chain-stage-2 recipe with gradient checkpointing where supported), but a cell whose
+    latest record is `error` is retried from the ladder's first factor with the cell's ORIGINAL
+    config. Such a cell is otherwise unreachable: a plain plan skips it when an earlier `oom`
+    record of the same config exists (an `oom` record counts as done) and
+    `--oom-retry-accum` only targets latest-`oom` cells. The earlier records are left in the
+    runlog untouched; the recovery record has the same `config_hash`, so the report's per-config
+    dedup uses it and the cell stops being missing.
+    """
+    only = tuple(only)
+    latest, original = _original_configs(runlog)
     tasks = []
     for key, rec in latest.items():
-        if rec.status != "oom":
+        cfg = rec.config or {}
+        if rec.status not in RETRY_STATUSES:
             continue
-        if rec.config.get("arm") not in ARMS:  # derived ft_tabpfn is not a cell of its own
+        if cfg.get("arm") not in ARMS:  # derived ft_tabpfn is not a cell of its own
+            continue
+        if cfg.get("experiment") not in only:
             continue
         info = rec.extra.get("oom_accum")
         tried = int(info.get("k", 0)) if isinstance(info, dict) else 0
-        ks = [k for k in ACCUM_KS if k > tried]
+        # An `oom` latest record escalates past the factor that failed; an `error` restarts.
+        ks = [k for k in ACCUM_KS if k > tried] if rec.status == "oom" else list(ACCUM_KS)
         if not ks:
             continue
         tasks.append({"config": dict(original[key].config), "ks": ks})
@@ -917,6 +978,29 @@ def e2b_cells(datasets: list[str], status: dict, records: list[RunRecord]) -> li
     return cells
 
 
+def e2c_cells(datasets: list[str], status: dict) -> list[dict]:
+    """E2c: the E2 models' `full` seed-0 cells, rerun with the identical E2b cell.
+
+    Both budgets, every dataset, seed 0, for the E2 models that can be loaded. The config is
+    exactly the E2 `full` seed-0 config (`experiment="E2"`, `grad_ckpt=False`), i.e. the same
+    cell identity E2b reused for seeds 0 — never a new one — so the rerun's record supersedes
+    the older E2 record under the latest-record rule and no cell is counted twice. Because
+    every identity already has a record (an `ok` one, or an `oom` recovered by a checkpointed
+    sibling), the plan is run with `force=True`; the caller must not rely on the resume filter.
+    """
+    cells = [
+        signal2_config(model, dataset, budget, E2C_ARM, seed, E2C_CONFIG_EXPERIMENT)
+        for model in loaded_e2_models(status)
+        for dataset in datasets
+        for budget in (("fraction", 1.0), ("per_class", 5))
+        for seed in E2C_SEEDS
+    ]
+    keys = [_config_key(cell) for cell in cells]
+    if len(set(keys)) != len(keys):
+        raise ValueError("E2c plan contains duplicate config keys")
+    return cells
+
+
 def dependent_cells(datasets: list[str], only, runlog: Path, status: dict) -> list[dict]:
     """Cells built after the grid pass: tuned retrains and E2 probe/full arms."""
     records = [rec for rec in read_all(Path(runlog)) if rec.kind == KIND]
@@ -949,21 +1033,36 @@ def probe_random_cells(datasets: list[str], only, status: dict,
     ]
 
 
+def print_plan(cells: list[dict], label: str, derived: int = 0) -> None:
+    """Print a plan without running it (the `--dry-run` form of E2c and `--retry-failed`)."""
+    print(f"plan ({label}): {len(cells)} primary cell(s), "
+          f"{derived} derived ft_tabpfn record(s)")
+    for cell in sorted(cells, key=lambda one: json.dumps(one, sort_keys=True)):
+        print(f"  {json.dumps(cell, sort_keys=True)}")
+
+
 def main(argv: list[str] | None = None) -> int:
     settings = get_settings()
     limit_threads(settings.max_cores)
     ap = argparse.ArgumentParser(description=__doc__)
     run_mode = ap.add_mutually_exclusive_group()
     run_mode.add_argument("--dry-run", action="store_true",
-                          help="largest-pool dataset, seed 0, every E1-E3 cell incl. selection/retrain")
+                          help="largest-pool dataset, seed 0, every E1-E3 cell incl. selection/retrain; "
+                               "with --only E2c or --retry-failed: print the plan only, run nothing")
     run_mode.add_argument("--oom-retry", action="store_true",
                           help="one grad_ckpt=True retry per latest uncheckpointed OOM cell")
     run_mode.add_argument("--oom-retry-accum", action="store_true",
                           help="second OOM recovery: latest-OOM cells rerun with exact "
                                "stage-split micro-batching (k=2,4,8,16,32,64) plus grad_ckpt "
                                "where supported, same config")
+    ap.add_argument("--retry-failed", action="store_true",
+                    help="rerun the latest error/OOM cell of each --only experiment with the "
+                         "second-stage accumulation recovery on its original config (an "
+                         "accumulation factor already tried is not repeated for an OOM cell; "
+                         "an `error` cell restarts the ladder at k=2)")
     ap.add_argument("--only", action="append", choices=ALL_EXPERIMENTS, default=None,
-                    help="repeatable experiment filter; default all of E1, E2, E3 (E1b/E1c opt-in)")
+                    help="repeatable experiment filter; default all of E1, E2, E3 (E1b/E1c/E2b/"
+                         "E2c opt-in)")
     ap.add_argument("--jobs", type=int, default=1,
                     help="concurrent children (clamped to [1, TOR_MAX_GPUS])")
     ap.add_argument("--timeout", type=float, default=7200, help="per-cell seconds")
@@ -972,6 +1071,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--status", type=Path, default=STATUS_PATH)
     args = ap.parse_args(argv)
     only = tuple(args.only or EXPERIMENTS)
+    if args.retry_failed and (args.oom_retry or args.oom_retry_accum):
+        ap.error("--retry-failed is a modifier; it cannot be combined with --oom-retry or "
+                 "--oom-retry-accum")
 
     datasets = json.loads((PILOT_SPLIT_DIR / "datasets.json").read_text())["datasets"]
     status = e2_status()
@@ -980,30 +1082,58 @@ def main(argv: list[str] | None = None) -> int:
     jobs = max(1, min(args.jobs, settings.max_gpus))
     threads = max(1, settings.max_cores // jobs)
     gpu = isolated_runner(args.timeout, threads=threads, run_cfg=run_cell, kind=KIND)
-    post = partial(split_ft_tabpfn, kind=KIND) if E2B in only else None
+    post = partial(split_ft_tabpfn, kind=KIND) if (E2B in only or E2C in only) else None
 
-    def run(cells: list[dict]) -> list[RunRecord]:
+    def run(cells: list[dict], *, force: bool = False) -> list[RunRecord]:
         return run_plan(
             cells, lambda _arm: gpu, args.runlog, jobs=jobs, kind=KIND,
-            post=post,
+            post=post, force=force,
             on_append=lambda rec: append_result(rec, args.results),
         )
 
-    records: list[RunRecord] = []
-    if args.oom_retry:
-        records += run(oom_retry_cells(args.runlog))
-    elif args.oom_retry_accum:
-        tasks = oom_accum_retry_cells(args.runlog)
+    def run_tasks(tasks: list[dict]) -> list[RunRecord]:
         runners = {
             k: isolated_runner(args.timeout, threads=threads,
                                run_cfg=partial(run_cell, oom_accum={"k": k}), kind=KIND)
             for k in ACCUM_KS
         }
-        records += run_oom_accum(
+        return run_oom_accum(
             tasks, lambda k: runners[k], args.runlog, jobs=jobs, kind=KIND,
             post=post,
             on_append=lambda rec: append_result(rec, args.results),
         )
+
+    records: list[RunRecord] = []
+    if args.dry_run and args.retry_failed:
+        tasks = retry_failed_tasks(args.runlog, only)
+        print_plan([task["config"] for task in tasks], "retry-failed",
+                   derived=sum(1 for task in tasks if task["config"]["arm"] == "full"))
+        for task in tasks:
+            print(f"  ladder k={task['ks']} for {json.dumps(task['config'], sort_keys=True)}")
+        return 0
+    if args.dry_run and E2C in only:
+        # Plan only: E2c force-reruns existing ok cells, so executing a "dry" pass here would
+        # spend the very GPU cells the plan exists to reproduce.
+        cells = e2c_cells(list(datasets), status)
+        existing = set()
+        for rec in read_all(Path(args.runlog)):
+            if rec.kind != KIND or rec.status != "ok":
+                continue
+            try:
+                existing.add(_cell_identity(rec.config))
+            except KeyError:
+                continue
+        superseded = sum(1 for cell in cells if _cell_identity(cell) in existing)
+        print(f"superseded: {superseded} of {len(cells)} planned cell(s) have an existing ok "
+              f"record; the rerun's record is the one the report uses")
+        print_plan(cells, "E2c", derived=len(cells))
+        return 0
+    if args.retry_failed:
+        records += run_tasks(retry_failed_tasks(args.runlog, only))
+    elif args.oom_retry:
+        records += run(oom_retry_cells(args.runlog))
+    elif args.oom_retry_accum:
+        records += run_tasks(oom_accum_retry_cells(args.runlog))
     elif args.dry_run:
         dataset = _largest_pool_dataset(list(datasets), PILOT_SPLIT_DIR)
         dry = [dataset]
@@ -1014,6 +1144,10 @@ def main(argv: list[str] | None = None) -> int:
         records += run(first_pass_cells(list(datasets), only, status))
         records += run(dependent_cells(list(datasets), only, args.runlog, status))
         records += run(probe_random_cells(list(datasets), only, status))
+        if E2C in only:
+            # Deliberate supersession: every identity already has a record, so this pass forces
+            # the rerun. A repeated --only E2c invocation reruns all of them again.
+            records += run(e2c_cells(list(datasets), status), force=True)
     print(dict(Counter(rec.status for rec in records)))
     return 0
 

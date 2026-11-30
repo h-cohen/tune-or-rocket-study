@@ -197,15 +197,20 @@ def cells_frame(records: list[dict]) -> tuple[pd.DataFrame, dict]:
     Rule (same as `tor/signal/signal2_report.py`): records sharing a config collapse to the last
     `ok` record, preferring non-grad-checkpoint retries.  A failed config is dropped; it leaves a
     missing cell only when no sibling config (identical apart from gradient checkpointing) has an
-    `ok` record, and no value is ever imputed.
+    `ok` record, and no value is ever imputed. A checkpointed sibling that also succeeded is the
+    same cell, so only its non-checkpointed record becomes a row. Every `ok` record of a config
+    that is not the one used is reported as superseded (`summary["superseded"]`), so a deliberate
+    rerun of an existing cell (E2c) is listed in provenance.md instead of being counted twice.
     """
     grouped: dict[tuple, list[dict]] = defaultdict(list)
     for record in records:
         grouped[(record.get("kind"), _config_key(record.get("config") or {}))].append(record)
 
-    rows, dropped = [], Counter()
+    used_rows: list[tuple[str, dict]] = []
+    dropped = Counter()
     failed_detail: Counter = Counter()
     failed_recovered: Counter = Counter()
+    superseded: list[dict] = []
     ok_raw = 0
     for (kind, _key), group in sorted(grouped.items()):
         ok = [record for record in group if record.get("status") == "ok"]
@@ -224,10 +229,36 @@ def cells_frame(records: list[dict]) -> tuple[pd.DataFrame, dict]:
             continue
         ok_raw += 1
         plain = [record for record in ok if not (record.get("config") or {}).get("grad_ckpt", False)]
-        rows.append(_row(kind, (plain or ok)[-1]))
+        used = (plain or ok)[-1]
+        used_rows.append((kind, used))
+        if len(ok) > 1:
+            config = used.get("config") or {}
+            superseded.append({
+                "kind": kind, "model": config.get("model"), "dataset": config.get("dataset"),
+                "budget": config.get("budget"), "arm": config.get("arm"),
+                "seed": config.get("seed"), "n_ok": len(ok), "used": used.get("run_id"),
+                "superseded": [record.get("run_id") for record in ok
+                               if record.get("run_id") != used.get("run_id")],
+            })
+
+    # One row per cell: a checkpointed run whose non-checkpointed sibling also succeeded is the
+    # same cell (the sibling-failure branch above uses the same rule), never a second row.
+    plain_cells = {(kind, _config_key({**(used.get("config") or {}), "grad_ckpt": False}))
+                   for kind, used in used_rows
+                   if not (used.get("config") or {}).get("grad_ckpt", False)}
+    rows, duplicate_siblings = [], 0
+    for kind, used in used_rows:
+        config = used.get("config") or {}
+        if config.get("grad_ckpt", False) and (kind, _config_key(
+                {**config, "grad_ckpt": False})) in plain_cells:
+            duplicate_siblings += 1
+            continue
+        rows.append(_row(kind, used))
 
     cells = pd.DataFrame(rows)
     cells = cells[np.isfinite(cells["accuracy"].astype(float))].reset_index(drop=True)
+    superseded.sort(key=lambda item: tuple(str(item[field]) for field in
+                                           ("kind", "model", "arm", "budget", "dataset", "seed")))
     summary = {
         "records_raw": len(records),
         "config_keys": len(grouped),
@@ -235,6 +266,8 @@ def cells_frame(records: list[dict]) -> tuple[pd.DataFrame, dict]:
         "failed_cells": dict(sorted(dropped.items())),
         "failed_detail": dict(sorted(failed_detail.items(), key=lambda item: str(item[0]))),
         "failed_recovered": dict(sorted(failed_recovered.items(), key=lambda item: str(item[0]))),
+        "superseded": superseded,
+        "duplicate_siblings": duplicate_siblings,
         "cells_used": len(cells),
     }
     return cells, summary
@@ -1515,6 +1548,9 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         f"so {unrecovered_total} attempt(s) leave a missing data cell. A failed attempt only "
         "removes a cell when no sibling succeeds.",
         f"- Cells with status `ok` and a finite accuracy: {summary['cells_used']}.",
+        f"- Gradient-checkpointed runs dropped as a second copy of a cell whose non-checkpointed "
+        f"record also succeeded: {summary.get('duplicate_siblings', 0)} "
+        f"(one row per cell, the non-checkpointed record).",
         f"- Registered number macros: {len(book.items)}; macros without data (`--`): "
         f"{len(book.missing)}.",
         "- Failed attempts after the same dedup (configs with no `ok` record), recovered by a "
@@ -1526,6 +1562,26 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         lines.append(f"  - {kind} / {model} / {status}: {count} "
                      f"(recovered by a sibling config: {recovered}, "
                      f"still missing: {count - recovered})")
+    superseded = summary.get("superseded", [])
+    lines += [
+        "",
+        "### Superseded `ok` records",
+        "",
+        "- A config with more than one `ok` record keeps the last `ok` record (preferring "
+        "non-gradient-checkpoint runs); every earlier `ok` record of that config is superseded "
+        "by it, never counted as a second cell. A deliberate rerun of an existing cell appears "
+        "here, not as an extra cell (E2c reruns the `full` seed-0 cells of moment-large and "
+        "unishape with the identical config).",
+        f"- Cells with a superseded `ok` record: {len(superseded)}.",
+    ]
+    for entry in superseded:
+        lines.append(
+            f"  - {entry['kind']} / {entry['model']} / {entry['arm']} / {entry['budget']} / "
+            f"{entry['dataset']} / seed {entry['seed']}: {entry['n_ok']} `ok` record(s); used "
+            f"`{entry['used']}`; superseded "
+            + ", ".join(f"`{run_id}`" for run_id in entry["superseded"]) + ".")
+    if not superseded:
+        lines.append("  - None.")
     lines += [
         "",
         "## Coverage",

@@ -1075,3 +1075,313 @@ def test_dry_run_only_e2b_plans_pilot_arms_and_splits_ft_tabpfn(monkeypatch, tmp
     assert logged[0].run_id == "e2-full-0" and logged[0].config == reused_cfg
     assert not any(cfg.get("experiment") == "E2" for cfg in seen)
 
+
+
+# ---------------------------------------------------------------- --retry-failed / run_plan force
+
+def _retry_cfg(arm="lora", seed=0, experiment="E2b", model="unishape", dataset="D",
+               budget="fraction_1.0", grad_ckpt=False):
+    from tor.signal.signal2 import signal2_config
+
+    return signal2_config(model, dataset, (("fraction", 1.0) if budget == "fraction_1.0"
+                                           else ("per_class", 5)), arm, seed, experiment,
+                          grad_ckpt=grad_ckpt)
+
+
+def test_retry_failed_targets_latest_error_and_oom_cells_with_the_original_config(tmp_path):
+    from tor.signal import signal2
+
+    runlog = tmp_path / "runlog.jsonl"
+    # A cell whose latest record is `error` after an earlier `oom`: unreachable by both the
+    # plain plan (the `oom` record's hash counts as done) and `--oom-retry-accum`.
+    errored = _retry_cfg(arm="head", seed=0)
+    append(new_record("a1", "signal2", errored, "oom"), runlog)
+    append(new_record("a2", "signal2", errored, "error",
+                      extra={"oom_accum": {"k": 2}}), runlog)
+    # Latest `oom` at k=4: the ladder continues, it does not restart.
+    oomed = _retry_cfg(arm="lora", seed=2)
+    append(new_record("b1", "signal2", oomed, "oom",
+                      extra={"oom_accum": {"k": 4}}), runlog)
+    # Finished and non-retryable states stay out.
+    append(new_record("c1", "signal2", _retry_cfg(arm="full", seed=1), "ok"), runlog)
+    append(new_record("d1", "signal2", _retry_cfg(arm="probe", seed=1), "diverged"), runlog)
+    # A derived arm is not a cell of its own, and another experiment is out of scope.
+    full = _retry_cfg(arm="full", seed=2)
+    append(new_record("e1", "signal2", {**full, "arm": "ft_tabpfn"}, "error",
+                      extra={"from_full_run_id": "x"}), runlog)
+    append(new_record("f1", "signal2", _retry_cfg(arm="probe", seed=0, experiment="E2"),
+                      "error"), runlog)
+
+    tasks = signal2.retry_failed_tasks(runlog, ("E2b",))
+
+    by_arm = {task["config"]["arm"]: task for task in tasks}
+    assert len(tasks) == 2 and set(by_arm) == {"head", "lora"}
+    # The original (planned, non-checkpointed) config is retried, never the failed retry's.
+    assert by_arm["head"]["config"] == errored and not by_arm["head"]["config"]["grad_ckpt"]
+    assert by_arm["head"]["ks"] == list(signal2.ACCUM_KS)  # `error`: restart the ladder
+    assert by_arm["lora"]["config"] == oomed
+    assert by_arm["lora"]["ks"] == [k for k in signal2.ACCUM_KS if k > 4]  # `oom`: escalate
+    assert all(task["config"]["experiment"] == "E2b" for task in tasks)
+
+
+def test_main_retry_failed_reruns_through_the_accumulation_ladder(monkeypatch, tmp_path):
+    from tor.config import Settings
+    from tor.signal import signal2
+
+    split_dir = tmp_path / "splits"
+    split_dir.mkdir()
+    (split_dir / "datasets.json").write_text(json.dumps({"datasets": ["D"]}))
+    monkeypatch.setattr(signal2, "PILOT_SPLIT_DIR", split_dir)
+    monkeypatch.setattr(signal2, "get_settings", lambda: Settings(
+        phase="0", cache_dir=tmp_path, repo_root=tmp_path,
+        runlog_path=tmp_path / "default.jsonl", max_gpus=1, max_cores=1,
+    ))
+    monkeypatch.setattr(signal2, "e2_status", lambda: {
+        "moment-large": {"available": True, "reason": ""},
+        "unishape": {"available": True, "reason": ""},
+    })
+    runlog = tmp_path / "runlog.jsonl"
+    results = tmp_path / "results.jsonl"
+    cfg = _retry_cfg(arm="full", seed=1)
+    append(new_record("s2-oom", "signal2", cfg, "oom"), runlog)
+    append(new_record("s2-err", "signal2", cfg, "error",
+                      extra={"oom_accum": {"k": 2}}), runlog)
+
+    seen = []
+
+    def fake_isolated(*_args, **kwargs):
+        info = getattr(kwargs.get("run_cfg"), "keywords", {}).get("oom_accum")
+        if info is None:  # the ordinary runner built before the branch must not be used
+            return lambda one: new_record("plain", "signal2", one, "ok")
+        k = info["k"]
+
+        def runner(one):
+            seen.append((k, one))
+            return new_record(f"rec-{k}", "signal2", one, "ok",
+                              extra={"oom_accum": {"k": k},
+                                     "ft_tabpfn": {"status": "ok", "accuracy": 0.8,
+                                                   "wall_s": 0.2}})
+        return runner
+
+    monkeypatch.setattr(signal2, "isolated_runner", fake_isolated)
+
+    assert signal2.main(["--retry-failed", "--only", "E2b", "--jobs", "1",
+                         "--runlog", str(runlog), "--results", str(results),
+                         "--status", str(tmp_path / "status.json")]) == 0
+
+    # The error cell restarts at k=2 with its original config, and the chain's stage-2 recipe
+    # is what runs (accumulation + the E2b split hook for the derived arm).
+    assert seen == [(2, cfg)]
+    logged = [(rec.config["arm"], rec.status) for rec in read_all(runlog)]
+    assert logged == [("full", "oom"), ("full", "error"), ("full", "ok"), ("ft_tabpfn", "ok")]
+    lines = [json.loads(line) for line in results.read_text().splitlines()]
+    assert [line["params"]["arm"] for line in lines] == ["full", "ft_tabpfn"]
+
+
+def test_retry_failed_dry_run_prints_the_plan_and_runs_nothing(monkeypatch, tmp_path, capsys):
+    from tor.config import Settings
+    from tor.signal import signal2
+
+    split_dir = tmp_path / "splits"
+    split_dir.mkdir()
+    (split_dir / "datasets.json").write_text(json.dumps({"datasets": ["D"]}))
+    monkeypatch.setattr(signal2, "PILOT_SPLIT_DIR", split_dir)
+    monkeypatch.setattr(signal2, "get_settings", lambda: Settings(
+        phase="0", cache_dir=tmp_path, repo_root=tmp_path,
+        runlog_path=tmp_path / "default.jsonl", max_gpus=1, max_cores=1,
+    ))
+    monkeypatch.setattr(signal2, "e2_status", lambda: {
+        "moment-large": {"available": True, "reason": ""},
+        "unishape": {"available": True, "reason": ""},
+    })
+    runlog = tmp_path / "runlog.jsonl"
+    append(new_record("s2-err", "signal2", _retry_cfg(arm="full", seed=1), "error",
+                      extra={"oom_accum": {"k": 2}}), runlog)
+    seen = []
+
+    def fake_isolated(*_args, **kwargs):
+        return lambda one: seen.append(one)
+
+    monkeypatch.setattr(signal2, "isolated_runner", fake_isolated)
+    results = tmp_path / "results.jsonl"
+
+    assert signal2.main(["--dry-run", "--retry-failed", "--only", "E2b", "--jobs", "1",
+                         "--runlog", str(runlog), "--results", str(results),
+                         "--status", str(tmp_path / "status.json")]) == 0
+
+    out = capsys.readouterr().out
+    assert seen == []  # a plan, not a GPU pass
+    assert "plan (retry-failed): 1 primary cell(s), 1 derived ft_tabpfn record(s)" in out
+    assert "ladder k=[2, 4, 8, 16, 32, 64]" in out
+    assert not results.exists()
+
+
+def test_retry_failed_and_oom_retry_accum_are_exclusive(tmp_path):
+    from tor.signal import signal2
+
+    with pytest.raises(SystemExit):
+        signal2.main(["--retry-failed", "--oom-retry-accum", "--runlog",
+                      str(tmp_path / "runlog.jsonl"), "--status", str(tmp_path / "s.json")])
+
+
+def test_run_plan_force_reruns_done_cells(tmp_path):
+    from tor.signal.run import run_plan
+
+    runlog = tmp_path / "runlog.jsonl"
+    cfg = {"dataset": "D", "budget": "per_class_5", "arm": "full", "seed": 0}
+    append(new_record("done", "signal2", cfg, "ok"), runlog)
+    calls = []
+
+    def runner(one):
+        calls.append(dict(one))
+        return new_record(f"again-{len(calls)}", "signal2", one, "ok")
+
+    assert run_plan([cfg], lambda _arm: runner, runlog, kind="signal2") == []
+    assert calls == []
+    forced = run_plan([cfg], lambda _arm: runner, runlog, kind="signal2", force=True)
+    assert calls == [cfg] and len(forced) == 1
+    assert [rec.run_id for rec in read_all(runlog)] == ["done", "again-1"]
+
+
+# ---------------------------------------------------------------- E2c (full seed-0 rerun)
+
+def test_e2c_plan_is_exactly_the_e2_full_seed0_configs():
+    from tor.signal import signal2
+
+    status = {"moment-large": {"available": True, "reason": ""},
+              "unishape": {"available": True, "reason": ""}}
+    datasets = ["A", "B"]
+
+    cells = signal2.e2c_cells(datasets, status)
+
+    # 2 models x 2 datasets x 2 budgets x seed 0, full arm only.
+    assert len(cells) == 8
+    assert {(cell["arm"], cell["seed"], cell["experiment"], cell["grad_ckpt"])
+            for cell in cells} == {("full", 0, "E2", False)}
+    assert len({signal2._config_key(cell) for cell in cells}) == len(cells)
+    # Identical to the E2 full seed-0 cell, so the rerun supersedes it instead of adding a cell.
+    for cell in cells:
+        budget = ("fraction", 1.0) if cell["budget"] == "fraction_1.0" else ("per_class", 5)
+        assert cell == signal2.signal2_config(cell["model"], cell["dataset"], budget, "full", 0,
+                                              "E2")
+    # The derived arm is a new identity (no seed-0 ft_tabpfn record exists), never a collision.
+    assert not any(cell["arm"] == "ft_tabpfn" for cell in cells)
+    # Only the loaded E2 models are planned, as in E1b/E1c/E2.
+    assert signal2.e2c_cells(datasets, {"moment-large": {"available": False, "reason": "x"},
+                                        "unishape": {"available": True,
+                                                     "reason": ""}}) == [
+        cell for cell in cells if cell["model"] == "unishape"]
+
+
+def test_e2c_plan_never_collides_with_probe_or_tuned_cells(tmp_path):
+    from tor.signal import signal2
+
+    status = {"moment-large": {"available": True, "reason": ""},
+              "unishape": {"available": True, "reason": ""}}
+    datasets = ["A"]
+    keys = {signal2._config_key(cell) for cell in signal2.e2c_cells(datasets, status)}
+
+    others = []
+    for only in (("E1",), ("E2",), ("E1b",), ("E1c",), ("E2b",), ("E3",)):
+        others += signal2.first_pass_cells(datasets, only, status)
+        others += signal2.dependent_cells(datasets, only, tmp_path / "absent.jsonl", status)
+        others += signal2.probe_random_cells(datasets, only, status)
+    other = {signal2._config_key(cell) for cell in others}
+    # The E2c cells are the E2 full seed-0 cells: exactly those keys are shared, nothing else.
+    shared = keys & other
+    assert all(json.loads(key)["experiment"] == "E2" and json.loads(key)["arm"] == "full"
+               for key in shared)
+    assert len(shared) == len(keys)
+    # E2c is planned only by its forced pass, never as a first-pass or dependent cell.
+    assert signal2.first_pass_cells(datasets, ("E2c",), status) == []
+    assert signal2.dependent_cells(datasets, ("E2c",), tmp_path / "absent.jsonl", status) == []
+
+
+def test_dry_run_only_e2c_prints_the_plan_and_runs_nothing(monkeypatch, tmp_path, capsys):
+    from tor.config import Settings
+    from tor.signal import signal2
+
+    split_dir = tmp_path / "splits"
+    split_dir.mkdir()
+    (split_dir / "datasets.json").write_text(json.dumps({"datasets": ["Small", "Large"]}))
+    monkeypatch.setattr(signal2, "PILOT_SPLIT_DIR", split_dir)
+    monkeypatch.setattr(signal2, "get_settings", lambda: Settings(
+        phase="0", cache_dir=tmp_path, repo_root=tmp_path,
+        runlog_path=tmp_path / "default.jsonl", max_gpus=1, max_cores=1,
+    ))
+    monkeypatch.setattr(signal2, "e2_status", lambda: {
+        "moment-large": {"available": True, "reason": ""},
+        "unishape": {"available": True, "reason": ""},
+    })
+    runlog = tmp_path / "runlog.jsonl"
+    existing = signal2.signal2_config("unishape", "Small", ("fraction", 1.0), "full", 0, "E2")
+    append(new_record("e2-full", "signal2", existing, "ok"), runlog)
+    seen = []
+
+    def fake_isolated(*_args, **kwargs):
+        return lambda one: seen.append(one)
+
+    monkeypatch.setattr(signal2, "isolated_runner", fake_isolated)
+
+    assert signal2.main(["--dry-run", "--only", "E2c", "--jobs", "1", "--runlog", str(runlog),
+                         "--results", str(tmp_path / "results.jsonl"),
+                         "--status", str(tmp_path / "status.json")]) == 0
+
+    out = capsys.readouterr().out
+    assert seen == []  # a plan only: E2c would force-rerun real cells
+    assert "plan (E2c): 8 primary cell(s), 8 derived ft_tabpfn record(s)" in out
+    assert "superseded: 1 of 8 planned cell(s) have an existing ok record" in out
+
+
+def test_e2c_forced_pass_reruns_ok_cells_and_derives_ft_tabpfn(monkeypatch, tmp_path):
+    from tor.config import Settings
+    from tor.signal import signal2
+
+    split_dir = tmp_path / "splits"
+    split_dir.mkdir()
+    (split_dir / "datasets.json").write_text(json.dumps({"datasets": ["D"]}))
+    monkeypatch.setattr(signal2, "PILOT_SPLIT_DIR", split_dir)
+    monkeypatch.setattr(signal2, "get_settings", lambda: Settings(
+        phase="0", cache_dir=tmp_path, repo_root=tmp_path,
+        runlog_path=tmp_path / "default.jsonl", max_gpus=1, max_cores=1,
+    ))
+    monkeypatch.setattr(signal2, "e2_status", lambda: {
+        "moment-large": {"available": True, "reason": ""},
+        "unishape": {"available": True, "reason": ""},
+    })
+    runlog = tmp_path / "runlog.jsonl"
+    results = tmp_path / "results.jsonl"
+    # Every planned cell already has an ok E2 record: a non-forced plan would skip all of them.
+    old = []
+    for cell in signal2.e2c_cells(["D"], {"moment-large": {"available": True, "reason": ""},
+                                          "unishape": {"available": True, "reason": ""}}):
+        rec = new_record(f"e2-{len(old)}", "signal2", cell, "ok", extra={"accuracy": 0.1})
+        append(rec, runlog)
+        old.append(rec.run_id)
+    seen = []
+
+    def fake_isolated(*_args, **kwargs):
+        def runner(cfg):
+            seen.append(cfg)
+            return new_record(f"e2c-{len(seen)}", "signal2", cfg, "ok",
+                              extra={"accuracy": 0.9,
+                                     "ft_tabpfn": {"status": "ok", "accuracy": 0.8,
+                                                   "wall_s": 0.1}})
+        return runner
+
+    monkeypatch.setattr(signal2, "isolated_runner", fake_isolated)
+
+    assert signal2.main(["--only", "E2c", "--jobs", "1", "--runlog", str(runlog),
+                         "--results", str(results), "--status", str(tmp_path / "status.json")]) == 0
+
+    assert len(seen) == 4  # 2 models x 2 budgets, every one of them rerun
+    assert {cfg["experiment"] for cfg in seen} == {"E2"} and {cfg["arm"] for cfg in seen} == {
+        "full"}
+    logged = read_all(runlog)
+    assert [rec.run_id for rec in logged[:4]] == old  # append-only: old records untouched
+    assert [(rec.config["arm"], rec.status) for rec in logged[4:]] == [
+        ("full", "ok"), ("ft_tabpfn", "ok")] * 4
+    # The derived arm carries the same config as the parent plus the arm name.
+    derived = [rec.config for rec in logged if rec.config["arm"] == "ft_tabpfn"]
+    assert len(derived) == 4 and all(cfg["seed"] == 0 for cfg in derived)
+    assert all(cfg["experiment"] == "E2" for cfg in derived)

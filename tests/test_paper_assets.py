@@ -589,3 +589,67 @@ def test_strict_fails_on_missing_paper_cell(tmp_path):
                              "--metadata", str(metadata), "--strict"]) == 1
     provenance = (tmp_path / "strict" / "provenance.md").read_text()
     assert "moment-large / full / per_class_5" in provenance
+
+
+def test_superseded_ok_records_are_listed_not_double_counted(tmp_path):
+    # E2c reruns an existing cell with the identical config: the later `ok` record is used, the
+    # earlier one is listed as superseded, and the cell is still counted once.
+    datasets = ("A", "B", "C", "D")
+    records = []
+    for dataset in datasets:
+        for budget in make_assets.BUDGETS:
+            records.append(record(dataset, budget, "moment-large", "full", 0, 0.8,
+                                  experiment="E2"))
+            records.append(record(dataset, budget, "moment-large", "probe", 0, 0.7,
+                                  experiment="E2"))
+            for ref in make_assets.REF_ARMS:
+                records.append(record(dataset, budget, "none", ref, 0, 0.6))
+    rerun = record("A", "per_class_5", "moment-large", "full", 0, 0.9, experiment="E2")
+    rerun["run_id"] += "-rerun"
+    records.append(rerun)
+    runlog = tmp_path / "runlog.jsonl"
+    runlog.write_text("\n".join(json.dumps(row) for row in records) + "\n", encoding="utf-8")
+    metadata = tmp_path / "metadata.csv"
+    metadata.write_text("name,n_train\n" + "".join(f"{ds},100\n" for ds in datasets),
+                        encoding="utf-8")
+
+    cells, summary = make_assets.load_cells(runlog)
+
+    full = cells[cells["arm"] == "full"]
+    assert len(full) == len(datasets) * len(make_assets.BUDGETS)  # one row per cell, no double
+    used = float(full[(full["dataset"] == "A")
+                      & (full["budget"] == "per_class_5")]["accuracy"].iloc[0])
+    assert used == pytest.approx(0.9)  # the later record of the config
+    assert [entry["arm"] for entry in summary["superseded"]] == ["full"]
+    assert summary["superseded"][0]["n_ok"] == 2
+    assert summary["superseded"][0]["used"].endswith("-rerun")
+    assert summary["superseded"][0]["superseded"] == [
+        record("A", "per_class_5", "moment-large", "full", 0, 0.8, experiment="E2")["run_id"]]
+
+    assert make_assets.main(["--out", str(tmp_path / "assets"), "--runlog", str(runlog),
+                             "--metadata", str(metadata)]) == 0
+    provenance = (tmp_path / "assets" / "provenance.md").read_text()
+    assert "### Superseded `ok` records" in provenance
+    assert "- Cells with a superseded `ok` record: 1." in provenance
+    assert ("  - pilot / moment-large / full / per_class_5 / A / seed 0: 2 `ok` record(s); used "
+            in provenance)
+    assert "used `pilot-A-per_class_5-moment-large-full-0-E2-rerun`" in provenance
+    assert "superseded `pilot-A-per_class_5-moment-large-full-0-E2`." in provenance
+    assert ("- Gradient-checkpointed runs dropped as a second copy of a cell whose "
+            "non-checkpointed record also succeeded: 0") in provenance
+
+
+def test_checkpointed_sibling_is_never_a_second_row():
+    # Both variants of one cell succeeded: the non-checkpointed record is the cell, the
+    # checkpointed one is dropped (never averaged in twice). Same rule as a failed sibling.
+    plain = record("A", "fraction_1.0", "unishape", "full", 0, 0.50, experiment="E2")
+    checkpointed = record("A", "fraction_1.0", "unishape", "full", 0, 0.90, experiment="E2")
+    checkpointed["config"]["grad_ckpt"] = True
+    cells, summary = cells_of([plain, checkpointed])
+
+    assert len(cells) == 1
+    assert float(cells["accuracy"].iloc[0]) == pytest.approx(0.50)
+    assert summary["duplicate_siblings"] == 1
+    # The checkpointed-only case still counts (no non-checkpointed success exists).
+    cells, summary = cells_of([checkpointed])
+    assert len(cells) == 1 and summary["duplicate_siblings"] == 0
