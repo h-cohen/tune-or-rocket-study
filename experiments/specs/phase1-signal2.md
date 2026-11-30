@@ -101,3 +101,19 @@ Exploratory; for the paper's completeness (review `experiments/reviews/paper_r1.
   over 6 configs on one seed biases the oracle upward, i.e. in the foundation models' favour; stated
   in the paper).
 - `kind: "signal2"`, `--only E2b`. Accumulation OOM recovery applies; no cell may be missing.
+
+## Addendum 2026-11-30 — E2c: ft_tabpfn seed-0 recovery (user authorization 2026-11-30)
+Exploratory; closes the one known E2b gap: the derived `ft_tabpfn` seed-0 cells for moment-large and
+unishape are missing because the older E2 full seed-0 run did not persist fine-tuned weights, and
+`ft_tabpfn` is derived from the persisted `full` weights (no post-hoc derivation).
+- Rerun the full fine-tune seed 0 for moment-large and unishape, both budgets, 20 datasets (80 full
+  primary cells), with the identical recipe and config as E2b's `full` cells (pilot cell semantics,
+  `tor/signal/pilot.py` run_cell), so the derived `ft_tabpfn` seed-0 cells (80) are produced exactly as
+  for seeds 1-2.
+- By the `_config_key` latest-record rule, the new full seed-0 record supersedes the older E2 full
+  seed-0 record; the supersession must be listed in `paper/generated/provenance.md` (generated, never
+  hand-typed). No other arm changes: probe, head, lora, grid and tuned cells are not rerun.
+- After E2c every arm of every model in the paper has 3 seeds, including derived `ft_tabpfn` for
+  moment-large and unishape; `make_assets.py --strict` must exit 0.
+- `kind: "signal2"`, `--only E2c`. Accumulation OOM recovery applies; every invocation carries
+  `--only E2c`; no cell may be missing.
