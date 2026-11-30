@@ -1,0 +1,18 @@
+# E2b chain launch configuration (ops step 3 of HANDOFF.md, 2026-11-28)
+# Recipe per experiments/specs/phase1-signal2.md Addendum 2026-11-27 (E2b) and
+# review verdict experiments/reviews/phase1-signal2_r7.md (binding invocation mandate).
+#
+# BINDING: every invocation of the chain, including all OOM-recovery invocations,
+# carries `--only E2b` (the derived ft_tabpfn split fires only on E2b-post runs).
+# TOR_PHASE is never set. Never run bare `--oom-retry-accum` without `--only E2b`.
+#
+# Stage 1 (primary):      python -m tor.signal.signal2 --only E2b --timeout 7200
+# Stage 2 (accum retry):  python -m tor.signal.signal2 --only E2b --oom-retry-accum
+# Stage 3 (accum+6h):     python -m tor.signal.signal2 --only E2b --oom-retry-accum --timeout 21600
+#
+# Launcher: experiments/e2b-chain.sh
+# Log:      experiments/logs/e2b-chain.log   Status: experiments/logs/e2b-chain.status
+# Env: TOR_CACHE=/mnt5/home/hadar/tor-cache
+#
+# The chain does NOT commit, does NOT regenerate assets and does NOT run
+# signal2_report — those happen in a separate attended step after the chain ends.
