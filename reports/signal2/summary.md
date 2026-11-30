@@ -4,14 +4,15 @@ Exploratory data. Accuracy on the held-out 30% of the TRAIN split only; the offi
 
 ## Counts
 
-- signal2 cells (deduplicated): 2667
-- Ok cells with accuracy: 2600
+- signal2 cells (deduplicated): 3615
+- Ok cells with accuracy: 3515
 - Ok cells without accuracy: 0
 - Datasets: 20 (Car, DistalPhalanxOutlineAgeGroup, ElectricDevices, FreezerRegularTrain, GunPoint, GunPointAgeSpan, HandOutlines, Lightning2, MiddlePhalanxOutlineAgeGroup, MixedShapesRegularTrain, ScreenType, SemgHandGenderCh2, SemgHandSubjectCh2, ToeSegmentation2, TwoLeadECG, TwoPatterns, UWaveGestureLibraryAll, UWaveGestureLibraryX, UWaveGestureLibraryZ, WormsTwoClass)
-- Cells by experiment: {'E1': 560, 'E1b': 507, 'E1c': 480, 'E2': 520, 'E3': 600}
+- Cells by experiment: {'E1': 560, 'E1b': 507, 'E1c': 480, 'E2': 520, 'E2b': 948, 'E3': 600}
 - Failed/missing cells by status:
+  - error: 33
   - oom: 67
-- OOM-accumulation recovered cells: 46 (extra.oom_accum; stage-split micro-batching: per-row stages per chunk, batch-coupled stages and the head full-batch; chunked stages redraw dropout masks)
+- OOM-accumulation recovered cells: 81 (extra.oom_accum; stage-split micro-batching: per-row stages per chunk, batch-coupled stages and the head full-batch; chunked stages redraw dropout masks)
 
 ## E2 model status
 
@@ -86,6 +87,46 @@ Exploratory data. Accuracy on the held-out 30% of the TRAIN split only; the offi
 | E2 | unishape | tuned | fraction_1.0 | rocketpfn | -0.0667 | 0.0738 | 0 | 4 | 16 | 20 |
 | E2 | unishape | tuned | per_class_5 | mr_hydra | -0.0700 | 0.1302 | 5 | 1 | 14 | 20 |
 | E2 | unishape | tuned | per_class_5 | rocketpfn | -0.0726 | 0.1341 | 5 | 1 | 14 | 20 |
+| E2b | moment-large | ft_tabpfn | fraction_1.0 | mr_hydra | -0.0506 | 0.0896 | 2 | 5 | 13 | 20 |
+| E2b | moment-large | ft_tabpfn | fraction_1.0 | rocketpfn | -0.0708 | 0.0967 | 2 | 4 | 14 | 20 |
+| E2b | moment-large | ft_tabpfn | per_class_5 | mr_hydra | -0.0689 | 0.1107 | 3 | 2 | 15 | 20 |
+| E2b | moment-large | ft_tabpfn | per_class_5 | rocketpfn | -0.0708 | 0.1011 | 2 | 3 | 15 | 20 |
+| E2b | moment-large | full | fraction_1.0 | mr_hydra | -0.0500 | 0.0961 | 3 | 5 | 12 | 20 |
+| E2b | moment-large | full | fraction_1.0 | rocketpfn | -0.0702 | 0.1005 | 2 | 4 | 14 | 20 |
+| E2b | moment-large | full | per_class_5 | mr_hydra | -0.0791 | 0.1188 | 2 | 4 | 14 | 20 |
+| E2b | moment-large | full | per_class_5 | rocketpfn | -0.0810 | 0.1120 | 3 | 3 | 14 | 20 |
+| E2b | moment-large | head | fraction_1.0 | mr_hydra | -0.1920 | 0.1287 | 0 | 2 | 18 | 20 |
+| E2b | moment-large | head | fraction_1.0 | rocketpfn | -0.2121 | 0.1295 | 0 | 2 | 18 | 20 |
+| E2b | moment-large | head | per_class_5 | mr_hydra | -0.1305 | 0.1424 | 4 | 0 | 16 | 20 |
+| E2b | moment-large | head | per_class_5 | rocketpfn | -0.1326 | 0.1266 | 3 | 0 | 17 | 20 |
+| E2b | moment-large | lora | fraction_1.0 | mr_hydra | -0.0487 | 0.0767 | 3 | 5 | 12 | 20 |
+| E2b | moment-large | lora | fraction_1.0 | rocketpfn | -0.0688 | 0.0871 | 2 | 4 | 14 | 20 |
+| E2b | moment-large | lora | per_class_5 | mr_hydra | -0.0603 | 0.1005 | 5 | 2 | 13 | 20 |
+| E2b | moment-large | lora | per_class_5 | rocketpfn | -0.0625 | 0.0875 | 3 | 3 | 14 | 20 |
+| E2b | moment-large | probe | fraction_1.0 | mr_hydra | -0.0439 | 0.0945 | 2 | 6 | 12 | 20 |
+| E2b | moment-large | probe | fraction_1.0 | rocketpfn | -0.0641 | 0.0874 | 1 | 6 | 13 | 20 |
+| E2b | moment-large | probe | per_class_5 | mr_hydra | -0.0715 | 0.1221 | 5 | 2 | 13 | 20 |
+| E2b | moment-large | probe | per_class_5 | rocketpfn | -0.0734 | 0.1189 | 4 | 2 | 14 | 20 |
+| E2b | unishape | ft_tabpfn | fraction_1.0 | mr_hydra | -0.0343 | 0.0755 | 4 | 4 | 7 | 15 |
+| E2b | unishape | ft_tabpfn | fraction_1.0 | rocketpfn | -0.0584 | 0.0891 | 3 | 3 | 9 | 15 |
+| E2b | unishape | ft_tabpfn | per_class_5 | mr_hydra | -0.1140 | 0.1687 | 3 | 1 | 15 | 19 |
+| E2b | unishape | ft_tabpfn | per_class_5 | rocketpfn | -0.1149 | 0.1684 | 2 | 0 | 17 | 19 |
+| E2b | unishape | full | fraction_1.0 | mr_hydra | -0.0666 | 0.0790 | 1 | 2 | 12 | 15 |
+| E2b | unishape | full | fraction_1.0 | rocketpfn | -0.0908 | 0.0933 | 1 | 3 | 11 | 15 |
+| E2b | unishape | full | per_class_5 | mr_hydra | -0.0673 | 0.1359 | 7 | 2 | 10 | 19 |
+| E2b | unishape | full | per_class_5 | rocketpfn | -0.0681 | 0.1323 | 6 | 0 | 13 | 19 |
+| E2b | unishape | head | fraction_1.0 | mr_hydra | -0.0571 | 0.0839 | 4 | 1 | 14 | 19 |
+| E2b | unishape | head | fraction_1.0 | rocketpfn | -0.0780 | 0.1003 | 2 | 3 | 14 | 19 |
+| E2b | unishape | head | per_class_5 | mr_hydra | -0.0952 | 0.1354 | 2 | 1 | 17 | 20 |
+| E2b | unishape | head | per_class_5 | rocketpfn | -0.0973 | 0.1413 | 2 | 2 | 16 | 20 |
+| E2b | unishape | lora | fraction_1.0 | mr_hydra | -0.0528 | 0.0634 | 1 | 3 | 11 | 15 |
+| E2b | unishape | lora | fraction_1.0 | rocketpfn | -0.0766 | 0.0840 | 2 | 2 | 11 | 15 |
+| E2b | unishape | lora | per_class_5 | mr_hydra | -0.0705 | 0.1172 | 2 | 5 | 12 | 19 |
+| E2b | unishape | lora | per_class_5 | rocketpfn | -0.0711 | 0.1188 | 5 | 1 | 13 | 19 |
+| E2b | unishape | probe | fraction_1.0 | mr_hydra | -0.0707 | 0.0810 | 2 | 2 | 16 | 20 |
+| E2b | unishape | probe | fraction_1.0 | rocketpfn | -0.0909 | 0.1033 | 1 | 3 | 16 | 20 |
+| E2b | unishape | probe | per_class_5 | mr_hydra | -0.1024 | 0.1632 | 3 | 1 | 16 | 20 |
+| E2b | unishape | probe | per_class_5 | rocketpfn | -0.1043 | 0.1631 | 3 | 3 | 14 | 20 |
 | E3 | chronos-bolt-base | probe_random | fraction_1.0 | mr_hydra | -0.1706 | 0.1169 | 0 | 3 | 17 | 20 |
 | E3 | chronos-bolt-base | probe_random | fraction_1.0 | rocketpfn | -0.1907 | 0.1211 | 0 | 2 | 18 | 20 |
 | E3 | chronos-bolt-base | probe_random | per_class_5 | mr_hydra | -0.2122 | 0.1662 | 0 | 1 | 19 | 20 |
@@ -154,8 +195,8 @@ Gap pairs each probe_random record with the probe record of the same model, data
 | chronos-bolt-base | 0.7825 | 0.6405 | 0.1420 | 120 |
 | mantisv2 | 0.7721 | 0.7655 | 0.0066 | 120 |
 | moment-base | 0.7560 | 0.7005 | 0.0555 | 120 |
-| moment-large | 0.7746 | 0.6926 | 0.0768 | 40 |
-| unishape | 0.7485 | 0.7388 | 0.0137 | 40 |
+| moment-large | 0.7733 | 0.6926 | 0.0807 | 120 |
+| unishape | 0.7454 | 0.7388 | 0.0066 | 120 |
 
 ## Oracle over the 6 configs (optimistic; never used for a gate)
 
@@ -387,6 +428,16 @@ Covers E1, E2, E1b and E1c at both budgets. At fraction_1.0 only full-data grid 
 | E2 | unishape | grid | 8.7904 | 10211.9263 | 150 |
 | E2 | unishape | probe | 0.1565 | 9328.1841 | 40 |
 | E2 | unishape | tuned | 1.5772 | 10254.4346 | 44 |
+| E2b | moment-large | ft_tabpfn | 0.2910 | missing: unmeasured | 80 |
+| E2b | moment-large | full | 4.4509 | 7326.9619 | 80 |
+| E2b | moment-large | head | 2.6497 | 2184.0503 | 120 |
+| E2b | moment-large | lora | 5.5993 | 4276.5664 | 120 |
+| E2b | moment-large | probe | 0.6424 | 2365.8555 | 80 |
+| E2b | unishape | ft_tabpfn | 0.0883 | missing: unmeasured | 68 |
+| E2b | unishape | full | 0.8691 | 6165.2988 | 80 |
+| E2b | unishape | head | 0.8551 | 9941.4385 | 120 |
+| E2b | unishape | lora | 0.8670 | 5247.6230 | 120 |
+| E2b | unishape | probe | 0.1939 | 9328.1841 | 80 |
 | E3 | chronos-bolt-base | probe_random | 1.4093 | 1968.9609 | 120 |
 | E3 | mantisv2 | probe_random | 0.5652 | 558.4448 | 120 |
 | E3 | moment-base | probe_random | 1.3199 | 1150.6890 | 120 |
