@@ -1,0 +1,1495 @@
+[0m
+> build · deepseek-v4.1-flash
+I'll start by understanding the repo structure and the relevant code.
+[0m→ [0mRead HANDOFF.md 
+[0m→ [0mRead scripts/paper/make_assets.py 
+> build · deepseek-v4.1-flash
+[0m$ [0mls /mnt5/home/hadar/tune-or-rocket; echo ---; ls /mnt5/home/hadar/tune-or-rocket/scripts/paper; echo ---; ls /mnt5/home/hadar/tune-or-rocket/tests; echo ---; ls /mnt5/home/hadar/tune-or-rocket/reports 2>/dev/null; echo ---; wc -l /mnt5/home/hadar/tune-or-rocket/runs/runlog.jsonl
+AGENT_ROUTING.md
+cache
+CLAUDE.md
+data
+DECISIONS.md
+docs
+EXPERIMENT_MAP.md
+experiments
+HANDOFF.md
+LICENSE
+NEXT-PAPER-BRIEF.md
+paper
+PAPER_EVIDENCE.md
+PROMPTS
+pyproject.toml
+README.md
+reports
+requirements.lock
+RESEARCH_BRIEF.md
+RESEARCH_STATE.md
+runs
+scripts
+splits
+tests
+tor
+tor.egg-info
+WORKFLOWS
+---
+make_assets.py
+__pycache__
+---
+models
+pilot_failure_fakes.py
+probe_fakes.py
+__pycache__
+test_availability.py
+test_baselines.py
+test_config.py
+test_cost.py
+test_data.py
+test_gpu.py
+test_hc2.py
+test_init_control.py
+test_paper_assets.py
+test_pilot_recipe.py
+test_pilot_report.py
+test_pilot_run.py
+test_probes.py
+test_report.py
+test_runlog.py
+test_signal2_report.py
+test_signal2_run.py
+test_signal_run.py
+test_signal_split.py
+test_signal_verdict.py
+test_smoke.py
+test_splits.py
+test_train.py
+---
+phase0
+phase0.md
+pilot
+signal
+signal2
+---
+7993 /mnt5/home/hadar/tune-or-rocket/runs/runlog.jsonl
+[0m$ [0mls /mnt5/home/hadar/tune-or-rocket/experiments/reviews | tail -20; echo ---; nvidia-smi --query-gpu=index,memory.used,utilization.gpu --format=csv 2>/dev/null | head -5
+phase1-pilot_r7.md
+phase1-pilot_task1_impl.md
+phase1-pilot_task2_impl.md
+phase1-pilot_task3_impl.md
+phase1-pilot_task4_impl.md
+phase1-pilot_task5_impl.md
+phase1-signal2_diag1.md
+phase1-signal2_diag2.md
+phase1-signal2_fix1.md
+phase1-signal2_fix3.md
+phase1-signal2_fix4.md
+phase1-signal2_impl.md
+phase1-signal2_r1.md
+phase1-signal2_r2.md
+phase1-signal2_r3.md
+phase1-signal2_r4.md
+phase1-signal2_r5.md
+phase1-signal2_r6.md
+phase1-signal2_r7.md
+phase1-signal2_r8.md
+---
+Unable to determine the device handle for GPU0000:61:00.0: Unknown Error
+> build · deepseek-v4.1-flash
+[0m→ [0mRead tests/test_paper_assets.py [90m[limit=80][0m
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket; /mnt5/home/hadar/envs/tor/bin/python -c "import scipy, numpy, pandas; print(scipy.__version__, numpy.__version__, pandas.__version__)"; cat pyproject.toml | head -60
+1.17.1 2.3.5 2.3.3
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tor"
+version = "0.1.0"
+description = "tune-or-rocket research harness"
+requires-python = ">=3.11"
+
+[tool.setuptools]
+packages = ["tor", "tor.data", "tor.models", "tor.probes"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "network: needs network access (dataset/metadata downloads)",
+  "slow: slow contract tests (CPU model builds)",
+]
+> build · deepseek-v4.1-flash
+[0m⚙ [0mexecute {"code":"const r = await tools.shell({command: \"cd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python - <<'PY'\\nimport importlib.util, sys\\nfrom pathlib import Path\\nspec = importlib.util.spec_from_file_location('ma', 'scripts/paper/make_assets.py')\\nma = importlib.util.module_from_spec(spec); spec.loader.exec_module(ma)\\ncells, summary = ma.load_cells(Path('runs/runlog.jsonl'))\\nprint('cells', len(cells), summary['records_raw'])\\nfm = ma.best_fm_cells(cells)\\nfor b in ma.BUDGETS:\\n    d = fm[fm.budget==b]['delta']\\n    print('bestFM', b, len(d), round(d.mean(),4), round(d.std(ddof=1),4))\\nfor ref in ma.REF_ARMS:\\n    d = ma.arm_reference_deltas(cells,'full','mantisv2','fraction_1.0',ref)\\n    print('mantis full', ref, len(d), round(d.mean(),4), round(d.std(ddof=1),4))\\nfor m in ('mantisv2','unishape'):\\n    d = ma.probe_gain_series(cells,m,'fraction_1.0')\\n    print('probe gain', m, len(d), round(d.mean(),4), round(d.std(ddof=1),4))\\nprint('datasets', len(sorted(cells.dataset.unique())))\\nprint(sorted(cells.dataset.unique()))\\nPY\", timeout: 180000});\nreturn r;"} 
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python - <<'PY'
+import importlib.util
+from pathlib import Path
+spec = importlib.util.spec_from_file_location('ma', 'scripts/paper/make_assets.py')
+ma = importlib.util.module_from_spec(spec); spec.loader.exec_module(ma)
+cells, summary = ma.load_cells(Path('runs/runlog.jsonl'))
+print('cells', len(cells), summary['records_raw'])
+fm = ma.best_fm_cells(cells)
+for b in ma.BUDGETS:
+    d = fm[fm.budget==b]['delta']
+    print('bestFM', b, len(d), round(d.mean(),4), round(d.std(ddof=1),4))
+for ref in ma.REF_ARMS:
+    d = ma.arm_reference_deltas(cells,'full','mantisv2','fraction_1.0',ref)
+    print('mantis full', ref, len(d), round(d.mean(),4), round(d.std(ddof=1),4))
+for m in ('mantisv2','unishape'):
+    d = ma.probe_gain_series(cells,m,'fraction_1.0')
+    print('probe gain', m, len(d), round(d.mean(),4), round(d.std(ddof=1),4))
+print('datasets', len(sorted(cells.dataset.unique())))
+PY
+cells 6040 6372
+bestFM per_class_5 20 -0.0007 0.0599
+bestFM fraction_1.0 20 -0.0076 0.036
+mantis full rocketpfn 20 -0.0219 0.053
+mantis full mr_hydra 20 -0.0018 0.0477
+probe gain mantisv2 20 0.0061 0.0846
+probe gain unishape 20 0.0104 0.1038
+datasets 20
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python - <<'PY'
+import time, numpy as np
+from scipy.stats import wilcoxon
+rng=np.random.default_rng(0)
+x=rng.normal(0.02,0.05,20)
+for meth in ('auto','approx'):
+    t=time.time()
+    for _ in range(2000):
+        y = x + 0.03
+        try: wilcoxon(y, alternative='greater', method=meth)
+        except Exception: pass
+    print(meth, time.time()-t)
+PY
+auto 3.553359031677246
+approx 1.8947622776031494
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python - <<'PY'
+import numpy as np
+from scipy.stats import wilcoxon, rankdata, norm
+
+def p_greater(x):
+    x = np.atleast_2d(np.asarray(x, float))
+    m, n = x.shape
+    a = np.abs(x)
+    ranks = rankdata(a, axis=1)
+    w = np.where(x > 0, ranks, 0.0).sum(axis=1)
+    mn = n*(n+1)/4.0
+    # tie correction
+    s = np.sort(a, axis=1)
+    new = np.ones_like(s, bool); new[:,1:] = s[:,1:] != s[:,:-1]
+    idx = np.cumsum(new, axis=1) - 1
+    sizes = np.zeros((m, n)); np.add.at(sizes, (np.repeat(np.arange(m), n), idx.ravel()), 1.0)
+    tie = (sizes**3 - sizes).sum(axis=1)
+    var = n*(n+1)*(2*n+1)/24.0 - tie/48.0
+    z = (w - mn - 0.5)/np.sqrt(var)
+    return 1.0 - norm.cdf(z)
+
+rng = np.random.default_rng(1)
+worst = 0
+for trial in range(200):
+    x = rng.normal(0.02, 0.06, 20)
+    ref = wilcoxon(x, alternative='greater', method='approx').pvalue
+    mine = p_greater(x)[0]
+    worst = max(worst, abs(ref-mine))
+print('no ties worst', worst)
+
+worst = 0
+for trial in range(200):
+    base = rng.normal(0.02, 0.06, 20)
+    x = base[rng.integers(0, 20, 20)]
+    if np.any(x == 0):
+        continue
+    ref = wilcoxon(x, alternative='greater', method='approx').pvalue
+    mine = p_greater(x)[0]
+    worst = max(worst, abs(ref-mine))
+print('ties worst', worst)
+PY
+no ties worst 0.00744635775382152
+ties worst 0.007461971078055185
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python -c "
+import inspect, scipy.stats._wilcoxon as w
+src=inspect.getsource(w.wilcoxon)
+import re
+i=src.find('approx')
+print(src[i-2000:i+2500])
+" | head -80
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+AttributeError: module 'scipy.stats._wilcoxon' has no attribute 'wilcoxon'
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python -c "
+import inspect, scipy.stats._wilcoxon as w
+names=[n for n in dir(w) if 'wilcox' in n.lower()]
+print(names)
+src=inspect.getsource(w)
+i=src.find(\"method == 'approx'\")
+print(src[i-1500:i+1200])
+"
+['WilcoxonDistribution', '_get_wilcoxon_distr', '_wilcoxon_iv', '_wilcoxon_nd', '_wilcoxon_statistic']
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python - <<'PY'
+import inspect, scipy.stats._wilcoxon as w
+src=inspect.getsource(w._wilcoxon_statistic)
+print(src)
+print('----- nd -----')
+print(inspect.getsource(w._wilcoxon_nd))
+PY
+def _wilcoxon_statistic(d, method, zero_method='wilcox', *, xp):
+    dtype = d.dtype
+    i_zeros = (d == 0)
+
+    if zero_method == 'wilcox':
+        # Wilcoxon's method for treating zeros was to remove them from
+        # the calculation. We do this by replacing 0s with NaNs, which
+        # are ignored anyway.
+        # Copy required for array-api-strict. See data-apis/array-api-extra#506.
+        d = xpx.at(d)[i_zeros].set(xp.nan, copy=True)
+
+    i_nan = xp.isnan(d)
+    n_nan = xp.count_nonzero(i_nan, axis=-1)
+    count = xp.astype(d.shape[-1] - n_nan, dtype)
+
+    r, t = _rankdata(xp.abs(d), 'average', return_ties=True, xp=xp)
+    r, t = xp.astype(r, dtype, copy=False), xp.astype(t, dtype, copy=False)
+
+    r_plus = xp.sum(xp.astype(d > 0, dtype) * r, axis=-1)
+    r_minus = xp.sum(xp.astype(d < 0, dtype) * r, axis=-1)
+
+    has_ties = xp.any(t == 0)
+
+    if zero_method == "zsplit":
+        # The "zero-split" method for treating zeros is to add half their contribution
+        # to r_plus and half to r_minus.
+        # See gh-2263 for the origin of this method.
+        r_zero_2 = xp.sum(xp.astype(i_zeros, dtype) * r, axis=-1) / 2
+        r_plus = xpx.at(r_plus)[...].add(r_zero_2)
+        r_minus = xpx.at(r_minus)[...].add(r_zero_2)
+
+    mn = count * (count + 1.) * 0.25
+    se = count * (count + 1.) * (2. * count + 1.)
+
+    if zero_method == "pratt":
+        # Pratt's method for treating zeros was just to modify the z-statistic.
+
+        # normal approximation needs to be adjusted, see Cureton (1967)
+        n_zero = xp.astype(xp.count_nonzero(i_zeros, axis=-1), dtype)
+        mn = xpx.at(mn)[...].subtract(n_zero * (n_zero + 1.) * 0.25)
+        se = xpx.at(se)[...].subtract(n_zero * (n_zero + 1.) * (2. * n_zero + 1.))
+
+        # zeros are not to be included in tie-correction.
+        # any tie counts corresponding with zeros are in the 0th column
+        # t[xp.any(i_zeros, axis=-1), 0] = 0
+        t_i_zeros = xp.zeros_like(i_zeros)
+        t_i_zeros = xpx.at(t_i_zeros)[..., 0].set(xp.any(i_zeros, axis=-1))
+        t = xpx.at(t)[t_i_zeros].set(0.)
+
+    tie_correct = xp.sum(t**3 - t, axis=-1)
+    se = xp.sqrt((se - tie_correct/2) / 24)
+
+    # se = 0 means that no non-zero values are left in d. we only need z
+    # if method is asymptotic. however, if method="auto", the switch to
+    # asymptotic might only happen after the statistic is calculated, so z
+    # needs to be computed. in all other cases, avoid division by zero warning
+    # (z is not needed anyways)
+    if method in ["asymptotic", "auto"]:
+        z = (r_plus - mn) / se
+    else:
+        z = xp.nan
+
+    return r_plus, r_minus, se, z, count, has_ties
+
+----- nd -----
+def _wilcoxon_nd(x, y=None, zero_method='wilcox', correction=True,
+                 alternative='two-sided', method='auto', axis=0):
+
+    temp = _wilcoxon_iv(x, y, zero_method, correction, alternative, method, axis)
+    d, zero_method, correction, alternative, method, axis, output_z, n_zero, xp = temp
+
+    if xp_size(d) == 0:
+        NaN = _get_nan(d, xp=xp)
+        res = _morestats.WilcoxonResult(statistic=NaN, pvalue=NaN)
+        if method == 'asymptotic':
+            res.zstatistic = NaN
+        return res
+
+    r_plus, r_minus, se, z, count, has_ties = _wilcoxon_statistic(
+        d, method, zero_method, xp=xp
+    )
+
+    # we only know if there are ties after computing the statistic and not
+    # at the input validation stage. if the original method was auto and
+    # the decision was to use an exact test, we override this to
+    # a permutation test now (since method='exact' is not exact in the
+    # presence of ties)
+    if method == "auto":
+        if not (has_ties or n_zero > 0):
+            method = "exact"
+        elif d.shape[-1] <= 13:
+            # the possible outcomes to be simulated by the permutation test
+            # are 2**n, where n is the sample size.
+            # if n <= 13, the p-value is deterministic since 2**13 is less
+            # than 9999, the default number of n_resamples
+            method = stats.PermutationMethod()
+        else:
+            # if there are ties and the sample size is too large to
+            # run a deterministic permutation test, fall back to asymptotic
+            method = "asymptotic"
+
+    if method == 'asymptotic':
+        if correction:
+            sign = _correction_sign(z, alternative, xp=xp)
+            z = xpx.at(z)[...].subtract(sign * 0.5 / se)
+        p = _get_pvalue(z, _SimpleNormal(), alternative, xp=xp)
+    elif method == 'exact':
+        dist = WilcoxonDistribution(count)
+        # The null distribution in `dist` is exact only if there are no ties
+        # or zeros. If there are ties or zeros, the statistic can be non-
+        # integral, but the null distribution is only defined for integral
+        # values of the statistic. Therefore, we're conservative: round
+        # non-integral statistic up before computing CDF and down before
+        # computing SF. This preserves symmetry w.r.t. alternatives and
+        # order of the input arguments. See gh-19872.
+        r_plus_np = np.asarray(r_plus)
+        if alternative == 'less':
+            p = dist.cdf(np.ceil(r_plus_np))
+        elif alternative == 'greater':
+            p = dist.sf(np.floor(r_plus_np))
+        else:
+            p = 2 * np.minimum(dist.sf(np.floor(r_plus_np)),
+                               dist.cdf(np.ceil(r_plus_np)))
+            p = np.clip(p, 0, 1)
+        p = xp.asarray(p, dtype=d.dtype)
+    else:  # `PermutationMethod` instance (already validated)
+        p = stats.permutation_test(
+            (d,), lambda d: _wilcoxon_statistic(d, method, zero_method, xp=xp)[0],
+            permutation_type='samples', **method._asdict(),
+            alternative=alternative, axis=-1).pvalue
+
+    # for backward compatibility...
+    statistic = xp.minimum(r_plus, r_minus) if alternative=='two-sided' else r_plus
+    z = -xp.abs(z) if (alternative == 'two-sided' and method == 'asymptotic') else z
+
+    statistic = statistic[()] if statistic.ndim == 0 else statistic
+    p = p[()] if p.ndim == 0 else p
+    res = _morestats.WilcoxonResult(statistic=statistic, pvalue=p)
+    if output_z:
+        res.zstatistic = z[()] if z.ndim == 0 else z
+    return res
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python - <<'PY'
+import numpy as np
+from scipy.stats import wilcoxon, rankdata, norm
+import inspect
+from scipy.stats._wilcoxon import _correction_sign
+print(inspect.getsource(_correction_sign))
+
+def p_greater(x):
+    x = np.atleast_2d(np.asarray(x, float))
+    m, n = x.shape
+    a = np.abs(x)
+    ranks = rankdata(a, axis=1)
+    w = np.where(x > 0, ranks, 0.0).sum(axis=1)
+    mn = n*(n+1)/4.0
+    s = np.sort(a, axis=1)
+    new = np.ones_like(s, bool); new[:,1:] = s[:,1:] != s[:,:-1]
+    idx = np.cumsum(new, axis=1) - 1
+    sizes = np.zeros((m, n)); np.add.at(sizes, (np.repeat(np.arange(m), n), idx.ravel()), 1.0)
+    tie = (sizes**3 - sizes).sum(axis=1)
+    se = np.sqrt((n*(n+1)*(2*n+1) - tie/2.0)/24.0)
+    z = (w - mn)/se
+    sign = np.where(z > 0, 1.0, -1.0)
+    z = z - sign*0.5/se
+    return 1.0 - norm.cdf(z)
+
+rng = np.random.default_rng(7)
+worst = 0
+for trial in range(300):
+    x = rng.normal(0.02, 0.06, 20)
+    ref = wilcoxon(x, alternative='greater', method='asymptotic').pvalue
+    worst = max(worst, abs(ref - p_greater(x)[0]))
+print('clean worst', worst)
+worst = 0
+for trial in range(300):
+    x = rng.normal(0.02, 0.06, 20)[rng.integers(0,20,20)]
+    ref = wilcoxon(x, alternative='greater', method='asymptotic').pvalue
+    worst = max(worst, abs(ref - p_greater(x)[0]))
+print('tied worst', worst)
+PY
+def _correction_sign(z, alternative, xp):
+    if alternative == 'greater':
+        return 1
+    elif alternative == 'less':
+        return -1
+    else:
+        return xp.sign(z)
+
+clean worst 0.00744635775382152
+tied worst 0.007456756489519822
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python - <<'PY'
+import numpy as np
+from scipy.stats import wilcoxon, rankdata, norm
+rng = np.random.default_rng(7)
+x = rng.normal(0.02, 0.06, 20)
+res = wilcoxon(x, alternative='greater', method='asymptotic')
+print(res)
+a=np.abs(x); n=20
+ranks=rankdata(a); w=np.where(x>0,ranks,0).sum(); mn=n*(n+1)/4
+se=np.sqrt(n*(n+1)*(2*n+1)/24)
+print('w',w,'mn',mn,'se',se)
+for corr in (-0.5, 0.5, 0.0):
+    z=(w-mn+corr)/se
+    print(corr, z, 1-norm.cdf(z))
+print('stat', res.statistic)
+PY
+WilcoxonResult(statistic=np.float64(110.0), pvalue=np.float64(0.42596229740732117))
+w 110.0 mn 105.0 se 26.78619047195775
+-0.5 0.1679970134129754 0.4332928143195256
+0.5 0.20532968306030328 0.41865727718044954
+0.0 0.18666334823663935 0.42596229740732117
+stat 110.0
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python - <<'PY'
+import numpy as np
+from scipy.stats import wilcoxon, rankdata, norm
+import inspect
+print(inspect.signature(wilcoxon))
+
+def p_greater(x):
+    x = np.atleast_2d(np.asarray(x, float))
+    m, n = x.shape
+    a = np.abs(x)
+    ranks = rankdata(a, axis=1)
+    w = np.where(x > 0, ranks, 0.0).sum(axis=1)
+    mn = n*(n+1)/4.0
+    s = np.sort(a, axis=1)
+    new = np.ones_like(s, bool); new[:,1:] = s[:,1:] != s[:,:-1]
+    idx = np.cumsum(new, axis=1) - 1
+    sizes = np.zeros((m, n)); np.add.at(sizes, (np.repeat(np.arange(m), n), idx.ravel()), 1.0)
+    tie = (sizes**3 - sizes).sum(axis=1)
+    se = np.sqrt((n*(n+1)*(2*n+1) - tie/2.0)/24.0)
+    return 1.0 - norm.cdf((w - mn)/se)
+
+rng = np.random.default_rng(7)
+for label, gen in (("clean", lambda r: r.normal(0.02,0.06,20)),
+                   ("tied",  lambda r: r.normal(0.02,0.06,20)[r.integers(0,20,20)])):
+    worst = 0
+    for _ in range(300):
+        x = gen(rng)
+        ref = wilcoxon(x, alternative='greater', method='asymptotic').pvalue
+        worst = max(worst, abs(ref - p_greater(x)[0]))
+    print(label, worst)
+# batch vs scipy single check with many rows
+X = rng.normal(0.03,0.05,(500,20))
+mine = p_greater(X)
+ref = np.array([wilcoxon(r, alternative='greater', method='asymptotic').pvalue for r in X])
+print('batch worst', np.abs(mine-ref).max())
+PY
+(x, y=None, zero_method='wilcox', correction=False, alternative='two-sided', method='auto', *, axis=0, nan_policy='propagate', keepdims=False)
+clean 1.1102230246251565e-16
+tied 1.1102230246251565e-16
+batch worst 1.1102230246251565e-16
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python - <<'PY'
+import importlib.util, numpy as np, pandas as pd
+from pathlib import Path
+from scipy.stats import wilcoxon, t as tdist, rankdata, norm
+
+spec = importlib.util.spec_from_file_location('ma','scripts/paper/make_assets.py')
+ma = importlib.util.module_from_spec(spec); spec.loader.exec_module(ma)
+cells,_ = ma.load_cells(Path('runs/runlog.jsonl'))
+
+def btost(d, delta, resamples=10000, seed=0, alpha=0.05):
+    d=np.asarray(d,float); n=d.size
+    rng=np.random.default_rng(seed)
+    draws=d[rng.integers(0,n,size=(resamples,n))].mean(1)
+    lo,hi=np.percentile(draws,[100*alpha,100*(1-alpha)])
+    p_lo=(np.count_nonzero(draws<=-delta)+1)/(resamples+1)
+    p_hi=(np.count_nonzero(draws>=delta)+1)/(resamples+1)
+    return dict(mean=d.mean(), lo=lo, hi=hi, p=max(p_lo,p_hi))
+
+def wtost(d, delta):
+    d=np.asarray(d,float)
+    a=wilcoxon(d+delta, alternative='greater').pvalue
+    b=wilcoxon(d-delta, alternative='less').pvalue
+    return dict(p=max(a,b), a=a, b=b)
+
+def mde(sd,n=20,alpha=0.05,power=0.8):
+    return (tdist.ppf(1-alpha/2,n-1)+tdist.ppf(power,n-1))*sd/np.sqrt(n)
+
+rows=[]
+fm=ma.best_fm_cells(cells)
+for b in ma.BUDGETS:
+    s=fm[fm.budget==b].set_index('dataset')['delta'].sort_index()
+    rows.append((f'parity {b}', s))
+for ref in ma.REF_ARMS:
+    rows.append((f'mantis {ref}', ma.arm_reference_deltas(cells,'full','mantisv2','fraction_1.0',ref)))
+for m in ('mantisv2','unishape'):
+    rows.append((f'probe {m}', ma.probe_gain_series(cells,m,'fraction_1.0')))
+for name,s in rows:
+    d=s.values
+    print('==',name,'n',len(d),'mean %.4f sd %.4f'%(d.mean(),d.std(ddof=1)),'mde %.4f'%mde(d.std(ddof=1)))
+    for delta in (0.01,0.02,0.03):
+        b=btost(d,delta); w=wtost(d,delta)
+        print('   d=%.2f boot %.4f [%+.4f,%+.4f] p=%.4f | wil p=%.4f (%.4f,%.4f)'%(delta,b['mean'],b['lo'],b['hi'],b['p'],w['p'],w['a'],w['b']))
+PY
+== parity per_class_5 n 20 mean -0.0007 sd 0.0599 mde 0.0396
+   d=0.01 boot -0.0007 [-0.0219,+0.0213] p=0.2417 | wil p=0.3406 (0.3406,0.1658)
+   d=0.02 boot -0.0007 [-0.0219,+0.0213] p=0.0677 | wil p=0.0836 (0.0836,0.0465)
+   d=0.03 boot -0.0007 [-0.0219,+0.0213] p=0.0114 | wil p=0.0239 (0.0239,0.0125)
+== parity fraction_1.0 n 20 mean -0.0076 sd 0.0360 mde 0.0238
+   d=0.01 boot -0.0076 [-0.0211,+0.0043] p=0.3572 | wil p=0.0779 (0.0779,0.0152)
+   d=0.02 boot -0.0076 [-0.0211,+0.0043] p=0.0655 | wil p=0.0103 (0.0103,0.0005)
+   d=0.03 boot -0.0076 [-0.0211,+0.0043] p=0.0060 | wil p=0.0056 (0.0056,0.0001)
+== mantis rocketpfn n 20 mean -0.0219 sd 0.0530 mde 0.0350
+   d=0.01 boot -0.0219 [-0.0422,-0.0050] p=0.8502 | wil p=0.5741 (0.5741,0.0018)
+   d=0.02 boot -0.0219 [-0.0422,-0.0050] p=0.5375 | wil p=0.1752 (0.1752,0.0001)
+   d=0.03 boot -0.0219 [-0.0422,-0.0050] p=0.2256 | wil p=0.0336 (0.0336,0.0001)
+== mantis mr_hydra n 20 mean -0.0018 sd 0.0477 mde 0.0315
+   d=0.01 boot -0.0018 [-0.0186,+0.0157] p=0.2148 | wil p=0.1236 (0.1236,0.0429)
+   d=0.02 boot -0.0018 [-0.0186,+0.0157] p=0.0366 | wil p=0.0167 (0.0167,0.0029)
+   d=0.03 boot -0.0018 [-0.0186,+0.0157] p=0.0027 | wil p=0.0040 (0.0040,0.0008)
+== probe mantisv2 n 20 mean 0.0061 sd 0.0846 mde 0.0559
+   d=0.01 boot 0.0061 [-0.0222,+0.0387] p=0.3988 | wil p=0.2628 (0.2628,0.1753)
+   d=0.02 boot 0.0061 [-0.0222,+0.0387] p=0.2190 | wil p=0.0895 (0.0895,0.0780)
+   d=0.03 boot 0.0061 [-0.0222,+0.0387] p=0.1067 | wil p=0.0284 (0.0261,0.0284)
+== probe unishape n 20 mean 0.0104 sd 0.1038 mde 0.0685
+   d=0.01 boot 0.0104 [-0.0289,+0.0450] p=0.5287 | wil p=0.8058 (0.0448,0.8058)
+   d=0.02 boot 0.0104 [-0.0289,+0.0450] p=0.3543 | wil p=0.6219 (0.0242,0.6219)
+   d=0.03 boot 0.0104 [-0.0289,+0.0450] p=0.2021 | wil p=0.4347 (0.0164,0.4347)
+> build · deepseek-v4.1-flash
+Now I'll write the analysis module.
+[0m← [0mWrite scripts/paper/equivalence.py
+Created file successfully: scripts/paper/equivalence.py
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/equivalence.py
+Index: scripts/paper/equivalence.py
+===================================================================
+--- scripts/paper/equivalence.py
++++ scripts/paper/equivalence.py
+@@ -47,8 +47,9 @@
+ """
+ from __future__ import annotations
+ 
+ import argparse
++import functools
+ import importlib.util
+ import math
+ from pathlib import Path
+ 
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/equivalence.py
+Index: scripts/paper/equivalence.py
+===================================================================
+--- scripts/paper/equivalence.py
++++ scripts/paper/equivalence.py
+@@ -103,10 +103,11 @@
+ 
+ 
+ # ---------------------------------------------------------------- loading
+ 
++@functools.lru_cache(maxsize=1)
+ def _make_assets():
+-    """Import scripts/paper/make_assets.py (same directory) as a module."""
++    """Import scripts/paper/make_assets.py (same directory) as a module, once."""
+     path = Path(__file__).with_name("make_assets.py")
+     spec = importlib.util.spec_from_file_location("paper_make_assets", path)
+     module = importlib.util.module_from_spec(spec)
+     spec.loader.exec_module(module)
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/equivalence.py
+Index: scripts/paper/equivalence.py
+===================================================================
+--- scripts/paper/equivalence.py
++++ scripts/paper/equivalence.py
+@@ -310,10 +310,9 @@
+             "family": row["family"], "comparison": row["label"], "key": row["key"],
+             "budget": row["budget"], "n_datasets": n,
+             "mean_diff": float(values.mean()) if n else None,
+             "sd_diff": sd, "median_diff": float(np.median(values)) if n else None,
+-            "boot": bootstrap_tost(values, 0.0),
+-            "tost_p": wilcoxon_tost(values, 0.0),
++            "ci90_low": ci_low, "ci90_high": ci_high,
+             "mde_t": mde(sd, n), "mde_signed_rank": mde_signed_rank(values),
+             "values": values,
+         })
+ 
+
+> build · deepseek-v4.1-flash
+[0m→ [0mRead scripts/paper/equivalence.py [90m[offset=180, limit=70][0m
+> build · deepseek-v4.1-flash
+Now let me restructure the bootstrap so draws are computed once per comparison.
+[0m← [0mEdit scripts/paper/equivalence.py
+Index: scripts/paper/equivalence.py
+===================================================================
+--- scripts/paper/equivalence.py
++++ scripts/paper/equivalence.py
+@@ -156,8 +156,30 @@
+ 
+ 
+ # ---------------------------------------------------------------- TOST
+ 
++def bootstrap_draws(values, resamples: int = BOOTSTRAP_RESAMPLES, seed: int = SEED):
++    """Resampled means over datasets (one independent default_rng(seed) per call)."""
++    array = _finite(values)
++    if array.size == 0:
++        return np.empty(0)
++    rng = np.random.default_rng(seed)
++    return array[rng.integers(0, array.size, size=(resamples, array.size))].mean(axis=1)
++
++
++def bootstrap_tost_from_draws(draws, delta: float, alpha: float = ALPHA) -> dict:
++    """Percentile-bootstrap TOST read off a fixed set of resampled means."""
++    draws = np.asarray(draws, dtype=float)
++    if draws.size == 0:
++        return {"ci_low": None, "ci_high": None, "p_low": None, "p_high": None, "p": None}
++    low, high = np.percentile(draws, [100.0 * alpha, 100.0 * (1.0 - alpha)])
++    total = float(draws.size) + 1.0
++    p_low = (float(np.count_nonzero(draws <= -delta)) + 1.0) / total
++    p_high = (float(np.count_nonzero(draws >= delta)) + 1.0) / total
++    return {"ci_low": float(low), "ci_high": float(high),
++            "p_low": p_low, "p_high": p_high, "p": max(p_low, p_high)}
++
++
+ def bootstrap_tost(values, delta: float, resamples: int = BOOTSTRAP_RESAMPLES,
+                    seed: int = SEED, alpha: float = ALPHA) -> dict:
+     """Percentile-bootstrap TOST: (1 - 2*alpha) CI of the mean, and both one-sided p-values.
+ 
+@@ -165,18 +187,12 @@
+     ``p_high`` tests H0: mean >= +delta.  The TOST p-value is the larger of the two, so the
+     equivalence decision (p < alpha) and "the (1 - 2*alpha) CI is inside [-delta, +delta]" agree.
+     """
+     array = _finite(values)
+-    if array.size == 0:
+-        return {"mean": None, "ci_low": None, "ci_high": None,
+-                "p_low": None, "p_high": None, "p": None}
+-    rng = np.random.default_rng(seed)
+-    draws = array[rng.integers(0, array.size, size=(resamples, array.size))].mean(axis=1)
+-    low, high = np.percentile(draws, [100.0 * alpha, 100.0 * (1.0 - alpha)])
+-    p_low = (float(np.count_nonzero(draws <= -delta)) + 1.0) / (resamples + 1.0)
+-    p_high = (float(np.count_nonzero(draws >= delta)) + 1.0) / (resamples + 1.0)
+-    return {"mean": float(array.mean()), "ci_low": float(low), "ci_high": float(high),
+-            "p_low": p_low, "p_high": p_high, "p": max(p_low, p_high)}
++    draws = bootstrap_draws(array, resamples=resamples, seed=seed)
++    entry = bootstrap_tost_from_draws(draws, delta, alpha=alpha)
++    entry["mean"] = float(array.mean()) if array.size else None
++    return entry
+ 
+ 
+ def wilcoxon_tost(values, delta: float) -> dict:
+     """Two one-sided signed-rank tests around the margin: on d+delta and on d-delta."""
+
+> build · deepseek-v4.1-flash
+[0m→ [0mRead scripts/paper/equivalence.py [90m[offset=300, limit=110][0m
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/equivalence.py
+Index: scripts/paper/equivalence.py
+===================================================================
+--- scripts/paper/equivalence.py
++++ scripts/paper/equivalence.py
+@@ -315,29 +315,31 @@
+ 
+ 
+ def analyse(rows: list[dict]) -> pd.DataFrame:
+     """One row per (comparison, margin): descriptive statistics, both TOST versions, the MDEs."""
+-    ma = _make_assets()
+     records = []
+     for row in rows:
+         values = _finite(row["series"].to_numpy(dtype=float))
+         n = int(values.size)
+         sd = float(values.std(ddof=1)) if n > 1 else float("nan")
++        # The percentile interval does not depend on the margin: draw once per comparison.
++        draws = bootstrap_draws(values)
++        interval = bootstrap_tost_from_draws(draws, 0.0)
+         records.append({
+             "family": row["family"], "comparison": row["label"], "key": row["key"],
+             "budget": row["budget"], "n_datasets": n,
+             "mean_diff": float(values.mean()) if n else None,
+             "sd_diff": sd, "median_diff": float(np.median(values)) if n else None,
+-            "ci90_low": ci_low, "ci90_high": ci_high,
++            "ci90_low": interval["ci_low"], "ci90_high": interval["ci_high"],
+             "mde_t": mde(sd, n), "mde_signed_rank": mde_signed_rank(values),
+-            "values": values,
++            "values": values, "draws": draws,
+         })
+ 
+     output = []
+     for family in FAMILIES:
+         members = [record for record in records if record["family"] == family]
+         for delta in DELTAS:
+-            boot = [bootstrap_tost(record["values"], delta) for record in members]
++            boot = [bootstrap_tost_from_draws(record["draws"], delta) for record in members]
+             signed = [wilcoxon_tost(record["values"], delta) for record in members]
+             boot_holm = _holm([entry["p"] for entry in boot])
+             signed_holm = _holm([entry["p"] for entry in signed])
+             for position, record in enumerate(members):
+
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && time /mnt5/home/hadar/envs/tor/bin/python scripts/paper/equivalence.py
+wrote reports/equivalence/equivalence.csv and reports/equivalence/equivalence.md
+Best FM $-$ best baseline (Full data)            bootstrap=inconclusive    signed-rank=equivalent
+Best FM $-$ best baseline (5 per class)          bootstrap=inconclusive    signed-rank=inconclusive
+MantisV2 full $-$ MR-Hydra (full data)           bootstrap=inconclusive    signed-rank=equivalent
+MantisV2 full $-$ RocketPFN (full data)          bootstrap=inconclusive    signed-rank=inconclusive
+MantisV2 probe $-$ probe-random (full data)      bootstrap=inconclusive    signed-rank=inconclusive
+UniShape probe $-$ probe-random (full data)      bootstrap=inconclusive    signed-rank=inconclusive
+
+real	1m19.512s
+user	0m20.491s
+sys	0m3.124s
+> build · deepseek-v4.1-flash
+[0m→ [0mRead reports/equivalence/equivalence.md 
+> build · deepseek-v4.1-flash
+[0m→ [0mRead reports/equivalence/equivalence.md [90m[offset=41][0m
+> build · deepseek-v4.1-flash
+[0m→ [0mRead scripts/paper/equivalence.py [90m[offset=409][0m
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/equivalence.py
+Index: scripts/paper/equivalence.py
+===================================================================
+--- scripts/paper/equivalence.py
++++ scripts/paper/equivalence.py
+@@ -439,36 +439,45 @@
+         ]) + " |")
+ 
+     two = frame[np.isclose(frame["delta"], 0.02)]
+     wide = frame.drop_duplicates("key")
+-    equivalent_two = two[(two["boot_verdict"] == VERDICT_EQUIVALENT)
+-                         | (two["wilcoxon_verdict"] == VERDICT_EQUIVALENT)]
++    equivalent_boot = int((two["boot_verdict"] == VERDICT_EQUIVALENT).sum())
++    equivalent_signed = int((two["wilcoxon_verdict"] == VERDICT_EQUIVALENT).sum())
++    flagged = int(((frame["boot_verdict"] == VERDICT_NOT)
++                   | (frame["wilcoxon_verdict"] == VERDICT_NOT)).sum())
+     smallest_mde = float(wide["mde_t"].min())
+     largest_mde = float(wide["mde_t"].max())
++    ties = two[two["boot_verdict"] != two["wilcoxon_verdict"]]
+     reading = [
+         "## Plain reading",
+         "",
+-        (f"At a two-point margin, {len(equivalent_two)} of the {len(two)} comparisons would be "
+-         "declared equivalent by at least one of the two TOST versions and the rest are "
+-         "inconclusive, and no comparison is declared not equivalent at any of the three "
+-         "margins. "
+-         f"The smallest difference these 20 datasets can detect in {int(round(POWER * 100))}% "
+-         f"of repetitions is {smallest_mde:.3f} accuracy for the tightest comparison and "
+-         f"{largest_mde:.3f} for the widest, so a margin below about {smallest_mde:.2f} cannot "
+-         "be established by this design whatever the sample mean happens to be. "
+-         "The two TOST versions agree wherever the paired differences are close to symmetric and "
+-         "differ in the middle of the table, which is the expected effect of 20 points on the "
+-         "bootstrap tail."),
++        (f"At a two-point margin the bootstrap TOST calls {equivalent_boot} of the {len(two)} "
++         f"comparisons equivalent and the signed-rank TOST calls {equivalent_signed}, the "
++         f"remaining verdicts are inconclusive, and {flagged} of the {len(frame)} comparison-margin "
++         "cells is declared not equivalent. "
++         f"With 20 datasets the smallest difference detectable at {int(round(POWER * 100))}% power "
++         f"runs from {smallest_mde:.3f} accuracy for the tightest comparison to "
++         f"{largest_mde:.3f} for the widest, so a margin of 0.01 or 0.02 is below the resolution "
++         "of this design in most rows. "
++         + (f"The two versions disagree in {len(ties)} of the {len(two)} comparisons at this "
++            "margin because the bootstrap TOST is about the mean difference and the signed-rank "
++            "TOST about the median shift, which separate where the per-dataset differences are "
++            "skewed." if len(ties) else
++            "The two versions agree at this margin because the per-dataset differences are close "
++            "to symmetric.")),
+         "",
+         "## Definitions and caveats",
+         "",
+         "- Differences are per dataset (one value per dataset after averaging seeds), never "
+         "per seed; datasets are the resampling unit, so the intervals describe variation across "
+         "datasets, not across seeds.",
+         "- The bootstrap TOST uses the 90% percentile interval (= two one-sided tests at 0.05) "
+-        "and the matching one-sided tail fractions as p-values; the signed-rank TOST uses "
+-        "`scipy.stats.wilcoxon` on d + delta (greater) and d - delta (less) with its default "
+-        "exact handling for n <= 25 and no ties.",
++        "and the matching one-sided tail fractions as p-values; it is a test about the mean of "
++        "the per-dataset differences. The signed-rank TOST uses `scipy.stats.wilcoxon` on "
++        "d + delta (alternative greater) and d - delta (alternative less), with its default "
++        "exact handling for n <= 25 and no ties; it is a test about the median shift of those "
++        "differences. The two can disagree where mean and median differ, e.g. MantisV2 full "
++        "minus RocketPFN has mean -0.022 and median -0.009.",
+         "- Holm adjustment is inside one comparison family (parity: two budgets; MantisV2 full: "
+         "two references; probe gain: two models) at one margin. Margins are not corrected "
+         "against each other: they are three separate sensitivity analyses of the same data, so "
+         "the verdict at 0.03 is not evidence for the verdict at 0.01.",
+@@ -476,14 +485,15 @@
+         "two-sided formula. MDE (signed-rank) is a shift-model simulation: bootstrap resamples "
+         "of the observed differences (20,000 draws, seed 0) are shifted by a constant and the "
+         "fraction with two-sided asymptotic signed-rank p < 0.05 is the power; bisection finds "
+         "the smallest shift reaching 0.80.",
+-        "- These are equivalence tests of a mean difference, not of every dataset: a CI inside "
+-        "the margin says the mean effect is small, not that no dataset differs by more.",
++        "- These are equivalence tests of a mean or median difference, not of every dataset: an "
++        "interval inside the margin says the centre of the effect is small, not that no dataset "
++        "differs by more.",
+         "- Nothing here is a confirmatory result; margins, dataset set and stopping rule for a "
+         "confirmatory study are unsettled.",
+     ]
+-    return "\n".join(lines) + "\n"
++    return "\n".join(lines + reading) + "\n"
+ 
+ 
+ def main(argv: list[str] | None = None) -> int:
+     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/equivalence.py
+Index: scripts/paper/equivalence.py
+===================================================================
+--- scripts/paper/equivalence.py
++++ scripts/paper/equivalence.py
+@@ -445,20 +445,26 @@
+     flagged = int(((frame["boot_verdict"] == VERDICT_NOT)
+                    | (frame["wilcoxon_verdict"] == VERDICT_NOT)).sum())
+     smallest_mde = float(wide["mde_t"].min())
+     largest_mde = float(wide["mde_t"].max())
++    below_two = int((wide["mde_t"] > 0.02).sum())
+     ties = two[two["boot_verdict"] != two["wilcoxon_verdict"]]
++    if flagged == 0:
++        flagged_text = f"none of the {len(frame)} comparison-margin cells is declared not equivalent"
++    elif flagged == 1:
++        flagged_text = f"1 of the {len(frame)} comparison-margin cells is declared not equivalent"
++    else:
++        flagged_text = f"{flagged} of the {len(frame)} comparison-margin cells are declared not equivalent"
+     reading = [
+         "## Plain reading",
+         "",
+         (f"At a two-point margin the bootstrap TOST calls {equivalent_boot} of the {len(two)} "
+          f"comparisons equivalent and the signed-rank TOST calls {equivalent_signed}, the "
+-         f"remaining verdicts are inconclusive, and {flagged} of the {len(frame)} comparison-margin "
+-         "cells is declared not equivalent. "
++         f"remaining verdicts are inconclusive, and {flagged_text}. "
+          f"With 20 datasets the smallest difference detectable at {int(round(POWER * 100))}% power "
+          f"runs from {smallest_mde:.3f} accuracy for the tightest comparison to "
+-         f"{largest_mde:.3f} for the widest, so a margin of 0.01 or 0.02 is below the resolution "
+-         "of this design in most rows. "
++         f"{largest_mde:.3f} for the widest, so the MDE exceeds a 0.02 margin in {below_two} of "
++         f"the {len(wide)} comparisons. "
+          + (f"The two versions disagree in {len(ties)} of the {len(two)} comparisons at this "
+             "margin because the bootstrap TOST is about the mean difference and the signed-rank "
+             "TOST about the median shift, which separate where the per-dataset differences are "
+             "skewed." if len(ties) else
+
+> build · deepseek-v4.1-flash
+Now the test file:
+[0m← [0mWrite tests/test_equivalence.py
+Created file successfully: tests/test_equivalence.py
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python -m pytest tests/test_equivalence.py -q 2>&1 | tail -30
+def test_bootstrap_tost_inconclusive_when_interval_straddles_margin():
+        # mean 0.000 but sd 0.10 (n=20): the interval is about +-0.037, wider than the margin.
+        values = diffs(0.0, 0.10)
+        entry = equivalence.bootstrap_tost(values, 0.02)
+>       assert entry["ci_low"] < -0.02 < 0.02 < entry["ci_high"]
+E       assert 0.02 < 0.012717379838102257
+
+tests/test_equivalence.py:57: AssertionError
+_______________ test_wilcoxon_tost_equivalent_and_not_equivalent _______________
+
+    def test_wilcoxon_tost_equivalent_and_not_equivalent():
+        # All 20 differences sit inside a +-0.02 margin: both one-sided tests reject.
+        values = np.linspace(-0.010, 0.010, 20)
+        entry = equivalence.wilcoxon_tost(values, 0.02)
+        assert entry["p"] < 0.05
+        assert equivalence.tost_verdict(entry["p"], -0.02, 0.02, 0.02) \
+            == equivalence.VERDICT_EQUIVALENT
+    
+        # All 20 differences are 0.05-0.07, above a 0.02 margin: H0 "median <= -delta" survives.
+        shifted = np.linspace(0.05, 0.07, 20)
+        entry = equivalence.wilcoxon_tost(shifted, 0.02)
+>       assert entry["p_low"] > 0.99
+E       assert 9.5367431640625e-07 > 0.99
+
+tests/test_equivalence.py:91: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_equivalence.py::test_bootstrap_tost_inconclusive_when_interval_straddles_margin
+FAILED tests/test_equivalence.py::test_wilcoxon_tost_equivalent_and_not_equivalent
+2 failed, 10 passed in 13.78s
+> build · deepseek-v4.1-flash
+[0m← [0mEdit tests/test_equivalence.py
+Index: tests/test_equivalence.py
+===================================================================
+--- tests/test_equivalence.py
++++ tests/test_equivalence.py
+@@ -50,10 +50,11 @@
+         "FM/gain above")
+ 
+ 
+ def test_bootstrap_tost_inconclusive_when_interval_straddles_margin():
+-    # mean 0.000 but sd 0.10 (n=20): the interval is about +-0.037, wider than the margin.
+-    values = diffs(0.0, 0.10)
++    # Mean 0 but spread far outside the margin (ten -0.08 and ten +0.08): the interval is about
++    # +-0.031, so it straddles both edges of +-0.02.
++    values = np.concatenate([np.full(10, -0.08), np.full(10, 0.08)])
+     entry = equivalence.bootstrap_tost(values, 0.02)
+     assert entry["ci_low"] < -0.02 < 0.02 < entry["ci_high"]
+     assert entry["p"] > 0.05
+     assert equivalence.tost_verdict(entry["p"], entry["ci_low"], entry["ci_high"], 0.02) \
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit tests/test_equivalence.py
+Index: tests/test_equivalence.py
+===================================================================
+--- tests/test_equivalence.py
++++ tests/test_equivalence.py
+@@ -85,12 +85,12 @@
+     assert entry["p"] < 0.05
+     assert equivalence.tost_verdict(entry["p"], -0.02, 0.02, 0.02) \
+         == equivalence.VERDICT_EQUIVALENT
+ 
+-    # All 20 differences are 0.05-0.07, above a 0.02 margin: H0 "median <= -delta" survives.
++    # All 20 differences are 0.05-0.07, above a 0.02 margin: "median >= +delta" survives.
+     shifted = np.linspace(0.05, 0.07, 20)
+     entry = equivalence.wilcoxon_tost(shifted, 0.02)
+-    assert entry["p_low"] > 0.99
++    assert entry["p_high"] > 0.99
+     assert entry["p"] > 0.05
+ 
+ 
+ def test_wilcoxon_tost_handles_all_zero_differences():
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit tests/test_equivalence.py
+Index: tests/test_equivalence.py
+===================================================================
+--- tests/test_equivalence.py
++++ tests/test_equivalence.py
+@@ -110,9 +110,9 @@
+ def test_mde_scales_with_sd_and_n():
+     assert equivalence.mde(0.05, 20) == pytest.approx(2.9535 * 0.05 / np.sqrt(20), rel=1e-3)
+     assert equivalence.mde(0.10, 20) == pytest.approx(2 * equivalence.mde(0.05, 20))
+     assert equivalence.mde(0.05, 80) < equivalence.mde(0.05, 20)
+-    assert equivalence.mde(float("nan"), 20) != equivalence.mde(float("nan"), 20)
++    assert np.isnan(equivalence.mde(float("nan"), 20))
+ 
+ 
+ def test_signed_rank_p_matches_scipy_asymptotic():
+     rng = np.random.default_rng(7)
+
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python -m pytest tests/test_equivalence.py -q 2>&1 | tail -30
+............                                                             [100%]
+12 passed in 7.35s
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && ls -a | head -20; cat .flake8 2>/dev/null; cat setup.cfg 2>/dev/null; grep -n "line-length\|flake8\|ruff" pyproject.toml requirements.lock 2>/dev/null | head
+.
+..
+AGENT_ROUTING.md
+cache
+CLAUDE.md
+data
+DECISIONS.md
+docs
+EXPERIMENT_MAP.md
+experiments
+.git
+.gitignore
+HANDOFF.md
+LICENSE
+NEXT-PAPER-BRIEF.md
+paper
+PAPER_EVIDENCE.md
+PROMPTS
+pyproject.toml
+.pytest_cache
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && awk 'length > 99 {print FILENAME": "FNR": "length}' scripts/paper/equivalence.py tests/test_equivalence.py; echo done; /mnt5/home/hadar/envs/tor/bin/python -m pyflakes scripts/paper/equivalence.py tests/test_equivalence.py 2>/dev/null || /mnt5/home/hadar/envs/tor/bin/python -m flake8 --max-line-length 99 scripts/paper/equivalence.py tests/test_equivalence.py 2>&1 | head -20
+scripts/paper/equivalence.py: 362: 100
+scripts/paper/equivalence.py: 409: 100
+scripts/paper/equivalence.py: 452: 101
+scripts/paper/equivalence.py: 456: 107
+scripts/paper/equivalence.py: 463: 100
+done
+/mnt5/home/hadar/envs/tor/bin/python: No module named flake8
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && awk '{ if (length > m) m = length } END { print "max", m }' scripts/paper/make_assets.py; sed -n '360,364p;407,411p;450,466p' scripts/paper/equivalence.py
+max 131
+                    "wilcoxon_p_raw": signed[position]["p"],
+                    "wilcoxon_p_holm": signed_holm[position],
+                    "wilcoxon_verdict": tost_verdict(signed_holm[position], ci_low, ci_high, delta),
+                    "direction": effect_direction(ci_low, ci_high, delta),
+                    "mde_t": record["mde_t"], "mde_signed_rank": record["mde_signed_rank"],
+        "the paired differences.",
+        "",
+        "| Comparison | n | Mean diff. | SD | Median | 90% CI | MDE (t-test) | MDE (signed-rank) |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    ties = two[two["boot_verdict"] != two["wilcoxon_verdict"]]
+    if flagged == 0:
+        flagged_text = f"none of the {len(frame)} comparison-margin cells is declared not equivalent"
+    elif flagged == 1:
+        flagged_text = f"1 of the {len(frame)} comparison-margin cells is declared not equivalent"
+    else:
+        flagged_text = f"{flagged} of the {len(frame)} comparison-margin cells are declared not equivalent"
+    reading = [
+        "## Plain reading",
+        "",
+        (f"At a two-point margin the bootstrap TOST calls {equivalent_boot} of the {len(two)} "
+         f"comparisons equivalent and the signed-rank TOST calls {equivalent_signed}, the "
+         f"remaining verdicts are inconclusive, and {flagged_text}. "
+         f"With 20 datasets the smallest difference detectable at {int(round(POWER * 100))}% power "
+         f"runs from {smallest_mde:.3f} accuracy for the tightest comparison to "
+         f"{largest_mde:.3f} for the widest, so the MDE exceeds a 0.02 margin in {below_two} of "
+         f"the {len(wide)} comparisons. "
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/equivalence.py
+Index: scripts/paper/equivalence.py
+===================================================================
+--- scripts/paper/equivalence.py
++++ scripts/paper/equivalence.py
+@@ -358,9 +358,10 @@
+                     "wilcoxon_p_low": signed[position]["p_low"],
+                     "wilcoxon_p_high": signed[position]["p_high"],
+                     "wilcoxon_p_raw": signed[position]["p"],
+                     "wilcoxon_p_holm": signed_holm[position],
+-                    "wilcoxon_verdict": tost_verdict(signed_holm[position], ci_low, ci_high, delta),
++                    "wilcoxon_verdict": tost_verdict(signed_holm[position], ci_low, ci_high,
++                                                     delta),
+                     "direction": effect_direction(ci_low, ci_high, delta),
+                     "mde_t": record["mde_t"], "mde_signed_rank": record["mde_signed_rank"],
+                 })
+     frame = pd.DataFrame(output)[CSV_COLUMNS]
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/equivalence.py
+Index: scripts/paper/equivalence.py
+===================================================================
+--- scripts/paper/equivalence.py
++++ scripts/paper/equivalence.py
+@@ -406,9 +406,10 @@
+         "The 90% CI is the percentile bootstrap over datasets (10,000 resamples, seed 0); MDE is "
+         "the minimum detectable effect at 80% power, alpha 0.05, n=20, from the observed SD of "
+         "the paired differences.",
+         "",
+-        "| Comparison | n | Mean diff. | SD | Median | 90% CI | MDE (t-test) | MDE (signed-rank) |",
++        "| Comparison | n | Mean diff. | SD | Median | 90% CI | MDE (t-test) | "
++        "MDE (signed-rank) |",
+         "|---|---|---|---|---|---|---|---|",
+     ]
+     first = frame.drop_duplicates("key")
+     for _, row in first.iterrows():
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/equivalence.py
+Index: scripts/paper/equivalence.py
+===================================================================
+--- scripts/paper/equivalence.py
++++ scripts/paper/equivalence.py
+@@ -450,13 +450,16 @@
+     largest_mde = float(wide["mde_t"].max())
+     below_two = int((wide["mde_t"] > 0.02).sum())
+     ties = two[two["boot_verdict"] != two["wilcoxon_verdict"]]
+     if flagged == 0:
+-        flagged_text = f"none of the {len(frame)} comparison-margin cells is declared not equivalent"
++        flagged_text = (f"none of the {len(frame)} comparison-margin cells is declared "
++                        "not equivalent")
+     elif flagged == 1:
+-        flagged_text = f"1 of the {len(frame)} comparison-margin cells is declared not equivalent"
++        flagged_text = (f"1 of the {len(frame)} comparison-margin cells is declared "
++                        "not equivalent")
+     else:
+-        flagged_text = f"{flagged} of the {len(frame)} comparison-margin cells are declared not equivalent"
++        flagged_text = (f"{flagged} of the {len(frame)} comparison-margin cells are declared "
++                        "not equivalent")
+     reading = [
+         "## Plain reading",
+         "",
+         (f"At a two-point margin the bootstrap TOST calls {equivalent_boot} of the {len(two)} "
+
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && awk 'length > 99 {print FILENAME": "FNR": "length}' scripts/paper/equivalence.py tests/test_equivalence.py; time /mnt5/home/hadar/envs/tor/bin/python scripts/paper/equivalence.py
+scripts/paper/equivalence.py: 468: 100
+wrote reports/equivalence/equivalence.csv and reports/equivalence/equivalence.md
+Best FM $-$ best baseline (Full data)            bootstrap=inconclusive    signed-rank=equivalent
+Best FM $-$ best baseline (5 per class)          bootstrap=inconclusive    signed-rank=inconclusive
+MantisV2 full $-$ MR-Hydra (full data)           bootstrap=inconclusive    signed-rank=equivalent
+MantisV2 full $-$ RocketPFN (full data)          bootstrap=inconclusive    signed-rank=inconclusive
+MantisV2 probe $-$ probe-random (full data)      bootstrap=inconclusive    signed-rank=inconclusive
+UniShape probe $-$ probe-random (full data)      bootstrap=inconclusive    signed-rank=inconclusive
+
+real	1m54.437s
+user	0m20.500s
+sys	0m3.734s
+> build · deepseek-v4.1-flash
+[0m→ [0mRead reports/equivalence/equivalence.md [90m[offset=40][0m
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/equivalence.py
+Index: scripts/paper/equivalence.py
+===================================================================
+--- scripts/paper/equivalence.py
++++ scripts/paper/equivalence.py
+@@ -459,8 +459,9 @@
+     else:
+         flagged_text = (f"{flagged} of the {len(frame)} comparison-margin cells are declared "
+                         "not equivalent")
+     reading = [
++        "",
+         "## Plain reading",
+         "",
+         (f"At a two-point margin the bootstrap TOST calls {equivalent_boot} of the {len(two)} "
+          f"comparisons equivalent and the signed-rank TOST calls {equivalent_signed}, the "
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/equivalence.py
+Index: scripts/paper/equivalence.py
+===================================================================
+--- scripts/paper/equivalence.py
++++ scripts/paper/equivalence.py
+@@ -486,10 +486,9 @@
+         "and the matching one-sided tail fractions as p-values; it is a test about the mean of "
+         "the per-dataset differences. The signed-rank TOST uses `scipy.stats.wilcoxon` on "
+         "d + delta (alternative greater) and d - delta (alternative less), with its default "
+         "exact handling for n <= 25 and no ties; it is a test about the median shift of those "
+-        "differences. The two can disagree where mean and median differ, e.g. MantisV2 full "
+-        "minus RocketPFN has mean -0.022 and median -0.009.",
++        "differences. The two can disagree where mean and median differ" + skew_text + ".",
+         "- Holm adjustment is inside one comparison family (parity: two budgets; MantisV2 full: "
+         "two references; probe gain: two models) at one margin. Margins are not corrected "
+         "against each other: they are three separate sensitivity analyses of the same data, so "
+         "the verdict at 0.03 is not evidence for the verdict at 0.01.",
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/equivalence.py
+Index: scripts/paper/equivalence.py
+===================================================================
+--- scripts/paper/equivalence.py
++++ scripts/paper/equivalence.py
+@@ -449,8 +449,14 @@
+     smallest_mde = float(wide["mde_t"].min())
+     largest_mde = float(wide["mde_t"].max())
+     below_two = int((wide["mde_t"] > 0.02).sum())
+     ties = two[two["boot_verdict"] != two["wilcoxon_verdict"]]
++    keyed = frame.drop_duplicates("key").set_index("key")
++    skew_text = ""
++    if "mantis_full_rocketpfn" in keyed.index:
++        skew = keyed.loc["mantis_full_rocketpfn"]
++        skew_text = (f" (MantisV2 full minus RocketPFN has mean {skew['mean_diff']:+.3f} and "
++                     f"median {skew['median_diff']:+.3f})")
+     if flagged == 0:
+         flagged_text = (f"none of the {len(frame)} comparison-margin cells is declared "
+                         "not equivalent")
+     elif flagged == 1:
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/equivalence.py
+Index: scripts/paper/equivalence.py
+===================================================================
+--- scripts/paper/equivalence.py
++++ scripts/paper/equivalence.py
+@@ -399,8 +399,12 @@
+         "cells). Accuracy is the mean over seeds of the held-out 30% of the TRAIN split; the "
+         "official test split is never read and no oracle arm is used. Every value below is "
+         "exploratory.",
+         "",
++        "Scope: this answers the review item that the paper's parity claims need a TOST and a "
++        "power statement (`experiments/reviews/paper_r4.md`); it adds no new experiment and no "
++        "new accuracy.",
++        "",
+         "## Comparisons",
+         "",
+         "Per-dataset differences (seeds averaged first, then paired by dataset, 20 datasets). "
+         "The 90% CI is the percentile bootstrap over datasets (10,000 resamples, seed 0); MDE is "
+
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && awk 'length > 99 {print FILENAME": "FNR": "length": "$0}' scripts/paper/equivalence.py tests/test_equivalence.py
+scripts/paper/equivalence.py: 479: 100:          f"With 20 datasets the smallest difference detectable at {int(round(POWER * 100))}% power "
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/equivalence.py
+Index: scripts/paper/equivalence.py
+===================================================================
+--- scripts/paper/equivalence.py
++++ scripts/paper/equivalence.py
+@@ -475,9 +475,10 @@
+         "",
+         (f"At a two-point margin the bootstrap TOST calls {equivalent_boot} of the {len(two)} "
+          f"comparisons equivalent and the signed-rank TOST calls {equivalent_signed}, the "
+          f"remaining verdicts are inconclusive, and {flagged_text}. "
+-         f"With 20 datasets the smallest difference detectable at {int(round(POWER * 100))}% power "
++         f"With 20 datasets the smallest difference detectable at "
++         f"{int(round(POWER * 100))}% power "
+          f"runs from {smallest_mde:.3f} accuracy for the tightest comparison to "
+          f"{largest_mde:.3f} for the widest, so the MDE exceeds a 0.02 margin in {below_two} of "
+          f"the {len(wide)} comparisons. "
+          + (f"The two versions disagree in {len(ties)} of the {len(two)} comparisons at this "
+
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python scripts/paper/equivalence.py >/dev/null && head -12 reports/equivalence/equivalence.md && echo ... && sed -n '44,52p' reports/equivalence/equivalence.md
+# Exploratory equivalence (TOST) and power analysis
+
+Generated by `scripts/paper/equivalence.py` from `runs/runlog.jsonl` (kinds pilot, signal2; 6372 records, 6040 de-duplicated cells). Accuracy is the mean over seeds of the held-out 30% of the TRAIN split; the official test split is never read and no oracle arm is used. Every value below is exploratory.
+
+Scope: this answers the review item that the paper's parity claims need a TOST and a power statement (`experiments/reviews/paper_r4.md`); it adds no new experiment and no new accuracy.
+
+## Comparisons
+
+Per-dataset differences (seeds averaged first, then paired by dataset, 20 datasets). The 90% CI is the percentile bootstrap over datasets (10,000 resamples, seed 0); MDE is the minimum detectable effect at 80% power, alpha 0.05, n=20, from the observed SD of the paired differences.
+
+| Comparison | n | Mean diff. | SD | Median | 90% CI | MDE (t-test) | MDE (signed-rank) |
+|---|---|---|---|---|---|---|---|
+...
+
+## Plain reading
+
+At a two-point margin the bootstrap TOST calls 0 of the 6 comparisons equivalent and the signed-rank TOST calls 2, the remaining verdicts are inconclusive, and none of the 18 comparison-margin cells is declared not equivalent. With 20 datasets the smallest difference detectable at 80% power runs from 0.024 accuracy for the tightest comparison to 0.069 for the widest, so the MDE exceeds a 0.02 margin in 6 of the 6 comparisons. The two versions disagree in 2 of the 6 comparisons at this margin because the bootstrap TOST is about the mean difference and the signed-rank TOST about the median shift, which separate where the per-dataset differences are skewed.
+
+## Definitions and caveats
+
+- Differences are per dataset (one value per dataset after averaging seeds), never per seed; datasets are the resampling unit, so the intervals describe variation across datasets, not across seeds.
+- The bootstrap TOST uses the 90% percentile interval (= two one-sided tests at 0.05) and the matching one-sided tail fractions as p-values; it is a test about the mean of the per-dataset differences. The signed-rank TOST uses `scipy.stats.wilcoxon` on d + delta (alternative greater) and d - delta (alternative less), with its default exact handling for n <= 25 and no ties; it is a test about the median shift of those differences. The two can disagree where mean and median differ (MantisV2 full minus RocketPFN has mean -0.022 and median -0.009).
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && md5sum reports/equivalence/equivalence.csv reports/equivalence/equivalence.md > /tmp/opencode/eq_sum1 && /mnt5/home/hadar/envs/tor/bin/python scripts/paper/equivalence.py >/dev/null && md5sum -c /tmp/opencode/eq_sum1 && /mnt5/home/hadar/envs/tor/bin/python -c "
+import pandas as pd
+df=pd.read_csv('reports/equivalence/equivalence.csv')
+print(df.shape); print(list(df.columns))
+print(df[['key','delta','boot_verdict','wilcoxon_verdict','mde_t']].to_string(index=False))
+print(df[['key','mean_diff','sd_diff','ci90_low','ci90_high']].drop_duplicates('key').to_string(index=False))
+"
+reports/equivalence/equivalence.csv: OK
+reports/equivalence/equivalence.md: OK
+(18, 24)
+['family', 'comparison', 'key', 'budget', 'n_datasets', 'mean_diff', 'sd_diff', 'median_diff', 'ci90_low', 'ci90_high', 'delta', 'boot_p_low', 'boot_p_high', 'boot_p_raw', 'boot_p_holm', 'boot_verdict', 'wilcoxon_p_low', 'wilcoxon_p_high', 'wilcoxon_p_raw', 'wilcoxon_p_holm', 'wilcoxon_verdict', 'direction', 'mde_t', 'mde_signed_rank']
+                  key  delta boot_verdict wilcoxon_verdict    mde_t
+  parity_fraction_1.0   0.01 inconclusive     inconclusive 0.023762
+  parity_fraction_1.0   0.02 inconclusive       equivalent 0.023762
+  parity_fraction_1.0   0.03   equivalent       equivalent 0.023762
+   parity_per_class_5   0.01 inconclusive     inconclusive 0.039585
+   parity_per_class_5   0.02 inconclusive     inconclusive 0.039585
+   parity_per_class_5   0.03   equivalent       equivalent 0.039585
+ mantis_full_mr_hydra   0.01 inconclusive     inconclusive 0.031505
+ mantis_full_mr_hydra   0.02 inconclusive       equivalent 0.031505
+ mantis_full_mr_hydra   0.03   equivalent       equivalent 0.031505
+mantis_full_rocketpfn   0.01 inconclusive     inconclusive 0.035021
+mantis_full_rocketpfn   0.02 inconclusive     inconclusive 0.035021
+mantis_full_rocketpfn   0.03 inconclusive       equivalent 0.035021
+  probe_gain_mantisv2   0.01 inconclusive     inconclusive 0.055905
+  probe_gain_mantisv2   0.02 inconclusive     inconclusive 0.055905
+  probe_gain_mantisv2   0.03 inconclusive     inconclusive 0.055905
+  probe_gain_unishape   0.01 inconclusive     inconclusive 0.068536
+  probe_gain_unishape   0.02 inconclusive     inconclusive 0.068536
+  probe_gain_unishape   0.03 inconclusive     inconclusive 0.068536
+                  key  mean_diff  sd_diff  ci90_low  ci90_high
+  parity_fraction_1.0  -0.007572 0.035974 -0.021106   0.004255
+   parity_per_class_5  -0.000749 0.059929 -0.021872   0.021300
+ mantis_full_mr_hydra  -0.001819 0.047696 -0.018589   0.015682
+mantis_full_rocketpfn  -0.021933 0.053020 -0.042228  -0.005038
+  probe_gain_mantisv2   0.006108 0.084637 -0.022203   0.038729
+  probe_gain_unishape   0.010355 0.103760 -0.028866   0.044971
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/equivalence.py
+Index: scripts/paper/equivalence.py
+===================================================================
+--- scripts/paper/equivalence.py
++++ scripts/paper/equivalence.py
+@@ -429,18 +429,21 @@
+         "## TOST at three margins",
+         "",
+         "`equivalent` = Holm-adjusted TOST p < 0.05; `not equivalent` = the 90% CI lies entirely "
+         "outside [-delta, +delta]; `inconclusive` = neither. Holm is applied across the two "
+-        "comparisons of a family at each margin, separately for each test version.",
++        "comparisons of a family at each margin, separately for each test version. The outside-"
++        "the-margin check uses the same bootstrap 90% CI in both rows, so the two versions can "
++        "only differ in the "equivalent" verdict.",
+         "",
+-        "| Comparison | delta | Mean diff. [90% CI] | bootstrap p (Holm) | verdict | "
++        "| Comparison | delta | Mean diff. [90% CI] | Median | bootstrap p (Holm) | verdict | "
+         "signed-rank p (Holm) | verdict |",
+-        "|---|---|---|---|---|---|---|",
++        "|---|---|---|---|---|---|---|---|",
+     ]
+     for _, row in frame.iterrows():
+         lines.append("| " + " | ".join([
+             row["comparison"], f"{row['delta']:.2f}",
+             f"{_fmt_diff(row['mean_diff'])} {_fmt_ci(row['ci90_low'], row['ci90_high'])}",
++            _fmt_diff(row["median_diff"]),
+             _fmt_p(row["boot_p_holm"]), row["boot_verdict"],
+             _fmt_p(row["wilcoxon_p_holm"]), row["wilcoxon_verdict"],
+         ]) + " |")
+ 
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/equivalence.py
+Index: scripts/paper/equivalence.py
+===================================================================
+--- scripts/paper/equivalence.py
++++ scripts/paper/equivalence.py
+@@ -431,9 +431,9 @@
+         "`equivalent` = Holm-adjusted TOST p < 0.05; `not equivalent` = the 90% CI lies entirely "
+         "outside [-delta, +delta]; `inconclusive` = neither. Holm is applied across the two "
+         "comparisons of a family at each margin, separately for each test version. The outside-"
+         "the-margin check uses the same bootstrap 90% CI in both rows, so the two versions can "
+-        "only differ in the "equivalent" verdict.",
++        "only differ in the `equivalent` verdict.",
+         "",
+         "| Comparison | delta | Mean diff. [90% CI] | Median | bootstrap p (Holm) | verdict | "
+         "signed-rank p (Holm) | verdict |",
+         "|---|---|---|---|---|---|---|---|",
+
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python scripts/paper/equivalence.py >/dev/null && sed -n '18,30p' reports/equivalence/equivalence.md
+| UniShape probe $-$ probe-random (full data) | 20 | +0.010 | 0.104 | +0.026 | [-0.029, +0.045] | 0.069 | 0.068 |
+
+## TOST at three margins
+
+`equivalent` = Holm-adjusted TOST p < 0.05; `not equivalent` = the 90% CI lies entirely outside [-delta, +delta]; `inconclusive` = neither. Holm is applied across the two comparisons of a family at each margin, separately for each test version. The outside-the-margin check uses the same bootstrap 90% CI in both rows, so the two versions can only differ in the `equivalent` verdict.
+
+| Comparison | delta | Mean diff. [90% CI] | Median | bootstrap p (Holm) | verdict | signed-rank p (Holm) | verdict |
+|---|---|---|---|---|---|---|---|
+| Best FM $-$ best baseline (Full data) | 0.01 | -0.008 [-0.021, +0.004] | 0.000 | 0.483 | inconclusive | 0.156 | inconclusive |
+| Best FM $-$ best baseline (Full data) | 0.02 | -0.008 [-0.021, +0.004] | 0.000 | 0.131 | inconclusive | 0.021 | equivalent |
+| Best FM $-$ best baseline (Full data) | 0.03 | -0.008 [-0.021, +0.004] | 0.000 | 0.012 | equivalent | 0.011 | equivalent |
+| Best FM $-$ best baseline (5 per class) | 0.01 | -0.001 [-0.022, +0.021] | 0.000 | 0.483 | inconclusive | 0.341 | inconclusive |
+| Best FM $-$ best baseline (5 per class) | 0.02 | -0.001 [-0.022, +0.021] | 0.000 | 0.131 | inconclusive | 0.084 | inconclusive |
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python -m pytest tests/test_equivalence.py tests/test_paper_assets.py -q 2>&1 | tail -5; git status --short
+....................................                                     [100%]
+36 passed in 49.60s
+?? experiments/logs/next-09-equivalence.out
+?? experiments/logs/next-10-baseline-validation.out
+?? experiments/specs/next-09-equivalence.prompt.md
+?? experiments/specs/next-10-baseline-validation.prompt.md
+?? reports/equivalence/
+?? scripts/paper/equivalence.py
+?? scripts/validation/
+?? tests/test_equivalence.py
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/equivalence.py
+Index: scripts/paper/equivalence.py
+===================================================================
+--- scripts/paper/equivalence.py
++++ scripts/paper/equivalence.py
+@@ -74,18 +74,8 @@
+ 
+ FULL = "fraction_1.0"
+ 
+ FAMILIES = ("parity", "mantis_full", "probe_gain")
+-FAMILY_LABEL = {
+-    "parity": "Best FM arm vs best training-free baseline",
+-    "mantis_full": "MantisV2 full fine-tune vs training-free reference",
+-    "probe_gain": "Pretrained probe vs random-init probe",
+-}
+-FAMILY_NOTE = {
+-    "parity": "the paper's parity comparison, both budgets",
+-    "mantis_full": "full data only",
+-    "probe_gain": "full data only",
+-}
+ 
+ CSV_COLUMNS = [
+     "family", "comparison", "key", "budget", "n_datasets",
+     "mean_diff", "sd_diff", "median_diff", "ci90_low", "ci90_high",
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/equivalence.py
+Index: scripts/paper/equivalence.py
+===================================================================
+--- scripts/paper/equivalence.py
++++ scripts/paper/equivalence.py
+@@ -396,11 +396,12 @@
+         "",
+         "## Comparisons",
+         "",
+         "Per-dataset differences (seeds averaged first, then paired by dataset, 20 datasets). "
+-        "The 90% CI is the percentile bootstrap over datasets (10,000 resamples, seed 0); MDE is "
+-        "the minimum detectable effect at 80% power, alpha 0.05, n=20, from the observed SD of "
+-        "the paired differences.",
++        f"The 90% CI is the percentile bootstrap over datasets ({BOOTSTRAP_RESAMPLES:,} "
++        f"resamples, seed {SEED}); MDE is the minimum detectable effect at "
++        f"{int(round(POWER * 100))}% power, alpha {ALPHA}, n=20, from the observed SD of the "
++        "paired differences.",
+         "",
+         "| Comparison | n | Mean diff. | SD | Median | 90% CI | MDE (t-test) | "
+         "MDE (signed-rank) |",
+         "|---|---|---|---|---|---|---|---|",
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/equivalence.py
+Index: scripts/paper/equivalence.py
+===================================================================
+--- scripts/paper/equivalence.py
++++ scripts/paper/equivalence.py
+@@ -498,11 +498,11 @@
+         "against each other: they are three separate sensitivity analyses of the same data, so "
+         "the verdict at 0.03 is not evidence for the verdict at 0.01.",
+         "- MDE (t-test) is (t_{0.975,19} + t_{0.80,19}) * SD / sqrt(20), the standard "
+         "two-sided formula. MDE (signed-rank) is a shift-model simulation: bootstrap resamples "
+-        "of the observed differences (20,000 draws, seed 0) are shifted by a constant and the "
+-        "fraction with two-sided asymptotic signed-rank p < 0.05 is the power; bisection finds "
+-        "the smallest shift reaching 0.80.",
++        f"of the observed differences ({SIM_RESAMPLES:,} draws, seed {SEED}) are shifted by a "
++        "constant and the fraction with two-sided asymptotic signed-rank p < alpha is the power; "
++        "bisection finds the smallest shift reaching the target power.",
+         "- These are equivalence tests of a mean or median difference, not of every dataset: an "
+         "interval inside the margin says the centre of the effect is small, not that no dataset "
+         "differs by more.",
+         "- Nothing here is a confirmatory result; margins, dataset set and stopping rule for a "
+
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python scripts/paper/equivalence.py && sed -n '1,12p' reports/equivalence/equivalence.md
+wrote reports/equivalence/equivalence.csv and reports/equivalence/equivalence.md
+Best FM $-$ best baseline (Full data)            bootstrap=inconclusive    signed-rank=equivalent
+Best FM $-$ best baseline (5 per class)          bootstrap=inconclusive    signed-rank=inconclusive
+MantisV2 full $-$ MR-Hydra (full data)           bootstrap=inconclusive    signed-rank=equivalent
+MantisV2 full $-$ RocketPFN (full data)          bootstrap=inconclusive    signed-rank=inconclusive
+MantisV2 probe $-$ probe-random (full data)      bootstrap=inconclusive    signed-rank=inconclusive
+UniShape probe $-$ probe-random (full data)      bootstrap=inconclusive    signed-rank=inconclusive
+# Exploratory equivalence (TOST) and power analysis
+
+Generated by `scripts/paper/equivalence.py` from `runs/runlog.jsonl` (kinds pilot, signal2; 6372 records, 6040 de-duplicated cells). Accuracy is the mean over seeds of the held-out 30% of the TRAIN split; the official test split is never read and no oracle arm is used. Every value below is exploratory.
+
+Scope: this answers the review item that the paper's parity claims need a TOST and a power statement (`experiments/reviews/paper_r4.md`); it adds no new experiment and no new accuracy.
+
+## Comparisons
+
+Per-dataset differences (seeds averaged first, then paired by dataset, 20 datasets). The 90% CI is the percentile bootstrap over datasets (10,000 resamples, seed 0); MDE is the minimum detectable effect at 80% power, alpha 0.05, n=20, from the observed SD of the paired differences.
+
+| Comparison | n | Mean diff. | SD | Median | 90% CI | MDE (t-test) | MDE (signed-rank) |
+|---|---|---|---|---|---|---|---|
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python - <<'PY'
+import re
+text = open('reports/equivalence/equivalence.md').read()
+section = text.split('## Plain reading')[1].split('## Definitions')[0].strip()
+sentences = [s for s in re.split(r'(?<=[.!?])\s+', section) if s.strip()]
+print(len(sentences))
+for s in sentences: print('-', s[:120], '...')
+PY
+md5sum reports/equivalence/* && /mnt5/home/hadar/envs/tor/bin/python scripts/paper/equivalence.py >/dev/null && md5sum reports/equivalence/*
+3
+- At a two-point margin the bootstrap TOST calls 0 of the 6 comparisons equivalent and the signed-rank TOST calls 2, the r ...
+- With 20 datasets the smallest difference detectable at 80% power runs from 0.024 accuracy for the tightest comparison to ...
+- The two versions disagree in 2 of the 6 comparisons at this margin because the bootstrap TOST is about the mean differen ...
+74fd6aa9b7aba6aea5fdb182eb0856cb  reports/equivalence/equivalence.csv
+e3fa2cc45fdc3600111d44b8d60b2ec4  reports/equivalence/equivalence.md
+74fd6aa9b7aba6aea5fdb182eb0856cb  reports/equivalence/equivalence.csv
+e3fa2cc45fdc3600111d44b8d60b2ec4  reports/equivalence/equivalence.md
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python -m pytest tests/test_equivalence.py -q 2>&1 | tail -3 && git status --short && ls -l reports/equivalence
+............                                                             [100%]
+12 passed in 12.73s
+?? experiments/logs/next-09-equivalence.out
+?? experiments/logs/next-10-baseline-validation.out
+?? experiments/specs/next-09-equivalence.prompt.md
+?? experiments/specs/next-10-baseline-validation.prompt.md
+?? reports/baseline_validation/
+?? reports/equivalence/
+?? scripts/paper/equivalence.py
+?? scripts/validation/
+?? tests/test_equivalence.py
+total 16
+-rw-rw-r-- 1 hadar hadar 7691 Dec  1 23:00 equivalence.csv
+-rw-rw-r-- 1 hadar hadar 7021 Dec  1 23:00 equivalence.md
+> build · deepseek-v4.1-flash
+| Comparison (δ=0.02) | bootstrap TOST | signed-rank TOST | MDE @80% power (t-test) | MDE (signed-rank) |
+|---|---|---|---|---|
+| Best FM − best baseline (full data) | inconclusive | equivalent | 0.024 | 0.034 |
+| Best FM − best baseline (5 per class) | inconclusive | inconclusive | 0.040 | 0.041 |
+| MantisV2 full − RocketPFN | inconclusive | inconclusive | 0.035 | 0.046 |
+| MantisV2 full − MR-Hydra | inconclusive | equivalent | 0.032 | 0.029 |
+| MantisV2 probe − probe-random | inconclusive | inconclusive | 0.056 | 0.042 |
+| UniShape probe − probe-random | inconclusive | inconclusive | 0.069 | 0.068 |
+
+MDE, n=20 datasets: t-test 0.024–0.069 accuracy (observed SD of paired differences 0.036–0.104); signed-rank 0.029–0.068. Both exceed the 0.01 and 0.02 margins in every comparison.
+
+Files: `scripts/paper/equivalence.py`, `tests/test_equivalence.py` (12 tests pass), `reports/equivalence/equivalence.md`, `reports/equivalence/equivalence.csv`. No run outside `runlog.jsonl` kinds pilot+signal2; no test split, no oracle, no GPU, no commits.

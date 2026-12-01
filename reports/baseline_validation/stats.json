@@ -1,0 +1,14 @@
+{
+ "n_cells": 18,
+ "mad_ours_aeon": 0.0,
+ "max_abs_diff_ours_aeon": 0.0,
+ "mean_diff_ours_aeon": 0.0,
+ "wilcoxon_p_ours_aeon": 1.0,
+ "mad_ours_recorded": 0.0,
+ "max_abs_diff_ours_recorded": 0.0,
+ "wilcoxon_p_ours_recorded": 1.0,
+ "pred_identical_cells": 18,
+ "threads": 16,
+ "aeon_version": "1.6.0",
+ "verdict_indistinguishable_0p005": true
+}

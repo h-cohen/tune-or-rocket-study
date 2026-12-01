@@ -1,0 +1,7 @@
+Repo /mnt5/home/hadar/tune-or-rocket. No commits, no GPU, no secrets, no official test split (never call tor.data.load_test). You may create scripts/paper/equivalence.py, its test under tests/, and reports/equivalence/*.md|csv. Do not edit paper/ or runs/.
+Task: exploratory equivalence/power analysis for the "parity" claims. Source of accuracies: the same loader/aggregation that scripts/paper/make_assets.py uses (reuse its functions; per-dataset seed-mean accuracies, 20 datasets, both budgets, record kinds pilot+signal2, oracle excluded).
+Compute for (a) best-FM-per-dataset minus best-baseline (the paper's "parity" comparison, both budgets) and (b) MantisV2 full-FT minus RocketPFN and minus MR-Hydra (full data), (c) MantisV2 and UniShape probe pretrained minus random-probe gain (full data):
+- paired TOST for margins delta in {0.01, 0.02, 0.03}: bootstrap version (90% percentile CI of mean difference over datasets, 10,000 resamples, seed fixed, inside [-delta, +delta]) and Wilcoxon-based TOST (two one-sided signed-rank tests on d+delta and d-delta); Holm within each comparison family.
+- minimum detectable effect at 80% power for the paired Wilcoxon/t-test with n=20 given the observed SD of paired differences.
+- verdict per row: equivalent / not equivalent / inconclusive at each delta.
+Write reports/equivalence/equivalence.md (table + 3-sentence plain reading, no claims beyond the numbers) and equivalence.csv. Add a pytest for the TOST function on synthetic data. Reply with only the table rows' verdicts for delta=0.02 and the MDE.

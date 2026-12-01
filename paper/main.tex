@@ -104,7 +104,7 @@ baseline; its mean gap to RocketPFN is about two points.
 
 The most favourable comparison we can construct picks, for every dataset, the best of all fine-tuned
 configurations (full, LoRA, and TabPFN on fine-tuned features, across five models) and sets it against
-the better of the two baselines. The selection favours the foundation models and reaches parity: \numBestFmStatFiveMean{} \ci{\numBestFmStatFiveCiLo}{\numBestFmStatFiveCiHi} with five labels
+the better of the two baselines. The selection favours the foundation models and shows no detectable difference from the baselines (the interval contains zero; this is not a test of equivalence, see Limitations):\numBestFmStatFiveMean{} \ci{\numBestFmStatFiveCiLo}{\numBestFmStatFiveCiHi} with five labels
 per class and \numBestFmStatFullMean{} \ci{\numBestFmStatFullCiLo}{\numBestFmStatFullCiHi} with full
 data. Counting datasets, it wins, ties and loses \numWinsFive/\numTiesFive/\numLossesFive{} and
 \numWinsFull/\numTiesFull/\numLossesFull{} (Figure~\ref{fig:delta}, left; ties within $\pm0.01$). The
@@ -185,7 +185,12 @@ well-tuned supervised baselines.
 \section{Limitations}
 
 Twenty datasets give limited power; the corrected tests carry our claims and the intervals show their
-size.
+size. Where we report no detectable difference (best configuration against the baselines, MantisV2 against
+MR-Hydra, the pretraining gain of MantisV2 and UniShape), we do not claim equivalence: an exploratory
+equivalence analysis of these comparisons resolves only margins of about three accuracy points, and its
+minimum detectable effects exceed two points. Both baselines are our own code: the MR-Hydra arm gave
+predictions identical to aeon's \texttt{MultiRocketHydraClassifier} in a check on six datasets and three
+seeds, and no official RocketPFN code was available to compare against.
 Scores come from a held-out part of the training split; the official test splits are reserved for a
 preregistered confirmatory study on a larger set of datasets. The from-scratch control exists for three
 of the five models.
