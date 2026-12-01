@@ -21,7 +21,7 @@ model beats them, and what pretraining contributes when it does well. We fine-tu
 (MantisV2, MOMENT-base, MOMENT-large, Chronos-Bolt, UniShape) on \numNDatasets{} UCR datasets with five
 labels per class and with full training data, and compare them with MultiRocket-Hydra and RocketPFN.
 No model is more accurate than RocketPFN at either budget; four of the five are significantly less
-accurate with full data. A learning-rate and length sweep scored on the evaluation data, an upper bound
+accurate than RocketPFN with full data. A learning-rate and length sweep scored on the evaluation data, an upper bound
 on what tuning can achieve, does not change this. Two controls, the same architecture trained from
 scratch and the same architecture with random frozen weights, show that the value of pretraining
 differs sharply between models. On frozen features it is large for Chronos-Bolt and MOMENT and
@@ -57,14 +57,15 @@ if every class has at least eight training examples after the split below, stopp
 \numNDatasets{}. The official test splits are held back for a later preregistered study. Each
 method is trained on a stratified 70\% of the official training split and evaluated on the remaining
 30\%; the split is fixed per dataset. Two label budgets are drawn from the 70\%: five examples per
-class, and all of it. Every arm is run with \numNSeeds{} seeds; the tuning sweep below uses one. Accuracies are averaged over
+class, and all of it. Every arm we report is run with \numNSeeds{} seeds; the tuning sweep below uses one. Accuracies are averaged over
 seeds and then compared per dataset.
 
 \paragraph{Foundation models.} MantisV2~\cite{feofanov2026mantisv2}, MOMENT-base and
 MOMENT-large~\cite{goswami2024moment}, Chronos-Bolt-base~\cite{ansari2024chronosbolt}, and
 UniShape~\cite{liu2026unishape}. For each we train a linear probe on frozen features, a classification
 head on a frozen backbone, LoRA adapters~\cite{hu2022lora}, and the full network, and we fit
-TabPFN~\cite{hollmann2025tabpfn} on the features of the fully fine-tuned network. All trained arms share
+TabPFN~\cite{hollmann2025tabpfn} on the features of the fully fine-tuned network (all arms in
+Table~\ref{tab:main}, Appendix~\ref{app:main}). All trained arms share
 one recipe fixed before any accuracy was observed: AdamW with weight decay 0.01, 10\% linear warm-up and
 cosine decay; learning rate $10^{-3}$ for the head, $5\times10^{-4}$ for LoRA and $10^{-4}$ for full
 training; $\min(100,\max(10,\lceil 500/s\rceil))$ epochs for $s$ steps per epoch. The final epoch is
@@ -96,25 +97,25 @@ significantly worse after correction. MantisV2 is the closest: \numFullStatManti
 \ci{\numFullStatMantisFullRocketpfnCiLo}{\numFullStatMantisFullRocketpfnCiHi} against RocketPFN and
 \numFullStatMantisFullMrhydraMean{}
 \ci{\numFullStatMantisFullMrhydraCiLo}{\numFullStatMantisFullMrhydraCiHi} against MR-Hydra. Its
-interval against RocketPFN excludes zero although the corrected test does not reject; we read MantisV2
-as level with MR-Hydra and behind RocketPFN by about two points.
+interval against RocketPFN excludes zero, but the corrected test separates MantisV2 from neither
+baseline; its mean gap to RocketPFN is about two points.
 
 \input{generated/tab_stats_full}
 
 The most favourable comparison we can construct picks, for every dataset, the best of all fine-tuned
 configurations (full, LoRA, and TabPFN on fine-tuned features, across five models) and sets it against
-the better of the two baselines. The selection favours the foundation models; it reaches parity and no
-more: \numBestFmStatFiveMean{} \ci{\numBestFmStatFiveCiLo}{\numBestFmStatFiveCiHi} with five labels
+the better of the two baselines. The selection favours the foundation models and reaches parity: \numBestFmStatFiveMean{} \ci{\numBestFmStatFiveCiLo}{\numBestFmStatFiveCiHi} with five labels
 per class and \numBestFmStatFullMean{} \ci{\numBestFmStatFullCiLo}{\numBestFmStatFullCiHi} with full
 data. Counting datasets, it wins, ties and loses \numWinsFive/\numTiesFive/\numLossesFive{} and
 \numWinsFull/\numTiesFull/\numLossesFull{} (Figure~\ref{fig:delta}, left; ties within $\pm0.01$). The
-per-dataset difference is weakly negatively associated with the size of the training split (Spearman
+per-dataset difference shows no significant association with the size of the training split (Spearman
 $\rho=\numSpearmanBestFmNTrainFive$, $p=\numSpearmanBestFmNTrainFiveP$, and
 $\rho=\numSpearmanBestFmNTrainFull$, $p=\numSpearmanBestFmNTrainFullP$). Ranked per dataset with full data (Figure~\ref{fig:delta}, right), RocketPFN comes
 first (average rank \numRankRocketpfnFull), followed by MantisV2 (\numRankMantisFull) and MR-Hydra
 (\numRankMrhydraFull); the other four models rank between \numRankChronosboltFull{} and
-\numRankUnishapeFull{}, more than one critical difference behind RocketPFN (Nemenyi,
-$\text{CD}=\numCdValueFull$; Friedman $p\numFriedmanPFull$).
+\numRankUnishapeFull{} (Friedman $p\numFriedmanPFull$). MOMENT-base, MOMENT-large and UniShape are more
+than one critical difference behind RocketPFN (Nemenyi, $\text{CD}=\numCdValueFull$); Chronos-Bolt
+(\numRankChronosboltFull) is just inside it.
 
 \begin{figure}[t]
 \centering
@@ -131,7 +132,8 @@ labels per class and with full data; methods joined by a bar are not significant
 models were undertrained. For every model and budget we swept the learning rate
 ($3\times10^{-5}, 10^{-4}, 3\times10^{-4}$) and the training length (default and three times longer) of
 the full fine-tune, and kept, per dataset, the setting with the best accuracy \emph{on the evaluation
-split}. Every setting is trained on all training data of its budget, and the sweep uses one seed;
+split}. Every setting that enters the oracle is trained on all training data of its budget (full-data
+settings first fitted on an inner 80\% split were retrained on 100\%), and the sweep uses one seed;
 choosing the maximum of six noisy scores biases the oracle upwards, in the foundation models' favour.
 No selection rule that does not see the evaluation split can exceed it. It still trails the best baseline for every model at both budgets
 (Table~\ref{tab:oracle}), and with full data the interval excludes zero for all five. For the best model,
@@ -150,8 +152,8 @@ Chronos-Bolt by \numProbeRandChronosboltFullMean{}
 (\numProbeRandUnishapeFullMean{}, $p=\numProbeRandUnishapeFullP$) the improvement is not distinguishable
 from zero. Fine-tuning shows the same ordering. A Chronos-Bolt trained from scratch is
 \numFtScratchChronosboltFullMean{} behind its fine-tuned counterpart and MOMENT-base
-\numFtScratchMomentbaseFullMean{}. MantisV2 loses only \numFtScratchMantisFullMean{}
-\ci{\numFtScratchMantisFullCiLo}{\numFtScratchMantisFullCiHi}: a small but significant effect.
+\numFtScratchMomentbaseFullMean{}. For MantisV2 the gap is \numFtScratchMantisFullMean{}
+\ci{\numFtScratchMantisFullCiLo}{\numFtScratchMantisFullCiHi}: small but significant.
 
 The two models that gain least from pretraining, MantisV2 and UniShape, are the two whose random-weight
 features are strongest (Table~\ref{tab:pretrain}). For them the architecture, not the pretrained
@@ -180,11 +182,16 @@ well-tuned supervised baselines.
 
 \section{Limitations}
 
-Twenty datasets give limited power; the intervals above, not the point estimates, carry our claims.
+Twenty datasets give limited power; the corrected tests carry our claims and the intervals show their
+size.
 Scores come from a held-out part of the training split; the official test splits are reserved for a
 preregistered confirmatory study on a larger set of datasets. The from-scratch control exists for three
 of the five models.
 
 \bibliographystyle{plainnat}
 \bibliography{refs}
+
+\appendix
+\section{All arms}\label{app:main}
+\input{generated/tab_main}
 \end{document}
