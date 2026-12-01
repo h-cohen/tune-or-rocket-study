@@ -1,52 +1,61 @@
-# Research state (compact) — 2026-11-28
+# Research state (compact) — 2026-12-01
 
 ## Goal / phase
 - Goal: a publishable paper on fine-tuned TS foundation models vs training-free ROCKET-family
   classifiers (now: 4-page workshop paper; later option: preregistered TMLR study).
-- Phase: Phase 1 exploratory, complete except E2b. ALL WORK PAUSED by the user (2026-11-28) pending
-  migration review; resume only on the user's word.
+- Phase: Phase 1 exploratory experiments COMPLETE, including E2b (+ recovery) and E2c. All reported
+  arms have 3 seeds for all 5 FMs; `make_assets --strict` exit 0. Fact-check r2 done; `paper/main.tex`
+  not yet updated to the post-E2b/E2c numbers (not authorized this session).
 
 ## Current question / hypothesis
-- Can the workshop paper's claims be stated with every arm at 3 seeds and every number traceable?
-- Testable claims: C1–C11 in `PAPER_EVIDENCE.md`.
+- Do the paper's claims (C1–C11, `PAPER_EVIDENCE.md`) hold with every arm at 3 seeds and every
+  number traceable? Answer: yes with amendments — C5 is contradicted in part (Chronos-Bolt now within
+  one CD of RocketPFN), C11 cost numbers are stale, C2 is strengthened; see
+  `PAPER_EVIDENCE.md` "Missing inputs / unresolved issues".
 
-## Key evidence (measured, held-out 30% of TRAIN, 20 UCR datasets)
+## Key evidence (measured, held-out 30% of TRAIN, 20 UCR datasets; assets @ `a989831`, runs @ `57c9754`)
 - No FM full fine-tune beats RocketPFN at either budget (10/10 mean Δ < 0); 4 of 5 significantly worse
-  with full data (Holm p <= 0.019); MantisV2 level with MR-Hydra (−0.002 [−0.022, +0.019]).
-- Best-of-all FM config per dataset reaches parity only: 0.000 / −0.014 (n.s.).
+  with full data (Holm p 0.006–0.018; MantisV2 0.185). NEW: MOMENT-large now also significantly worse
+  at the five-per-class budget (p 0.014/0.018), previously n.s. (p 0.255).
+- MantisV2 level with MR-Hydra (−0.002 [−0.022, +0.019]).
+- Best-of-all FM config per dataset reaches parity only: −0.008 [−0.024, +0.006] (full); W/T/L 8/3/9,
+  6/6/8.
 - Oracle tuning bound trails the best baseline for all 5 FMs; full-data CIs exclude 0.
-- Pretraining (probe vs random frozen): large for Chronos-Bolt (+0.131), MOMENT; ~0 for MantisV2 and
-  UniShape. Random-init FM probe trails MR-Hydra by 0.124.
+- Pretraining (probe vs random frozen): large for Chronos-Bolt (+0.131), MOMENT-large (+0.083),
+  MOMENT-base (+0.049); ~0 for MantisV2 (+0.006, p 0.619) and UniShape (+0.010, p 0.342). Pairing
+  macros now equal `tab_pretrain` (old contradiction resolved).
+- Ranks (full data): RocketPFN 2.40 first; only MOMENT-base, MOMENT-large, UniShape > 1 CD
+  (2.014) behind; Chronos-Bolt gap 2.00 < CD (C5 amendment). Friedman p < 0.001 (both budgets).
+- Random-init FM probe trails MR-Hydra by 0.124.
+- Cost: full FT 17.1 GPU-h (was 10.8 pre-recovery), grid 89.2, RocketPFN 7.9 GPU-h, total 154.2 GPU-h;
+  MR-Hydra ≤ 57.3 CPU core-h.
 - Signal check S1 FAIL; E1 FAIL; E2 FAIL; E3 PASS (`reports/signal/verdict.md`, `reports/signal2/summary.md`).
-- Source: `paper/generated/numbers.tex` @ `fa1e74e`; all paper cells present (`--strict` exit 0).
 
 ## Decisions / unresolved
-- See `DECISIONS.md`. Unresolved (user): authorize E2b; prereg decisions (margin δ, dataset set, H1
-  framing, models); TabPFN v3.5 arm (quota after 2026-12-01); TIGER inclusion; Mantis corpus size;
-  UEA HC2 convention.
+- See `DECISIONS.md`. Unresolved (user): authorize main.tex edits per fact-check r2 (3 wrong facts,
+  14 review items); submission decision; prereg decisions (margin δ, dataset set, H1 framing, models);
+  TabPFN v3.5 arm (quota after 2026-12-01); TIGER inclusion; Mantis corpus size; UEA HC2 convention.
 
 ## Experiments
-- See `EXPERIMENT_MAP.md`.
+- See `EXPERIMENT_MAP.md` (E2b and E2c rows are the latest).
 
 ## Blockers / contradictions (flagged, not resolved)
-- E2b implementer was stopped mid-task: unknown partial edits may exist in `tor/`, `scripts/paper/`,
-  `tests/` — check `git status` first.
-- Uncommitted: `paper/main.tex` (v4 text fixes), `runs/runlog.jsonl` and `experiments/results.jsonl`
-  (+5 lines each, origin unknown — possibly from the stopped agent's tests or the last recovery run)
-  [NEEDS INPUT: inspect before committing]. Many review files untracked.
-- Probe-gain macros vs `tab_pretrain` disagree (pairing definitions) — generator fix pending.
-- `docs/phase1/decisions.md` says UniShape is out of the pilot; later user ruling (2026-11-25) allowed
-  it for E2/E3 — both stand (pilot excluded it; signal2 includes it).
-- Old `HANDOFF.md` open item "RocketPFN arXiv ID 2606.21786 vs 2606.21776": bibliography agent verified
-  2606.21786 exists with the RocketPFN entry (`paper/refs_check.md`).
+- C5 partly contradicted by the E2c rank shift; C11 stale; both listed in `PAPER_EVIDENCE.md`
+  (missing inputs) — not rewritten pending user authorization.
+- Incident record (technical, preserved): 33 UniShape E2b cells failed in the first chain (recovery
+  stages skipped because exit codes treat oom as done) and a mis-launched rerun without `TOR_CACHE`
+  wrote 33 error records; recovered with the exact recipe via `--only E2b --retry-failed`; the failed
+  records remain in the runlog (append-only policy) and are visible in provenance.
+- `paper-assets_fix3.md` §4 rank correction is stale after E2c (r2 item 14).
 
 ## Next action (one highest-value action; requires user authorization)
-- Task: run E2b (implement -> review -> dry run -> run), then regenerate assets `--strict`, then
-  fact-check the paper (`HANDOFF.md`).
-- Decision it informs: whether claims C2/C7 hold with 3 seeds for MOMENT-large and UniShape, and
-  whether head/LoRA can be reported for all five FMs.
-- Minimum evidence: E2b cells complete, `make_assets --strict` exit 0, fact-check r2 with 0 wrong.
+- Task: update `paper/main.tex` per fact-check r2 (the 3 wrong facts + majors; Setup-arms sentence
+  true for all 5 FMs; probe-gain numbers from the fixed macros; new cost table numbers), then the
+  user's submission decision.
+- Decision it informs: whether the draft is ready for submission with all numbers current.
+- Minimum evidence: r2 items addressed; a final rebuild; optionally a quick r3 spot check.
 
 ## Relevant artifacts
-- Specs: `experiments/specs/` · Runs: `runs/runlog.jsonl`, `experiments/results.jsonl` ·
-  Evidence: `PAPER_EVIDENCE.md` · Paper: `paper/main.tex`, `paper/generated/` · Reviews: `experiments/reviews/`
+- Specs: `experiments/specs/` · Runs: `runs/runlog.jsonl` @ `57c9754`, `experiments/results.jsonl` ·
+  Evidence: `PAPER_EVIDENCE.md` · Paper: `paper/main.tex`, `paper/generated/` @ `a989831` ·
+  Reviews: `experiments/reviews/` (latest: `phase1-signal2_r8.md`, `paper_r2.md`)
