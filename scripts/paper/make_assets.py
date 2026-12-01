@@ -14,6 +14,7 @@ Outputs (written to --out, default `paper/generated`):
     tab_stats_bestfm.tex   paired test: best FM arm vs best training-free baseline
     tab_stats_pretrain.tex paired tests: pretraining and probe gains
     tab_oracle.tex   oracle delta and W/T/L per model and budget
+    tab_equiv.tex    equivalence (TOST) and power per comparison, from scripts/paper/equivalence.py
     fig_delta.pdf    per-dataset delta of the best FM arm vs the best training-free arm
     fig_cost.pdf     accuracy vs GPU-hours per arm (full data, GPU arms only)
     fig_cd.pdf       critical-difference diagram (both budgets)
@@ -21,14 +22,18 @@ Outputs (written to --out, default `paper/generated`):
 
 Determinism: no timestamps, every iteration order sorted or fixed by a module constant.  The only
 RNG is the bootstrap, which uses `numpy.random.default_rng(0)` independently for every interval.
-Run: `python scripts/paper/make_assets.py --out paper/generated`.  Add `--strict` to exit non-zero
+The equivalence block is computed by `scripts/paper/equivalence.py` (imported, not re-implemented);
+its bootstrap and power simulation use their own fixed seeds.  Run:
+`python scripts/paper/make_assets.py --out paper/generated`.  Add `--strict` to exit non-zero
 when any data cell behind a paper table is missing (a failed attempt leaves a missing cell only
 when no sibling config succeeded; nothing is imputed).
 """
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
+import importlib.util
 import json
 import math
 import subprocess
@@ -115,6 +120,21 @@ GPU_COST_ARMS = ("probe", "head", "lora", "full", "scratch", "grid", "tuned", "p
                  "rocketpfn")
 DERIVED_GPU_ARM = "ft_tabpfn"
 COST_ARMS = GPU_COST_ARMS + (DERIVED_GPU_ARM, "mr_hydra")
+
+# Equivalence (TOST) and power block.  `scripts/paper/equivalence.py` owns every definition and
+# the margins; this module only registers its numbers.  LaTeX control sequences are letters only,
+# so a margin suffix is spelled out (0.02 -> "DTwo", 0.03 -> "DThree").
+EQUIV_MARGINS = (0.02, 0.03)
+EQUIV_MARGIN_SUFFIX = {0.02: "DTwo", 0.03: "DThree"}
+# A paired TOST and an SD need at least two datasets; below that the block prints `--` with a
+# reason instead of a verdict (the report itself is only ever run on the 20 datasets).
+EQUIV_MIN_DATASETS = 2
+# Verdict words as they appear in a table cell (the macros carry the full word).
+EQUIV_VERDICT_CELL = {
+    "equivalent": "equiv.",
+    "not equivalent": "not equiv.",
+    "inconclusive": "inconcl.",
+}
 
 ACC_FMT = "{:.3f}"
 DELTA_FMT = "{:+.3f}"
@@ -514,6 +534,13 @@ def fmt_p_label(value: float | None) -> str:
     return "p<0.001" if value < 0.001 else f"p={value:.3f}"
 
 
+def _fmt_effect(value: float | None) -> str:
+    """An unsigned effect size (an MDE, a distance): 3 decimals, or ``--`` when it is not finite."""
+    if value is None or not math.isfinite(float(value)):
+        return "--"
+    return ACC_FMT.format(value)
+
+
 def wtl_counts(deltas: pd.Series, margin: float = WTL_MARGIN) -> dict:
     """Wins/ties/losses per dataset; ties are inclusive at +-margin (1e-9 float guard)."""
     eps = 1e-9
@@ -705,6 +732,101 @@ def add_statistics(book: NumberBook, cells: pd.DataFrame, refs: pd.DataFrame,
     info["stats"] = stats
 
 
+@functools.lru_cache(maxsize=1)
+def _equivalence_module():
+    """Import ``scripts/paper/equivalence.py`` (same directory) once, lazily.
+
+    Lazy because that module imports this one back by path (for ``holm_adjust`` and the shared
+    per-dataset definitions); a module-level import here would close the loop at import time.
+    """
+    path = Path(__file__).with_name("equivalence.py")
+    spec = importlib.util.spec_from_file_location("paper_equivalence", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def equivalence_stem(key: str) -> str:
+    """Letters-only macro stem for one comparison key of the equivalence report.
+
+    Derived from the existing label maps, in the style of ``FullStat*``/``BestFmStat*``::
+        parity_fraction_1.0        -> BestFmFull
+        parity_per_class_5         -> BestFmFive
+        mantis_full_rocketpfn      -> MantisFullRocketpfn
+        probe_gain_unishape        -> UnishapeProbeFull
+    """
+    if key.startswith("parity_"):
+        return "BestFm" + BUDGET_MACRO[key[len("parity_"):]]
+    if key.startswith("mantis_full_"):
+        return "MantisFull" + REF_MACRO[key[len("mantis_full_"):]]
+    if key.startswith("probe_gain_"):
+        return MODEL_MACRO[key[len("probe_gain_"):]] + "ProbeFull"
+    raise KeyError(f"unregistered equivalence comparison {key!r}")
+
+
+def add_equivalence(book: NumberBook, cells: pd.DataFrame, info: dict) -> None:
+    """Register the exploratory equivalence (TOST) and power block as macros.
+
+    Nothing is recomputed here: ``scripts/paper/equivalence.py`` returns the per-comparison frame
+    (mean difference, 90% interval, both MDEs, and at each margin both TOST versions with their
+    Holm-adjusted p and verdict).  One macro family per comparison, in the existing style::
+
+        \\numEquivMde<Stem>                       MDE of the paired t-test
+        \\numEquivBootstrapVerdict<Stem>DTwo      bootstrap TOST verdict at 0.02
+        \\numEquivBootstrapP<Stem>DTwo            its Holm-adjusted p
+        \\numEquivSignedRankVerdict<Stem>DThree   signed-rank TOST verdict at 0.03
+        \\numEquivSignedRankP<Stem>DThree         its Holm-adjusted p
+        \\numEquivCountBootstrapDTwo              comparisons equivalent at 0.02
+        \\numEquivCountSignedRankDTwo
+        \\numEquivMdeSmallest / \\numEquivMdeLargest
+    """
+    module = _equivalence_module()
+    frame = module.analyse(module.comparison_rows(cells))
+    wide = frame.drop_duplicates("key").set_index("key")
+    info["equivalence"] = {"frame": frame, "margins": EQUIV_MARGINS}
+
+    for key in frame["key"].drop_duplicates():
+        row = wide.loc[key]
+        stem = equivalence_stem(key)
+        n = int(row["n_datasets"])
+        reason = f"fewer than two paired datasets for the {key} comparison"
+        enough = n >= EQUIV_MIN_DATASETS
+        book.add(f"EquivMde{stem}",
+                 _fmt_effect(row["mde_t"]) if enough else _missing(reason), reason)
+        for margin in EQUIV_MARGINS:
+            suffix = EQUIV_MARGIN_SUFFIX[margin]
+            entry = frame[(frame["key"] == key) & np.isclose(frame["delta"], margin)].iloc[0]
+            for label, verdict_column, p_column in (
+                    ("Bootstrap", "boot_verdict", "boot_p_holm"),
+                    ("SignedRank", "wilcoxon_verdict", "wilcoxon_p_holm")):
+                book.add(f"Equiv{label}Verdict{stem}{suffix}",
+                         str(entry[verdict_column]) if enough else _missing(reason), reason)
+                book.pvalue(f"Equiv{label}P{stem}{suffix}",
+                            entry[p_column] if enough else None, reason)
+
+    two = frame[np.isclose(frame["delta"], EQUIV_MARGINS[0])]
+    reason = "no equivalence comparisons"
+    counts = {
+        "bootstrap": int((two["boot_verdict"] == module.VERDICT_EQUIVALENT).sum()),
+        "signed_rank": int((two["wilcoxon_verdict"] == module.VERDICT_EQUIVALENT).sum()),
+        "comparisons": int(len(two)),
+    }
+    book.count("EquivCountBootstrapDTwo", counts["bootstrap"], reason)
+    book.count("EquivCountSignedRankDTwo", counts["signed_rank"], reason)
+
+    mde_values = pd.to_numeric(wide["mde_t"], errors="coerce").to_numpy(dtype=float)
+    mde_values = mde_values[np.isfinite(mde_values)]
+    reason = "no finite t-test MDE over the comparisons"
+    smallest = float(mde_values.min()) if mde_values.size else None
+    largest = float(mde_values.max()) if mde_values.size else None
+    book.add("EquivMdeSmallest", _fmt_effect(smallest) if smallest is not None
+             else _missing(reason), reason)
+    book.add("EquivMdeLargest", _fmt_effect(largest) if largest is not None
+             else _missing(reason), reason)
+    info["equivalence"].update({"counts": counts, "mde_smallest": smallest,
+                                "mde_largest": largest})
+
+
 def build_numbers(cells: pd.DataFrame, metadata: pd.DataFrame) -> tuple[NumberBook, dict]:
     refs = reference_table(cells)
     book = NumberBook()
@@ -866,6 +988,7 @@ def build_numbers(cells: pd.DataFrame, metadata: pd.DataFrame) -> tuple[NumberBo
                     f"no n_train values for {budget}")
 
     add_statistics(book, cells, refs, info)
+    add_equivalence(book, cells, info)
 
     return book, info
 
@@ -1180,6 +1303,70 @@ def table_oracle(stats: dict) -> str:
             row.append(_delta_ci(entry, "mean_delta"))
             row.append(f"{entry['wins']}/{entry['ties']}/{entry['losses']}")
         lines.append(" & ".join(row) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
+    return "\n".join(lines) + "\n"
+
+
+def _verdict_cell(verdict: str | None, pvalue: float | None) -> str:
+    """A TOST verdict and its Holm-adjusted p, as one table cell."""
+    if verdict is None:
+        return "--"
+    return f"{EQUIV_VERDICT_CELL.get(verdict, verdict)} ({fmt_p(pvalue)})"
+
+
+def table_equiv(info: dict) -> str:
+    """Equivalence (TOST) and power, one row per comparison (numbers from equivalence.py)."""
+    block = info.get("equivalence") or {}
+    frame = block.get("frame")
+    frame = frame if frame is not None else pd.DataFrame()
+    margins = block.get("margins", EQUIV_MARGINS)
+    wide = frame.drop_duplicates("key") if not frame.empty else frame
+    n_datasets = int(wide["n_datasets"].max()) if not wide.empty else 0
+    lines = [
+        "% Generated by scripts/paper/make_assets.py -- do not edit by hand.",
+        "% Equivalence (TOST) and power, computed by scripts/paper/equivalence.py and imported.",
+        "% Per-dataset differences (seeds averaged first), 90% percentile bootstrap interval,",
+        "% TOST at margins 0.02 and 0.03 by bootstrap and by paired Wilcoxon signed-rank.",
+        "",
+        "\\begin{table}[t]",
+        "\\centering",
+        "\\scriptsize",
+        "\\setlength{\\tabcolsep}{3pt}",
+        "\\caption{Exploratory equivalence (TOST) and power. $\\Delta$ is the mean per-dataset "
+        "accuracy difference with its 90\\% percentile-bootstrap interval over "
+        f"$n={n_datasets}$ datasets; MDE is the minimum detectable effect of the paired $t$-test "
+        "at 80\\% power, $\\alpha=0.05$. Every comparison is tested at margins "
+        "$\\delta=0.02$ and $\\delta=0.03$ by two versions: \\emph{boot} is the "
+        "percentile-bootstrap TOST (interval and matching tail fractions, a test about the "
+        "mean) and \\emph{SR} the Wilcoxon signed-rank TOST (a test about the median shift). "
+        "Within each margin, Holm is applied over one comparison family: the two budgets of "
+        "best FM vs.\\ best free, the two references of MantisV2 full, and the two probe-gain "
+        "models. Cells give the verdict with its Holm-adjusted $p$: \\emph{equiv.} = $p<0.05$, "
+        "\\emph{not equiv.} = the interval lies entirely outside $[-\\delta,+\\delta]$, "
+        "\\emph{inconcl.} = neither. All values are exploratory (held-out 30\\% of TRAIN).}",
+        "\\label{tab:equiv}",
+        "\\begin{tabular}{@{}lrrrrrr@{}}",
+        "\\toprule",
+        " & & & \\multicolumn{2}{c}{$\\delta=0.02$} & \\multicolumn{2}{c}{$\\delta=0.03$} \\\\",
+        "\\cmidrule(lr){4-5}\\cmidrule(lr){6-7}",
+        "Comparison & $\\Delta$ [90\\% CI] & MDE & boot & SR & boot & SR \\\\",
+        "\\midrule",
+    ]
+    by_key = ({row["key"]: row for _, row in wide.iterrows()} if not wide.empty else {})
+    for key, row in by_key.items():
+        cells_row = [str(row["comparison"]),
+                     _delta_ci({"mean": row["mean_diff"], "ci_low": row["ci90_low"],
+                                "ci_high": row["ci90_high"]}),
+                     _fmt_effect(row["mde_t"])]
+        enough = int(row["n_datasets"]) >= EQUIV_MIN_DATASETS
+        for margin in margins:
+            entry = frame[(frame["key"] == key) & np.isclose(frame["delta"], margin)]
+            entry = entry.iloc[0] if len(entry) else None
+            for verdict_column, p_column in (("boot_verdict", "boot_p_holm"),
+                                             ("wilcoxon_verdict", "wilcoxon_p_holm")):
+                cells_row.append(_verdict_cell(entry[verdict_column], entry[p_column])
+                                 if entry is not None and enough else "--")
+        lines.append(" & ".join(cells_row) + " \\\\")
     lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
     return "\n".join(lines) + "\n"
 
@@ -1510,6 +1697,23 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
     unishape_failed = Counter(status for (kind, model, status), count
                               in failed_detail.items() if model == "unishape"
                               for _ in range(count))
+    equiv = infos.get("equivalence") or {}
+    equiv_frame = equiv.get("frame")
+    equiv_wide = None
+    if equiv_frame is not None and not equiv_frame.empty:
+        equiv_wide = equiv_frame.drop_duplicates("key")
+        equiv_counts = equiv.get("counts", {})
+        equiv_n = sorted({int(value) for value in equiv_wide["n_datasets"]})
+        equiv_line = (
+            f"- Datasets per comparison: {', '.join(str(value) for value in equiv_n)}; "
+            f"equivalent at 0.02: bootstrap {equiv_counts.get('bootstrap')} of "
+            f"{equiv_counts.get('comparisons')}, signed-rank "
+            f"{equiv_counts.get('signed_rank')} of {equiv_counts.get('comparisons')}; MDE "
+            f"(t-test) from {_fmt_effect(equiv.get('mde_smallest'))} to "
+            f"{_fmt_effect(equiv.get('mde_largest'))}.")
+    else:
+        equiv_line = "- No equivalence comparison rows were available."
+    equiv_count = 0 if equiv_wide is None else len(equiv_wide)
     for arm in ("full", "probe", "probe_random", "tuned"):
         for budget in BUDGETS:
             sub = unishape[(unishape["arm"] == arm) & (unishape["budget"] == budget)]
@@ -1638,6 +1842,11 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "bounds on exclusive cost).",
         "- Spearman rho is computed across the per-dataset best-FM deltas against "
         "`data/metadata.csv` `n_train` (the full train split size, not the 5-per-class sample).",
+        "- Equivalence (tab_equiv.tex): exploratory TOST at margins 0.02 and 0.03, with a 90% "
+        "percentile bootstrap interval (not the 95% intervals used elsewhere) and a Wilcoxon "
+        "signed-rank TOST, Holm-adjusted inside each comparison family at each margin; the MDE "
+        "is the paired t-test MDE at 80% power. Computed by `scripts/paper/equivalence.py` "
+        "(imported, not re-implemented); it adds no accuracy and no new experiment.",
         "",
         "## Per output",
         "",
@@ -1719,6 +1928,39 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "with its 95% bootstrap CI and W/T/L (tie band +/-0.01).",
         "- Same oracle cells and `\\numOracle*` macros as tab_oracle.tex; `--` marks a model "
         "and budget without grid cells.",
+        "",
+        "### tab_equiv.tex",
+        "",
+        commit_line,
+        "- Computed by `scripts/paper/equivalence.py` (imported, not re-implemented) on the same "
+        "per-dataset differences as `\\numBestFmStat*`, `\\numFullDelta*` and `\\numProbeRand*`: "
+        "seeds averaged first on each side, then paired by dataset, datasets the resampling unit "
+        "(one value per dataset, `kinds` pilot and signal2 only, no oracle arm).",
+        f"- {equiv_count} comparisons in three families: best FM vs best free (two budgets), "
+        "MantisV2 full vs RocketPFN and vs MR-Hydra (full data), MantisV2 and UniShape probe vs "
+        "probe-random (full data).",
+        f"- Mean difference and its 90% percentile bootstrap interval ({BOOTSTRAP_RESAMPLES} "
+        "resamples over datasets, fixed seed; the same interval in both test versions); TOST at "
+        "margins 0.02 and 0.03 by the bootstrap (the interval plus the matching one-sided tail "
+        "fractions, a test about the mean) and by the Wilcoxon signed-rank test on d + delta "
+        "(greater) and d - delta (less), a test about the median shift.",
+        "- Holm adjustment is inside one family at one margin, separately per test version "
+        "(parity: two budgets; MantisV2 full: two references; probe gain: two models). Margins "
+        "are not corrected against each other: they are three sensitivity analyses of the same "
+        "data (0.01 is also computed but only shown in reports/equivalence/equivalence.md).",
+        "- Verdicts: `equivalent` when the Holm-adjusted TOST p < 0.05, `not equivalent` when "
+        "the 90% interval lies entirely outside [-delta, +delta], `inconclusive` otherwise. The "
+        "table abbreviates them equiv. / not equiv. / inconcl. with the Holm-adjusted p.",
+        "- MDE (t-test) = (t_{0.975,n-1} + t_{0.80,n-1}) * SD / sqrt(n) from the observed SD of "
+        "the paired differences, 80% power, alpha 0.05. The report's signed-rank MDE (a "
+        "shift-model simulation) is not tabulated here.",
+        "- Macros: `\\numEquivMde<Stem>` per comparison, `\\numEquivMdeSmallest`/"
+        "`\\numEquivMdeLargest` across comparisons, `\\numEquivBootstrapVerdict<Stem>DTwo`/"
+        "`DThree` and `\\numEquivSignedRankVerdict<Stem>DTwo`/`DThree` with their "
+        "`\\numEquiv*P*` Holm-adjusted p-values, and `\\numEquivCountBootstrapDTwo`/"
+        "`\\numEquivCountSignedRankDTwo` (comparisons called equivalent at 0.02). Margins are "
+        "spelled out because LaTeX control sequences are letters only (DTwo = 0.02).",
+        equiv_line,
         "",
         "### fig_delta.pdf",
         "",
@@ -1818,6 +2060,7 @@ def main(argv: list[str] | None = None) -> int:
     (args.out / "tab_stats_bestfm.tex").write_text(table_stats_bestfm(infos), encoding="utf-8")
     (args.out / "tab_stats_pretrain.tex").write_text(table_stats_pretrain(infos), encoding="utf-8")
     (args.out / "tab_oracle.tex").write_text(table_oracle(infos["stats"]), encoding="utf-8")
+    (args.out / "tab_equiv.tex").write_text(table_equiv(infos), encoding="utf-8")
     infos["fig_delta"] = figure_delta(cells, refs, args.out / "fig_delta.pdf")
     infos["fig_cost"] = figure_cost(cells, args.out / "fig_cost.pdf")
     infos["fig_cd"] = figure_cd(cells, args.out / "fig_cd.pdf")

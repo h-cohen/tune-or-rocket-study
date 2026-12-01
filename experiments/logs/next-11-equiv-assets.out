@@ -1,0 +1,1095 @@
+[0m
+> build · deepseek-v4.1-flash
+I'll start by exploring the relevant files to understand the existing structure.
+[0m→ [0mRead scripts/paper/equivalence.py 
+[0m→ [0mRead reports/equivalence/equivalence.md 
+> build · deepseek-v4.1-flash
+[0m$ [0mgrep -n "def \|MACROS\|provenance\|strict" scripts/paper/make_assets.py | head -120
+20:    provenance.md    sources, filters, record counts, definitions, missing cells
+24:Run: `python scripts/paper/make_assets.py --out paper/generated`.  Add `--strict` to exit non-zero
+104:# Arm order used by the provenance coverage list (derived from the cells, never typed).
+145:def _config_key(config: dict) -> str:
+149:def read_records(path: Path) -> list[dict]:
+162:def _row(kind: str, record: dict) -> dict:
+194:def cells_frame(records: list[dict]) -> tuple[pd.DataFrame, dict]:
+203:    rerun of an existing cell (E2c) is listed in provenance.md instead of being counted twice.
+276:def load_cells(runlog: Path) -> tuple[pd.DataFrame, dict]:
+282:def _sel(cells: pd.DataFrame, **eq) -> pd.DataFrame:
+291:def main_models(cells: pd.DataFrame) -> tuple[str, ...]:
+298:def reference_table(cells: pd.DataFrame) -> pd.DataFrame:
+311:def per_dataset_mean(frame: pd.DataFrame, column: str) -> pd.Series:
+318:def _dataset_mean(frame: pd.DataFrame, column: str) -> float | None:
+323:def _missing(reason: str) -> str:
+330:    def __init__(self) -> None:
+335:    def add(self, name: str, text: str, reason: str | None = None) -> None:
+345:    def delta(self, name: str, value: float | None, reason: str) -> None:
+348:    def hours(self, name: str, value: float | None, reason: str) -> None:
+351:    def count(self, name: str, value: int | None, reason: str) -> None:
+354:    def pvalue(self, name: str, value: float | None, reason: str) -> None:
+357:    def render(self, source: str) -> str:
+371:def best_fm_cells(cells: pd.DataFrame, refs: pd.DataFrame | None = None) -> pd.DataFrame:
+404:def dataset_seed_mean(cells: pd.DataFrame, arm: str, model: str | None = None,
+415:def paired_delta(left: pd.Series, right: pd.Series) -> pd.Series:
+421:def probe_gain_series(cells: pd.DataFrame, model: str, budget: str) -> pd.Series:
+431:def random_mr_series(cells: pd.DataFrame, model: str, budget: str) -> pd.Series:
+437:def arm_reference_deltas(cells: pd.DataFrame, arm: str, model: str | None, budget: str,
+452:def bootstrap_ci(values, resamples: int = BOOTSTRAP_RESAMPLES,
+465:def wilcoxon_p(values, alternative: str = "two-sided") -> float | None:
+479:def holm_adjust(pvalues: dict) -> dict:
+492:def fmt_delta(value: float | None) -> str:
+501:def fmt_p(value: float | None) -> str:
+510:def fmt_p_label(value: float | None) -> str:
+517:def wtl_counts(deltas: pd.Series, margin: float = WTL_MARGIN) -> dict:
+526:def spearman(x: np.ndarray, y: np.ndarray) -> float | None:
+537:def spearman_pvalue(x: np.ndarray, y: np.ndarray) -> float | None:
+551:def oracle_table(cells: pd.DataFrame, refs: pd.DataFrame, model: str,
+574:def add_statistics(book: NumberBook, cells: pd.DataFrame, refs: pd.DataFrame,
+708:def build_numbers(cells: pd.DataFrame, metadata: pd.DataFrame) -> tuple[NumberBook, dict]:
+875:def table_main(cells: pd.DataFrame) -> str:
+948:def table_pretrain(cells: pd.DataFrame) -> str:
+954:    def _pair(left, right, name_l, name_r):
+965:    def _mean(frame, column, model):
+970:    def _probe_row(model):
+1017:def _delta_ci(entry: dict | None, key: str = "mean") -> str:
+1029:def table_stats_full(info: dict) -> str:
+1070:def table_stats_bestfm(info: dict) -> str:
+1103:def table_stats_pretrain(info: dict) -> str:
+1145:def table_oracle(stats: dict) -> str:
+1189:def figure_delta(cells: pd.DataFrame, refs: pd.DataFrame, path: Path) -> dict:
+1228:def figure_cost(cells: pd.DataFrame, path: Path) -> dict:
+1295:def _cd_panel(cells: pd.DataFrame, budget: str) -> dict | None:
+1320:def _significance_groups(order: list[int], ranks: np.ndarray, cd: float) -> list[tuple[int, int]]:
+1332:def _draw_cd(ax, panel: dict, title: str) -> None:
+1374:def figure_cd(cells: pd.DataFrame, path: Path) -> dict:
+1400:# ---------------------------------------------------------------- provenance
+1402:def _git_commit(path: Path) -> str:
+1411:def _sha256(path: Path) -> str:
+1419:def coverage_lines(cells: pd.DataFrame) -> list[str]:
+1450:def missing_cells(cells: pd.DataFrame) -> list[dict]:
+1493:def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict,
+1682:        "- Datasets: restricted to the intersection of datasets where every row that has data at "
+1762:        "here; `--strict` exits non-zero while any remains.",
+1797:def main(argv: list[str] | None = None) -> int:
+1802:    parser.add_argument("--strict", action="store_true",
+1824:    (args.out / "provenance.md").write_text(
+1825:        provenance(cells, summary, book, infos, args.runlog, args.metadata), encoding="utf-8")
+1831:              "(listed in provenance.md); failed attempts are recovered by sibling configs "
+1833:        if args.strict:
+1834:            print("error: --strict and missing cells", flush=True)
+[0m$ [0mwc -l scripts/paper/make_assets.py; ls paper/generated/ | head -50; ls tests/
+1840 scripts/paper/make_assets.py
+fig_cd.pdf
+fig_cost.pdf
+fig_delta.pdf
+numbers.tex
+provenance.md
+tab_main.tex
+tab_oracle.tex
+tab_pretrain.tex
+tab_stats_bestfm.tex
+tab_stats_full.tex
+tab_stats_pretrain.tex
+models
+pilot_failure_fakes.py
+probe_fakes.py
+__pycache__
+test_availability.py
+test_baselines.py
+test_config.py
+test_cost.py
+test_data.py
+test_equivalence.py
+test_gpu.py
+test_hc2.py
+test_init_control.py
+test_paper_assets.py
+test_pilot_recipe.py
+test_pilot_report.py
+test_pilot_run.py
+test_probes.py
+test_report.py
+test_runlog.py
+test_signal2_report.py
+test_signal2_run.py
+test_signal_run.py
+test_signal_split.py
+test_signal_verdict.py
+test_smoke.py
+test_splits.py
+test_train.py
+> build · deepseek-v4.1-flash
+[0m→ [0mRead scripts/paper/make_assets.py [90m[limit=160][0m
+> build · deepseek-v4.1-flash
+[0m→ [0mRead scripts/paper/make_assets.py [90m[offset=320, limit=80][0m
+[0m→ [0mRead scripts/paper/make_assets.py [90m[offset=700, limit=180][0m
+> build · deepseek-v4.1-flash
+[0m→ [0mRead scripts/paper/make_assets.py [90m[limit=140, offset=574][0m
+[0m→ [0mRead scripts/paper/make_assets.py [90m[limit=160, offset=1493][0m
+> build · deepseek-v4.1-flash
+[0m→ [0mRead tests/test_paper_assets.py 
+[0m→ [0mRead scripts/paper/make_assets.py [90m[offset=1653, limit=190][0m
+> build · deepseek-v4.1-flash
+[0m→ [0mRead tests/test_equivalence.py 
+[0m$ [0mls reports/equivalence/; head -3 reports/equivalence/equivalence.csv; git status --short; git log --oneline -n 5
+equivalence.csv
+equivalence.md
+family,comparison,key,budget,n_datasets,mean_diff,sd_diff,median_diff,ci90_low,ci90_high,delta,boot_p_low,boot_p_high,boot_p_raw,boot_p_holm,boot_verdict,wilcoxon_p_low,wilcoxon_p_high,wilcoxon_p_raw,wilcoxon_p_holm,wilcoxon_verdict,direction,mde_t,mde_signed_rank
+parity,Best FM $-$ best baseline (Full data),parity_fraction_1.0,fraction_1.0,20,-0.007572443878584206,0.035973926867762636,0.0,-0.021105835553010172,0.004254908547607771,0.01,0.3571642835716428,0.0035996400359964,0.3571642835716428,0.48335166483351666,inconclusive,0.07792968433652181,0.015153694942773506,0.07792968433652181,0.15585936867304362,inconclusive,,0.02376181481671815,0.03398311138153076
+parity,Best FM $-$ best baseline (Full data),parity_fraction_1.0,fraction_1.0,20,-0.007572443878584206,0.035973926867762636,0.0,-0.021105835553010172,0.004254908547607771,0.02,0.0654934506549345,9.999000099990002e-05,0.0654934506549345,0.130986901309869,inconclusive,0.010294639236196204,0.0005073475576554993,0.010294639236196204,0.02058927847239241,equivalent,,0.02376181481671815,0.03398311138153076
+?? experiments/logs/next-11-equiv-assets.out
+?? experiments/specs/next-11-equiv-assets.prompt.md
+fd65f72 paper v7: scope parity claims, equivalence analysis, MR-Hydra validation vs aeon
+6f3dea5 paper v6: baseline configs record, citation check r4, related-work fix, fact-check r4, handoff
+86fbf13 paper v5 follow-up (r3 minors); docs: handoff, state, evidence matrix current; r3 review; agent logs
+55d1ee3 paper: v5 prose fixes from paper_r2 (CD sentence, seeds, oracle training, inference rule, appendix tab_main)
+5ade5c3 docs: closeout after E2b recovery + E2c; fact-check r2; state/evidence ledgers updated
+> build · deepseek-v4.1-flash
+[0m→ [0mRead scripts/paper/make_assets.py [90m[limit=130, offset=440][0m
+[0m→ [0mRead scripts/paper/make_assets.py [90m[limit=80, offset=1029][0m
+> build · deepseek-v4.1-flash
+[0m$ [0mgrep -rn "numEquiv" paper/ --include=*.tex | head -30; grep -rn "equiv" paper/main.tex | head -20
+107:the better of the two baselines. The selection favours the foundation models and shows no detectable difference from the baselines (the interval contains zero; this is not a test of equivalence, see Limitations):\numBestFmStatFiveMean{} \ci{\numBestFmStatFiveCiLo}{\numBestFmStatFiveCiHi} with five labels
+189:MR-Hydra, the pretraining gain of MantisV2 and UniShape), we do not claim equivalence: an exploratory
+190:equivalence analysis of these comparisons resolves only margins of about three accuracy points, and its
+[0m$ [0mhead -20 paper/generated/provenance.md; grep -n "numBestFmStatFull" paper/generated/numbers.tex
+# Provenance of the generated paper assets
+
+Generated by `scripts/paper/make_assets.py`. No number in this directory is typed by hand.
+
+## Source
+
+- Run log: `runs/runlog.jsonl`
+- SHA-256 of the run log used: `109adce40cd08f5c2c34e5fb32e74ed901eb94e7293315b3331ce7ffdf64facd`
+- Git commit that last changed `runs/runlog.jsonl`: `57c9754b5f53d0ec9ebeb993b075f12799f0797d`
+- Dataset metadata: `data/metadata.csv` (only `n_train` is used, for the Spearman block)
+- Record kinds read: `pilot` and `signal2` only.
+- Measurement: accuracy on a held-out 30% of the TRAIN split. The official test split is never read by these records and is not touched by this script.
+
+## Filters
+
+- Records parsed: 6372 (kinds pilot, signal2).
+- Distinct configs: 6107. Records that repeat an earlier config collapse to the last `ok` record of that config (preferring non-grad-checkpoint retries): 265 repeated record(s).
+- Configs with no `ok` record (failed attempts, never imputed): 63.
+- Of those failed attempts, 63 have a successful sibling config (same dataset, budget, model, arm and seed; only the gradient-checkpointing flag differs), so 0 attempt(s) leave a missing data cell. A failed attempt only removes a cell when no sibling succeeds.
+- Cells with status `ok` and a finite accuracy: 6040.
+78:\newcommand{\numBestFmStatFullMean}{-0.008}
+79:\newcommand{\numBestFmStatFullCiLo}{-0.024}
+80:\newcommand{\numBestFmStatFullCiHi}{+0.006}
+81:\newcommand{\numBestFmStatFullP}{1.000}
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && time PYTHONPATH=. /mnt5/home/hadar/envs/tor/bin/python scripts/paper/equivalence.py --out /tmp/opencode/equiv_check 2>&1 | tail -10
+wrote /tmp/opencode/equiv_check/equivalence.csv and /tmp/opencode/equiv_check/equivalence.md
+Best FM $-$ best baseline (Full data)            bootstrap=inconclusive    signed-rank=equivalent
+Best FM $-$ best baseline (5 per class)          bootstrap=inconclusive    signed-rank=inconclusive
+MantisV2 full $-$ MR-Hydra (full data)           bootstrap=inconclusive    signed-rank=equivalent
+MantisV2 full $-$ RocketPFN (full data)          bootstrap=inconclusive    signed-rank=inconclusive
+MantisV2 probe $-$ probe-random (full data)      bootstrap=inconclusive    signed-rank=inconclusive
+UniShape probe $-$ probe-random (full data)      bootstrap=inconclusive    signed-rank=inconclusive
+
+real	0m22.016s
+user	0m21.790s
+sys	0m3.650s
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && diff -q reports/equivalence/equivalence.csv /tmp/opencode/equiv_check/equivalence.csv; diff -q reports/equivalence/equivalence.md /tmp/opencode/equiv_check/equivalence.md; echo done
+done
+> build · deepseek-v4.1-flash
+[0m→ [0mRead scripts/paper/make_assets.py [90m[limit=60, offset=875][0m
+[0m→ [0mRead scripts/paper/make_assets.py [90m[limit=16, offset=1014][0m
+> build · deepseek-v4.1-flash
+Now I'll implement the integration in `make_assets.py`.
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -13,8 +13,9 @@
+     tab_stats_full.tex     paired tests: full fine-tune vs the two references
+     tab_stats_bestfm.tex   paired test: best FM arm vs best training-free baseline
+     tab_stats_pretrain.tex paired tests: pretraining and probe gains
+     tab_oracle.tex   oracle delta and W/T/L per model and budget
++    tab_equiv.tex    equivalence (TOST) and power per comparison, from scripts/paper/equivalence.py
+     fig_delta.pdf    per-dataset delta of the best FM arm vs the best training-free arm
+     fig_cost.pdf     accuracy vs GPU-hours per arm (full data, GPU arms only)
+     fig_cd.pdf       critical-difference diagram (both budgets)
+     provenance.md    sources, filters, record counts, definitions, missing cells
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -21,16 +21,20 @@
+     provenance.md    sources, filters, record counts, definitions, missing cells
+ 
+ Determinism: no timestamps, every iteration order sorted or fixed by a module constant.  The only
+ RNG is the bootstrap, which uses `numpy.random.default_rng(0)` independently for every interval.
+-Run: `python scripts/paper/make_assets.py --out paper/generated`.  Add `--strict` to exit non-zero
++The equivalence block is computed by `scripts/paper/equivalence.py` (imported, not re-implemented);
++its bootstrap and power simulation use their own fixed seeds.  Run:
++`python scripts/paper/make_assets.py --out paper/generated`.  Add `--strict` to exit non-zero
+ when any data cell behind a paper table is missing (a failed attempt leaves a missing cell only
+ when no sibling config succeeded; nothing is imputed).
+ """
+ from __future__ import annotations
+ 
+ import argparse
++import functools
+ import hashlib
++import importlib.util
+ import json
+ import math
+ import subprocess
+ from collections import Counter, defaultdict
+
+> build · deepseek-v4.1-flash
+Now the constants block:
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -120,8 +120,23 @@
+                  "rocketpfn")
+ DERIVED_GPU_ARM = "ft_tabpfn"
+ COST_ARMS = GPU_COST_ARMS + (DERIVED_GPU_ARM, "mr_hydra")
+ 
++# Equivalence (TOST) and power block.  `scripts/paper/equivalence.py` owns every definition and
++# the margins; this module only registers its numbers.  LaTeX control sequences are letters only,
++# so a margin suffix is spelled out (0.02 -> "DTwo", 0.03 -> "DThree").
++EQUIV_MARGINS = (0.02, 0.03)
++EQUIV_MARGIN_SUFFIX = {0.02: "DTwo", 0.03: "DThree"}
++# A paired TOST and an SD need at least two datasets; below that the block prints `--` with a
++# reason instead of a verdict (the report itself is only ever run on the 20 datasets).
++EQUIV_MIN_DATASETS = 2
++# Verdict words as they appear in a table cell (the macros carry the full word).
++EQUIV_VERDICT_CELL = {
++    "equivalent": "equiv.",
++    "not equivalent": "not equiv.",
++    "inconclusive": "inconcl.",
++}
++
+ ACC_FMT = "{:.3f}"
+ DELTA_FMT = "{:+.3f}"
+ HOURS_FMT = "{:.1f}"
+ RANK_FMT = "{:.2f}"
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -533,8 +533,15 @@
+         return "--"
+     return "p<0.001" if value < 0.001 else f"p={value:.3f}"
+ 
+ 
++def _fmt_effect(value: float | None) -> str:
++    """An unsigned effect size (an MDE, a distance): 3 decimals, or ``--`` when it is not finite."""
++    if value is None or not math.isfinite(float(value)):
++        return "--"
++    return ACC_FMT.format(value)
++
++
+ def wtl_counts(deltas: pd.Series, margin: float = WTL_MARGIN) -> dict:
+     """Wins/ties/losses per dataset; ties are inclusive at +-margin (1e-9 float guard)."""
+     eps = 1e-9
+     wins = int((deltas > margin + eps).sum())
+
+> build · deepseek-v4.1-flash
+Now the equivalence block after `add_statistics`:
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -731,8 +731,103 @@
+ 
+     info["stats"] = stats
+ 
+ 
++@functools.lru_cache(maxsize=1)
++def _equivalence_module():
++    """Import ``scripts/paper/equivalence.py`` (same directory) once, lazily.
++
++    Lazy because that module imports this one back by path (for ``holm_adjust`` and the shared
++    per-dataset definitions); a module-level import here would close the loop at import time.
++    """
++    path = Path(__file__).with_name("equivalence.py")
++    spec = importlib.util.spec_from_file_location("paper_equivalence", path)
++    module = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(module)
++    return module
++
++
++def equivalence_stem(key: str) -> str:
++    """Letters-only macro stem for one comparison key of the equivalence report.
++
++    Derived from the existing label maps, in the style of ``FullStat*``/``BestFmStat*``::
++        parity_fraction_1.0        -> BestFmFull
++        parity_per_class_5         -> BestFmFive
++        mantis_full_rocketpfn      -> MantisFullRocketpfn
++        probe_gain_unishape        -> UnishapeProbeFull
++    """
++    if key.startswith("parity_"):
++        return "BestFm" + BUDGET_MACRO[key[len("parity_"):]]
++    if key.startswith("mantis_full_"):
++        return "MantisFull" + REF_MACRO[key[len("mantis_full_"):]]
++    if key.startswith("probe_gain_"):
++        return MODEL_MACRO[key[len("probe_gain_"):]] + "ProbeFull"
++    raise KeyError(f"unregistered equivalence comparison {key!r}")
++
++
++def add_equivalence(book: NumberBook, cells: pd.DataFrame, info: dict) -> None:
++    """Register the exploratory equivalence (TOST) and power block as macros.
++
++    Nothing is recomputed here: ``scripts/paper/equivalence.py`` returns the per-comparison frame
++    (mean difference, 90% interval, both MDEs, and at each margin both TOST versions with their
++    Holm-adjusted p and verdict).  One macro family per comparison, in the existing style::
++
++        \\numEquivMde<Stem>                       MDE of the paired t-test
++        \\numEquivBootstrapVerdict<Stem>DTwo      bootstrap TOST verdict at 0.02
++        \\numEquivBootstrapP<Stem>DTwo            its Holm-adjusted p
++        \\numEquivSignedRankVerdict<Stem>DThree   signed-rank TOST verdict at 0.03
++        \\numEquivSignedRankP<Stem>DThree         its Holm-adjusted p
++        \\numEquivCountBootstrapDTwo              comparisons equivalent at 0.02
++        \\numEquivCountSignedRankDTwo
++        \\numEquivMdeSmallest / \\numEquivMdeLargest
++    """
++    module = _equivalence_module()
++    frame = module.analyse(module.comparison_rows(cells))
++    wide = frame.drop_duplicates("key").set_index("key")
++    info["equivalence"] = {"frame": frame, "margins": EQUIV_MARGINS}
++
++    for key in frame["key"].drop_duplicates():
++        row = wide.loc[key]
++        stem = equivalence_stem(key)
++        n = int(row["n_datasets"])
++        reason = f"fewer than two paired datasets for the {key} comparison"
++        enough = n >= EQUIV_MIN_DATASETS
++        book.add(f"EquivMde{stem}",
++                 _fmt_effect(row["mde_t"]) if enough else _missing(reason), reason)
++        for margin in EQUIV_MARGINS:
++            suffix = EQUIV_MARGIN_SUFFIX[margin]
++            entry = frame[(frame["key"] == key) & np.isclose(frame["delta"], margin)].iloc[0]
++            for label, verdict_column, p_column in (
++                    ("Bootstrap", "boot_verdict", "boot_p_holm"),
++                    ("SignedRank", "wilcoxon_verdict", "wilcoxon_p_holm")):
++                book.add(f"Equiv{label}Verdict{stem}{suffix}",
++                         str(entry[verdict_column]) if enough else _missing(reason), reason)
++                book.pvalue(f"Equiv{label}P{stem}{suffix}",
++                            entry[p_column] if enough else None, reason)
++
++    two = frame[np.isclose(frame["delta"], EQUIV_MARGINS[0])]
++    reason = "no equivalence comparisons"
++    counts = {
++        "bootstrap": int((two["boot_verdict"] == module.VERDICT_EQUIVALENT).sum()),
++        "signed_rank": int((two["wilcoxon_verdict"] == module.VERDICT_EQUIVALENT).sum()),
++        "comparisons": int(len(two)),
++    }
++    book.count("EquivCountBootstrapDTwo", counts["bootstrap"], reason)
++    book.count("EquivCountSignedRankDTwo", counts["signed_rank"], reason)
++
++    mde_values = pd.to_numeric(wide["mde_t"], errors="coerce").to_numpy(dtype=float)
++    mde_values = mde_values[np.isfinite(mde_values)]
++    reason = "no finite t-test MDE over the comparisons"
++    smallest = float(mde_values.min()) if mde_values.size else None
++    largest = float(mde_values.max()) if mde_values.size else None
++    book.add("EquivMdeSmallest", _fmt_effect(smallest) if smallest is not None
++             else _missing(reason), reason)
++    book.add("EquivMdeLargest", _fmt_effect(largest) if largest is not None
++             else _missing(reason), reason)
++    info["equivalence"].update({"counts": counts, "mde_smallest": smallest,
++                                "mde_largest": largest})
++
++
+ def build_numbers(cells: pd.DataFrame, metadata: pd.DataFrame) -> tuple[NumberBook, dict]:
+     refs = reference_table(cells)
+     book = NumberBook()
+     info: dict = {}
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -987,8 +987,9 @@
+         book.pvalue(f"SpearmanBestFmNTrain{BUDGET_MACRO[budget]}P", pvalue,
+                     f"no n_train values for {budget}")
+ 
+     add_statistics(book, cells, refs, info)
++    add_equivalence(book, cells, info)
+ 
+     return book, info
+ 
+ 
+
+> build · deepseek-v4.1-flash
+Now the table function. Let me place it after `table_oracle`:
+[0m→ [0mRead scripts/paper/make_assets.py [90m[limit=50, offset=1300][0m
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -1306,8 +1306,72 @@
+     lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
+     return "\n".join(lines) + "\n"
+ 
+ 
++def _verdict_cell(verdict: str | None, pvalue: float | None) -> str:
++    """A TOST verdict and its Holm-adjusted p, as one table cell."""
++    if verdict is None:
++        return "--"
++    return f"{EQUIV_VERDICT_CELL.get(verdict, verdict)} ({fmt_p(pvalue)})"
++
++
++def table_equiv(info: dict) -> str:
++    """Equivalence (TOST) and power, one row per comparison (numbers from equivalence.py)."""
++    block = info.get("equivalence") or {}
++    frame = block.get("frame")
++    frame = frame if frame is not None else pd.DataFrame()
++    margins = block.get("margins", EQUIV_MARGINS)
++    wide = frame.drop_duplicates("key") if not frame.empty else frame
++    n_datasets = int(wide["n_datasets"].max()) if not wide.empty else 0
++    lines = [
++        "% Generated by scripts/paper/make_assets.py -- do not edit by hand.",
++        "% Equivalence (TOST) and power, computed by scripts/paper/equivalence.py and imported.",
++        "% Per-dataset differences (seeds averaged first), 90% percentile bootstrap interval,",
++        "% TOST at margins 0.02 and 0.03 by bootstrap and by paired Wilcoxon signed-rank.",
++        "",
++        "\\begin{table}[t]",
++        "\\centering",
++        "\\scriptsize",
++        "\\setlength{\\tabcolsep}{3pt}",
++        "\\caption{Exploratory equivalence (TOST) and power. $\\Delta$ is the mean per-dataset "
++        "accuracy difference with its 90\\% percentile-bootstrap interval over "
++        f"$n={n_datasets}$ datasets; MDE is the minimum detectable effect of the paired $t$-test "
++        "at 80\\% power, $\\alpha=0.05$. Every comparison is tested at margins "
++        "$\\delta=0.02$ and $\\delta=0.03$ by two versions: \\emph{boot} is the "
++        "percentile-bootstrap TOST (interval and matching tail fractions, a test about the "
++        "mean) and \\emph{SR} the Wilcoxon signed-rank TOST (a test about the median shift). "
++        "Within each margin, Holm is applied over one comparison family: the two budgets of "
++        "best FM vs.\\ best free, the two references of MantisV2 full, and the two probe-gain "
++        "models. Cells give the verdict with its Holm-adjusted $p$: \\emph{equiv.} = $p<0.05$, "
++        "\\emph{not equiv.} = the interval lies entirely outside $[-\\delta,+\\delta]$, "
++        "\\emph{inconcl.} = neither. All values are exploratory (held-out 30\\% of TRAIN).}",
++        "\\label{tab:equiv}",
++        "\\begin{tabular}{@{}lrrrrrr@{}}",
++        "\\toprule",
++        " & & & \\multicolumn{2}{c}{$\\delta=0.02$} & \\multicolumn{2}{c}{$\\delta=0.03$} \\\\",
++        "\\cmidrule(lr){4-5}\\cmidrule(lr){6-7}",
++        "Comparison & $\\Delta$ [90\\% CI] & MDE & boot & SR & boot & SR \\\\",
++        "\\midrule",
++    ]
++    by_key = ({row["key"]: row for _, row in wide.iterrows()} if not wide.empty else {})
++    for key, row in by_key.items():
++        cells_row = [str(row["comparison"]),
++                     _delta_ci({"mean": row["mean_diff"], "ci_low": row["ci90_low"],
++                                "ci_high": row["ci90_high"]}),
++                     _fmt_effect(row["mde_t"])]
++        enough = int(row["n_datasets"]) >= EQUIV_MIN_DATASETS
++        for margin in margins:
++            entry = frame[(frame["key"] == key) & np.isclose(frame["delta"], margin)]
++            entry = entry.iloc[0] if len(entry) else None
++            for verdict_column, p_column in (("boot_verdict", "boot_p_holm"),
++                                             ("wilcoxon_verdict", "wilcoxon_p_holm")):
++                cells_row.append(_verdict_cell(entry[verdict_column], entry[p_column])
++                                 if entry is not None and enough else "--")
++        lines.append(" & ".join(cells_row) + " \\\\")
++    lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
++    return "\n".join(lines) + "\n"
++
++
+ # ---------------------------------------------------------------- figures
+ 
+ def figure_delta(cells: pd.DataFrame, refs: pd.DataFrame, path: Path) -> dict:
+     fm = best_fm_cells(cells, refs)
+
+> build · deepseek-v4.1-flash
+Now wire the write into `main`:
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -2004,8 +2004,9 @@
+     (args.out / "tab_stats_full.tex").write_text(table_stats_full(infos), encoding="utf-8")
+     (args.out / "tab_stats_bestfm.tex").write_text(table_stats_bestfm(infos), encoding="utf-8")
+     (args.out / "tab_stats_pretrain.tex").write_text(table_stats_pretrain(infos), encoding="utf-8")
+     (args.out / "tab_oracle.tex").write_text(table_oracle(infos["stats"]), encoding="utf-8")
++    (args.out / "tab_equiv.tex").write_text(table_equiv(infos), encoding="utf-8")
+     infos["fig_delta"] = figure_delta(cells, refs, args.out / "fig_delta.pdf")
+     infos["fig_cost"] = figure_cost(cells, args.out / "fig_cost.pdf")
+     infos["fig_cd"] = figure_cd(cells, args.out / "fig_cd.pdf")
+     (args.out / "provenance.md").write_text(
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -1824,8 +1824,13 @@
+         "core-hours = sum(`cpu_cores` x `wall_s`) / 3600 (the host was shared, so these are upper "
+         "bounds on exclusive cost).",
+         "- Spearman rho is computed across the per-dataset best-FM deltas against "
+         "`data/metadata.csv` `n_train` (the full train split size, not the 5-per-class sample).",
++        "- Equivalence (tab_equiv.tex): exploratory TOST at margins 0.02 and 0.03, with a 90% "
++        "percentile bootstrap interval (not the 95% intervals used elsewhere) and a Wilcoxon "
++        "signed-rank TOST, Holm-adjusted inside each comparison family at each margin; the MDE "
++        "is the paired t-test MDE at 80% power. Computed by `scripts/paper/equivalence.py` "
++        "(imported, not re-implemented); it adds no accuracy and no new experiment.",
+         "",
+         "## Per output",
+         "",
+         "### numbers.tex",
+
+> build · deepseek-v4.1-flash
+[0m✗ [0mEdit scripts/paper/make_assets.py failed
+[91m[1mError: [0mNo changes to apply: oldString and newString are identical.
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -1911,8 +1911,40 @@
+         "with its 95% bootstrap CI and W/T/L (tie band +/-0.01).",
+         "- Same oracle cells and `\\numOracle*` macros as tab_oracle.tex; `--` marks a model "
+         "and budget without grid cells.",
+         "",
++        "### tab_equiv.tex",
++        "",
++        commit_line,
++        "- Computed by `scripts/paper/equivalence.py` (imported, not re-implemented) on the same "
++        "per-dataset differences as `\\numBestFmStat*`, `\\numFullDelta*` and `\\numProbeRand*`: "
++        "seeds averaged first on each side, then paired by dataset, datasets the resampling unit "
++        "(one value per dataset, `kinds` pilot and signal2 only, no oracle arm).",
++        "- Six comparisons in three families: best FM vs best free (two budgets), MantisV2 full "
++        "vs RocketPFN and vs MR-Hydra (full data), MantisV2 and UniShape probe vs probe-random "
++        "(full data).",
++        f"- Mean difference and its 90% percentile bootstrap interval ({BOOTSTRAP_RESAMPLES} "
++        "resamples over datasets, fixed seed; the same interval in both test versions); TOST at "
++        "margins 0.02 and 0.03 by the bootstrap (the interval plus the matching one-sided tail "
++        "fractions, a test about the mean) and by the Wilcoxon signed-rank test on d + delta "
++        "(greater) and d - delta (less), a test about the median shift.",
++        "- Holm adjustment is inside one family at one margin, separately per test version "
++        "(parity: two budgets; MantisV2 full: two references; probe gain: two models). Margins "
++        "are not corrected against each other: they are three sensitivity analyses of the same "
++        "data (0.01 is also computed but only shown in reports/equivalence/equivalence.md).",
++        "- Verdicts: `equivalent` when the Holm-adjusted TOST p < 0.05, `not equivalent` when "
++        "the 90% interval lies entirely outside [-delta, +delta], `inconclusive` otherwise. The "
++        "table abbreviates them equiv. / not equiv. / inconcl. with the Holm-adjusted p.",
++        "- MDE (t-test) = (t_{0.975,n-1} + t_{0.80,n-1}) * SD / sqrt(n) from the observed SD of "
++        "the paired differences, 80% power, alpha 0.05. The report's signed-rank MDE (a "
++        "shift-model simulation) is not tabulated here.",
++        "- Macros: `\\numEquivMde<Stem>` per comparison, `\\numEquivMdeSmallest`/"
++        "`\\numEquivMdeLargest` across comparisons, `\\numEquivBootstrapVerdict<Stem>DTwo`/"
++        "`DThree` and `\\numEquivSignedRankVerdict<Stem>DThree`/`DTwo` with their "
++        "`\\numEquiv*P*` Holm-adjusted p-values, and `\\numEquivCountBootstrapDTwo`/"
++        "`\\numEquivCountSignedRankDTwo` (comparisons called equivalent at 0.02). Margins are "
++        "spelled out because LaTeX control sequences are letters only (DTwo = 0.02).",
++        "",
+         "### fig_delta.pdf",
+         "",
+         commit_line,
+         "- Per dataset: best FM (seed means first, then maximum over arms and models) minus best "
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -1696,8 +1696,23 @@
+     unishape_lines = []
+     unishape_failed = Counter(status for (kind, model, status), count
+                               in failed_detail.items() if model == "unishape"
+                               for _ in range(count))
++    equiv = infos.get("equivalence") or {}
++    equiv_frame = equiv.get("frame")
++    if equiv_frame is not None and not equiv_frame.empty:
++        equiv_wide = equiv_frame.drop_duplicates("key")
++        equiv_counts = equiv.get("counts", {})
++        equiv_n = sorted({int(value) for value in equiv_wide["n_datasets"]})
++        equiv_line = (
++            f"- Datasets per comparison: {', '.join(str(value) for value in equiv_n)}; "
++            f"equivalent at 0.02: bootstrap {equiv_counts.get('bootstrap')} of "
++            f"{equiv_counts.get('comparisons')}, signed-rank "
++            f"{equiv_counts.get('signed_rank')} of {equiv_counts.get('comparisons')}; MDE "
++            f"(t-test) from {_fmt_effect(equiv.get('mde_smallest'))} to "
++            f"{_fmt_effect(equiv.get('mde_largest'))}.")
++    else:
++        equiv_line = "- No equivalence comparison rows were available."
+     for arm in ("full", "probe", "probe_random", "tuned"):
+         for budget in BUDGETS:
+             sub = unishape[(unishape["arm"] == arm) & (unishape["budget"] == budget)]
+             present = set(sub["dataset"])
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -1957,8 +1957,9 @@
+         "`DThree` and `\\numEquivSignedRankVerdict<Stem>DThree`/`DTwo` with their "
+         "`\\numEquiv*P*` Holm-adjusted p-values, and `\\numEquivCountBootstrapDTwo`/"
+         "`\\numEquivCountSignedRankDTwo` (comparisons called equivalent at 0.02). Margins are "
+         "spelled out because LaTeX control sequences are letters only (DTwo = 0.02).",
++        equiv_line,
+         "",
+         "### fig_delta.pdf",
+         "",
+         commit_line,
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit tests/test_paper_assets.py
+Index: tests/test_paper_assets.py
+===================================================================
+--- tests/test_paper_assets.py
++++ tests/test_paper_assets.py
+@@ -9,8 +9,9 @@
+ import importlib.util
+ import json
+ from pathlib import Path
+ 
++import numpy as np
+ import pandas as pd
+ import pytest
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit tests/test_paper_assets.py
+Index: tests/test_paper_assets.py
+===================================================================
+--- tests/test_paper_assets.py
++++ tests/test_paper_assets.py
+@@ -523,9 +523,10 @@
+                 make_assets.table_pretrain(cells),
+                 make_assets.table_stats_full(info),
+                 make_assets.table_stats_bestfm(info),
+                 make_assets.table_stats_pretrain(info),
+-                make_assets.table_oracle(info["stats"])):
++                make_assets.table_oracle(info["stats"]),
++                make_assets.table_equiv(info)):
+         for code in ("E1b", "E1c", "E2b", "E1", "E2", "E3"):
+             assert code not in tex, (code, tex)
+ 
+ 
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit tests/test_paper_assets.py
+Index: tests/test_paper_assets.py
+===================================================================
+--- tests/test_paper_assets.py
++++ tests/test_paper_assets.py
+@@ -554,18 +554,19 @@
+     assert make_assets.main(["--out", str(second), "--runlog", str(runlog),
+                              "--metadata", str(metadata)]) == 0
+     for name in ("numbers.tex", "tab_main.tex", "tab_pretrain.tex", "tab_stats_full.tex",
+                  "tab_stats_bestfm.tex", "tab_stats_pretrain.tex", "tab_oracle.tex",
+-                 "provenance.md", "fig_delta.pdf", "fig_cost.pdf", "fig_cd.pdf"):
++                 "tab_equiv.tex", "provenance.md", "fig_delta.pdf", "fig_cost.pdf",
++                 "fig_cd.pdf"):
+         assert (first / name).exists(), name
+         if name.endswith((".tex", ".md")):
+             assert (first / name).read_text() == (second / name).read_text(), name
+     assert (first / "numbers.tex").read_text() == (second / "numbers.tex").read_text()
+     for name in ("fig_delta.pdf", "fig_cost.pdf", "fig_cd.pdf"):
+         assert (first / name).read_bytes() == (second / name).read_bytes(), name
+     for name in ("numbers.tex", "tab_main.tex", "tab_pretrain.tex", "tab_stats_full.tex",
+                  "tab_stats_bestfm.tex", "tab_stats_pretrain.tex", "tab_oracle.tex",
+-                 "provenance.md"):
++                 "tab_equiv.tex", "provenance.md"):
+         assert "p=<" not in (first / name).read_text(), name
+ 
+ 
+ def test_strict_fails_on_missing_paper_cell(tmp_path):
+
+> build · deepseek-v4.1-flash
+Now add the equivalence tests:
+[0m← [0mEdit tests/test_paper_assets.py
+Index: tests/test_paper_assets.py
+===================================================================
+--- tests/test_paper_assets.py
++++ tests/test_paper_assets.py
+@@ -529,8 +529,83 @@
+         for code in ("E1b", "E1c", "E2b", "E1", "E2", "E3"):
+             assert code not in tex, (code, tex)
+ 
+ 
++def test_equivalence_macro_stems_follow_the_existing_style():
++    stems = {key: make_assets.equivalence_stem(key) for key in (
++        "parity_fraction_1.0", "parity_per_class_5", "mantis_full_rocketpfn",
++        "mantis_full_mr_hydra", "probe_gain_mantisv2", "probe_gain_unishape")}
++    assert stems == {
++        "parity_fraction_1.0": "BestFmFull",
++        "parity_per_class_5": "BestFmFive",
++        "mantis_full_rocketpfn": "MantisFullRocketpfn",
++        "mantis_full_mr_hydra": "MantisFullMrhydra",
++        "probe_gain_mantisv2": "MantisProbeFull",
++        "probe_gain_unishape": "UnishapeProbeFull",
++    }
++    assert all(stem.isalpha() for stem in stems.values())
++    with pytest.raises(KeyError):
++        make_assets.equivalence_stem("something_else")
++
++
++def test_equivalence_macros_match_their_report_frame():
++    """The equivalence macros and tab_equiv are the report frame, never a second computation."""
++    datasets = ("A", "B", "C")
++    records = []
++    for ds in datasets:
++        for budget in make_assets.BUDGETS:
++            for model in make_assets.ALL_MODELS:
++                records.append(record(ds, budget, model, "full", 0, 0.60))
++                records.append(record(ds, budget, model, "probe", 0, 0.62))
++                records.append(record(ds, budget, model, "probe_random", 0, 0.55))
++            for ref in make_assets.REF_ARMS:
++                records.append(record(ds, budget, "none", ref, 0, 0.58))
++    cells, _ = cells_of(records)
++    values, info, _ = numbers(cells, meta(("A", 100.0), ("B", 200.0), ("C", 300.0)))
++    frame = info["equivalence"]["frame"]
++    keys = list(frame["key"].drop_duplicates())
++    assert len(keys) == 6
++    for key in keys:
++        stem = make_assets.equivalence_stem(key)
++        assert values[f"numEquivMde{stem}"] != "--"
++        for suffix in ("DTwo", "DThree"):
++            for label in ("Bootstrap", "SignedRank"):
++                verdict = values[f"numEquiv{label}Verdict{stem}{suffix}"]
++                assert verdict in ("equivalent", "not equivalent", "inconclusive"), verdict
++                assert 0.0 <= float(values[f"numEquiv{label}P{stem}{suffix}"]) <= 1.0
++    two = frame[np.isclose(frame["delta"], 0.02)]
++    assert values["numEquivCountBootstrapDTwo"] == str(
++        int((two["boot_verdict"] == "equivalent").sum()))
++    assert values["numEquivCountSignedRankDTwo"] == str(
++        int((two["wilcoxon_verdict"] == "equivalent").sum()))
++    wide = frame.drop_duplicates("key")
++    assert values["numEquivMdeSmallest"] == f"{wide['mde_t'].min():.3f}"
++    assert values["numEquivMdeLargest"] == f"{wide['mde_t'].max():.3f}"
++
++    tex = make_assets.table_equiv(info)
++    assert "\\label{tab:equiv}" in tex
++    assert "Holm" in tex and "0.02" in tex and "0.03" in tex
++    for key in keys:
++        assert str(wide.set_index("key").loc[key, "comparison"]) in tex
++    rows = [line for line in tex.splitlines() if " & " in line and "\\\\" in line]
++    assert len(rows) == 6
++
++
++def test_equivalence_block_marks_missing_data_instead_of_verdicts():
++    records = [
++        record("A", "fraction_1.0", "mantisv2", "full", 0, 0.60),
++        record("A", "fraction_1.0", "none", "rocketpfn", 0, 0.58),
++        record("A", "fraction_1.0", "none", "mr_hydra", 0, 0.57),
++    ]
++    cells, _ = cells_of(records)
++    values, _, book = numbers(cells, meta(("A", 100.0)))
++    stem = make_assets.equivalence_stem("parity_fraction_1.0")
++    assert values[f"numEquivMde{stem}"] == "--"
++    assert values[f"numEquivBootstrapVerdict{stem}DTwo"] == "--"
++    assert any(name == f"EquivMde{stem}" for name, _ in book.missing)
++    assert values["numEquivCountBootstrapDTwo"] == "0"
++
++
+ def test_deterministic_outputs(tmp_path):
+     datasets = ("A", "B", "C")
+     records = [
+         record(ds, budget, "mantisv2", arm, seed, 0.8 + 0.01 * seed)
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit tests/test_paper_assets.py
+Index: tests/test_paper_assets.py
+===================================================================
+--- tests/test_paper_assets.py
++++ tests/test_paper_assets.py
+@@ -570,9 +570,10 @@
+         for suffix in ("DTwo", "DThree"):
+             for label in ("Bootstrap", "SignedRank"):
+                 verdict = values[f"numEquiv{label}Verdict{stem}{suffix}"]
+                 assert verdict in ("equivalent", "not equivalent", "inconclusive"), verdict
+-                assert 0.0 <= float(values[f"numEquiv{label}P{stem}{suffix}"]) <= 1.0
++                p_text = values[f"numEquiv{label}P{stem}{suffix}"]
++                assert p_text == "<0.001" or 0.0 <= float(p_text) <= 1.0, p_text
+     two = frame[np.isclose(frame["delta"], 0.02)]
+     assert values["numEquivCountBootstrapDTwo"] == str(
+         int((two["boot_verdict"] == "equivalent").sum()))
+     assert values["numEquivCountSignedRankDTwo"] == str(
+
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && cp paper/generated/numbers.tex /tmp/opencode/numbers_before.tex && cp paper/generated/provenance.md /tmp/opencode/provenance_before.md && time /mnt5/home/hadar/envs/tor/bin/python scripts/paper/make_assets.py --strict; echo "EXIT=$?"
+wrote 12 files to paper/generated
+
+real	0m23.463s
+user	0m22.204s
+sys	0m3.414s
+EXIT=0
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && diff /tmp/opencode/numbers_before.tex paper/generated/numbers.tex | head -60; echo "---- counts"; grep -c "newcommand" paper/generated/numbers.tex; grep -c "Equiv" paper/generated/numbers.tex
+314a315,372
+> \newcommand{\numEquivMdeBestFmFull}{0.024}
+> \newcommand{\numEquivBootstrapVerdictBestFmFullDTwo}{inconclusive}
+> \newcommand{\numEquivBootstrapPBestFmFullDTwo}{0.131}
+> \newcommand{\numEquivSignedRankVerdictBestFmFullDTwo}{equivalent}
+> \newcommand{\numEquivSignedRankPBestFmFullDTwo}{0.021}
+> \newcommand{\numEquivBootstrapVerdictBestFmFullDThree}{equivalent}
+> \newcommand{\numEquivBootstrapPBestFmFullDThree}{0.012}
+> \newcommand{\numEquivSignedRankVerdictBestFmFullDThree}{equivalent}
+> \newcommand{\numEquivSignedRankPBestFmFullDThree}{0.011}
+> \newcommand{\numEquivMdeBestFmFive}{0.040}
+> \newcommand{\numEquivBootstrapVerdictBestFmFiveDTwo}{inconclusive}
+> \newcommand{\numEquivBootstrapPBestFmFiveDTwo}{0.131}
+> \newcommand{\numEquivSignedRankVerdictBestFmFiveDTwo}{inconclusive}
+> \newcommand{\numEquivSignedRankPBestFmFiveDTwo}{0.084}
+> \newcommand{\numEquivBootstrapVerdictBestFmFiveDThree}{equivalent}
+> \newcommand{\numEquivBootstrapPBestFmFiveDThree}{0.012}
+> \newcommand{\numEquivSignedRankVerdictBestFmFiveDThree}{equivalent}
+> \newcommand{\numEquivSignedRankPBestFmFiveDThree}{0.024}
+> \newcommand{\numEquivMdeMantisFullMrhydra}{0.032}
+> \newcommand{\numEquivBootstrapVerdictMantisFullMrhydraDTwo}{inconclusive}
+> \newcommand{\numEquivBootstrapPMantisFullMrhydraDTwo}{0.073}
+> \newcommand{\numEquivSignedRankVerdictMantisFullMrhydraDTwo}{equivalent}
+> \newcommand{\numEquivSignedRankPMantisFullMrhydraDTwo}{0.033}
+> \newcommand{\numEquivBootstrapVerdictMantisFullMrhydraDThree}{equivalent}
+> \newcommand{\numEquivBootstrapPMantisFullMrhydraDThree}{0.005}
+> \newcommand{\numEquivSignedRankVerdictMantisFullMrhydraDThree}{equivalent}
+> \newcommand{\numEquivSignedRankPMantisFullMrhydraDThree}{0.008}
+> \newcommand{\numEquivMdeMantisFullRocketpfn}{0.035}
+> \newcommand{\numEquivBootstrapVerdictMantisFullRocketpfnDTwo}{inconclusive}
+> \newcommand{\numEquivBootstrapPMantisFullRocketpfnDTwo}{0.538}
+> \newcommand{\numEquivSignedRankVerdictMantisFullRocketpfnDTwo}{inconclusive}
+> \newcommand{\numEquivSignedRankPMantisFullRocketpfnDTwo}{0.175}
+> \newcommand{\numEquivBootstrapVerdictMantisFullRocketpfnDThree}{inconclusive}
+> \newcommand{\numEquivBootstrapPMantisFullRocketpfnDThree}{0.226}
+> \newcommand{\numEquivSignedRankVerdictMantisFullRocketpfnDThree}{equivalent}
+> \newcommand{\numEquivSignedRankPMantisFullRocketpfnDThree}{0.034}
+> \newcommand{\numEquivMdeMantisProbeFull}{0.056}
+> \newcommand{\numEquivBootstrapVerdictMantisProbeFullDTwo}{inconclusive}
+> \newcommand{\numEquivBootstrapPMantisProbeFullDTwo}{0.438}
+> \newcommand{\numEquivSignedRankVerdictMantisProbeFullDTwo}{inconclusive}
+> \newcommand{\numEquivSignedRankPMantisProbeFullDTwo}{0.179}
+> \newcommand{\numEquivBootstrapVerdictMantisProbeFullDThree}{inconclusive}
+> \newcommand{\numEquivBootstrapPMantisProbeFullDThree}{0.213}
+> \newcommand{\numEquivSignedRankVerdictMantisProbeFullDThree}{inconclusive}
+> \newcommand{\numEquivSignedRankPMantisProbeFullDThree}{0.057}
+> \newcommand{\numEquivMdeUnishapeProbeFull}{0.069}
+> \newcommand{\numEquivBootstrapVerdictUnishapeProbeFullDTwo}{inconclusive}
+> \newcommand{\numEquivBootstrapPUnishapeProbeFullDTwo}{0.438}
+> \newcommand{\numEquivSignedRankVerdictUnishapeProbeFullDTwo}{inconclusive}
+> \newcommand{\numEquivSignedRankPUnishapeProbeFullDTwo}{0.622}
+> \newcommand{\numEquivBootstrapVerdictUnishapeProbeFullDThree}{inconclusive}
+> \newcommand{\numEquivBootstrapPUnishapeProbeFullDThree}{0.213}
+> \newcommand{\numEquivSignedRankVerdictUnishapeProbeFullDThree}{inconclusive}
+> \newcommand{\numEquivSignedRankPUnishapeProbeFullDThree}{0.435}
+> \newcommand{\numEquivCountBootstrapDTwo}{0}
+> \newcommand{\numEquivCountSignedRankDTwo}{2}
+> \newcommand{\numEquivMdeSmallest}{0.024}
+> \newcommand{\numEquivMdeLargest}{0.069}
+---- counts
+368
+58
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && diff /tmp/opencode/provenance_before.md paper/generated/provenance.md; echo "===== tab_equiv"; cat paper/generated/tab_equiv.tex
+22c22
+< - Registered number macros: 310; macros without data (`--`): 0.
+---
+> - Registered number macros: 368; macros without data (`--`): 0.
+130a131
+> - Equivalence (tab_equiv.tex): exploratory TOST at margins 0.02 and 0.03, with a 90% percentile bootstrap interval (not the 95% intervals used elsewhere) and a Wilcoxon signed-rank TOST, Holm-adjusted inside each comparison family at each margin; the MDE is the paired t-test MDE at 80% power. Computed by `scripts/paper/equivalence.py` (imported, not re-implemented); it adds no accuracy and no new experiment.
+210a212,223
+> 
+> ### tab_equiv.tex
+> 
+> - Run-log commit: `57c9754b5f53d0ec9ebeb993b075f12799f0797d`.
+> - Computed by `scripts/paper/equivalence.py` (imported, not re-implemented) on the same per-dataset differences as `\numBestFmStat*`, `\numFullDelta*` and `\numProbeRand*`: seeds averaged first on each side, then paired by dataset, datasets the resampling unit (one value per dataset, `kinds` pilot and signal2 only, no oracle arm).
+> - Six comparisons in three families: best FM vs best free (two budgets), MantisV2 full vs RocketPFN and vs MR-Hydra (full data), MantisV2 and UniShape probe vs probe-random (full data).
+> - Mean difference and its 90% percentile bootstrap interval (10000 resamples over datasets, fixed seed; the same interval in both test versions); TOST at margins 0.02 and 0.03 by the bootstrap (the interval plus the matching one-sided tail fractions, a test about the mean) and by the Wilcoxon signed-rank test on d + delta (greater) and d - delta (less), a test about the median shift.
+> - Holm adjustment is inside one family at one margin, separately per test version (parity: two budgets; MantisV2 full: two references; probe gain: two models). Margins are not corrected against each other: they are three sensitivity analyses of the same data (0.01 is also computed but only shown in reports/equivalence/equivalence.md).
+> - Verdicts: `equivalent` when the Holm-adjusted TOST p < 0.05, `not equivalent` when the 90% interval lies entirely outside [-delta, +delta], `inconclusive` otherwise. The table abbreviates them equiv. / not equiv. / inconcl. with the Holm-adjusted p.
+> - MDE (t-test) = (t_{0.975,n-1} + t_{0.80,n-1}) * SD / sqrt(n) from the observed SD of the paired differences, 80% power, alpha 0.05. The report's signed-rank MDE (a shift-model simulation) is not tabulated here.
+> - Macros: `\numEquivMde<Stem>` per comparison, `\numEquivMdeSmallest`/`\numEquivMdeLargest` across comparisons, `\numEquivBootstrapVerdict<Stem>DTwo`/`DThree` and `\numEquivSignedRankVerdict<Stem>DThree`/`DTwo` with their `\numEquiv*P*` Holm-adjusted p-values, and `\numEquivCountBootstrapDTwo`/`\numEquivCountSignedRankDTwo` (comparisons called equivalent at 0.02). Margins are spelled out because LaTeX control sequences are letters only (DTwo = 0.02).
+> - Datasets per comparison: 20; equivalent at 0.02: bootstrap 0 of 6, signed-rank 2 of 6; MDE (t-test) from 0.024 to 0.069.
+===== tab_equiv
+% Generated by scripts/paper/make_assets.py -- do not edit by hand.
+% Equivalence (TOST) and power, computed by scripts/paper/equivalence.py and imported.
+% Per-dataset differences (seeds averaged first), 90% percentile bootstrap interval,
+% TOST at margins 0.02 and 0.03 by bootstrap and by paired Wilcoxon signed-rank.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Exploratory equivalence (TOST) and power. $\Delta$ is the mean per-dataset accuracy difference with its 90\% percentile-bootstrap interval over $n=20$ datasets; MDE is the minimum detectable effect of the paired $t$-test at 80\% power, $\alpha=0.05$. Every comparison is tested at margins $\delta=0.02$ and $\delta=0.03$ by two versions: \emph{boot} is the percentile-bootstrap TOST (interval and matching tail fractions, a test about the mean) and \emph{SR} the Wilcoxon signed-rank TOST (a test about the median shift). Within each margin, Holm is applied over one comparison family: the two budgets of best FM vs.\ best free, the two references of MantisV2 full, and the two probe-gain models. Cells give the verdict with its Holm-adjusted $p$: \emph{equiv.} = $p<0.05$, \emph{not equiv.} = the interval lies entirely outside $[-\delta,+\delta]$, \emph{inconcl.} = neither. All values are exploratory (held-out 30\% of TRAIN).}
+\label{tab:equiv}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & & & \multicolumn{2}{c}{$\delta=0.02$} & \multicolumn{2}{c}{$\delta=0.03$} \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Comparison & $\Delta$ [90\% CI] & MDE & boot & SR & boot & SR \\
+\midrule
+Best FM $-$ best baseline (Full data) & -0.008 [-0.021, +0.004] & 0.024 & inconcl. (0.131) & equiv. (0.021) & equiv. (0.012) & equiv. (0.011) \\
+Best FM $-$ best baseline (5 per class) & -0.001 [-0.022, +0.021] & 0.040 & inconcl. (0.131) & inconcl. (0.084) & equiv. (0.012) & equiv. (0.024) \\
+MantisV2 full $-$ MR-Hydra (full data) & -0.002 [-0.019, +0.016] & 0.032 & inconcl. (0.073) & equiv. (0.033) & equiv. (0.005) & equiv. (0.008) \\
+MantisV2 full $-$ RocketPFN (full data) & -0.022 [-0.042, -0.005] & 0.035 & inconcl. (0.538) & inconcl. (0.175) & inconcl. (0.226) & equiv. (0.034) \\
+MantisV2 probe $-$ probe-random (full data) & +0.006 [-0.022, +0.039] & 0.056 & inconcl. (0.438) & inconcl. (0.179) & inconcl. (0.213) & inconcl. (0.057) \\
+UniShape probe $-$ probe-random (full data) & +0.010 [-0.029, +0.045] & 0.069 & inconcl. (0.438) & inconcl. (0.622) & inconcl. (0.213) & inconcl. (0.435) \\
+\bottomrule
+\end{tabular}
+\end{table}
+> build · deepseek-v4.1-flash
+[0m✗ [0mEdit scripts/paper/make_assets.py failed
+[91m[1mError: [0mNo changes to apply: oldString and newString are identical.
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -1933,9 +1933,10 @@
+         "- Computed by `scripts/paper/equivalence.py` (imported, not re-implemented) on the same "
+         "per-dataset differences as `\\numBestFmStat*`, `\\numFullDelta*` and `\\numProbeRand*`: "
+         "seeds averaged first on each side, then paired by dataset, datasets the resampling unit "
+         "(one value per dataset, `kinds` pilot and signal2 only, no oracle arm).",
+-        "- Six comparisons in three families: best FM vs best free (two budgets), MantisV2 full "
++        f"- {len(equiv_wide) if equiv_frame is not None and not equiv_frame.empty else 0} "
++        "comparisons in three families: best FM vs best free (two budgets), MantisV2 full "
+         "vs RocketPFN and vs MR-Hydra (full data), MantisV2 and UniShape probe vs probe-random "
+         "(full data).",
+         f"- Mean difference and its 90% percentile bootstrap interval ({BOOTSTRAP_RESAMPLES} "
+         "resamples over datasets, fixed seed; the same interval in both test versions); TOST at "
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -1954,9 +1954,9 @@
+         "the paired differences, 80% power, alpha 0.05. The report's signed-rank MDE (a "
+         "shift-model simulation) is not tabulated here.",
+         "- Macros: `\\numEquivMde<Stem>` per comparison, `\\numEquivMdeSmallest`/"
+         "`\\numEquivMdeLargest` across comparisons, `\\numEquivBootstrapVerdict<Stem>DTwo`/"
+-        "`DThree` and `\\numEquivSignedRankVerdict<Stem>DThree`/`DTwo` with their "
++        "`DThree` and `\\numEquivSignedRankVerdict<Stem>DTwo`/`DThree` with their "
+         "`\\numEquiv*P*` Holm-adjusted p-values, and `\\numEquivCountBootstrapDTwo`/"
+         "`\\numEquivCountSignedRankDTwo` (comparisons called equivalent at 0.02). Margins are "
+         "spelled out because LaTeX control sequences are letters only (DTwo = 0.02).",
+         equiv_line,
+
+> build · deepseek-v4.1-flash
+[0m→ [0mRead scripts/paper/make_assets.py [90m[limit=32, offset=1592][0m
+> build · deepseek-v4.1-flash
+[0m✱ [0mGrep "equiv_wide|equiv_line|equiv_frame" [90min scripts/paper/make_assets.py · 8 matches[0m
+> build · deepseek-v4.1-flash
+[0m→ [0mRead scripts/paper/make_assets.py [90m[limit=22, offset=1696][0m
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -1698,8 +1698,9 @@
+                               in failed_detail.items() if model == "unishape"
+                               for _ in range(count))
+     equiv = infos.get("equivalence") or {}
+     equiv_frame = equiv.get("frame")
++    equiv_wide = None
+     if equiv_frame is not None and not equiv_frame.empty:
+         equiv_wide = equiv_frame.drop_duplicates("key")
+         equiv_counts = equiv.get("counts", {})
+         equiv_n = sorted({int(value) for value in equiv_wide["n_datasets"]})
+@@ -1711,8 +1712,9 @@
+             f"(t-test) from {_fmt_effect(equiv.get('mde_smallest'))} to "
+             f"{_fmt_effect(equiv.get('mde_largest'))}.")
+     else:
+         equiv_line = "- No equivalence comparison rows were available."
++    equiv_count = 0 if equiv_wide is None else len(equiv_wide)
+     for arm in ("full", "probe", "probe_random", "tuned"):
+         for budget in BUDGETS:
+             sub = unishape[(unishape["arm"] == arm) & (unishape["budget"] == budget)]
+             present = set(sub["dataset"])
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -1935,12 +1935,11 @@
+         "- Computed by `scripts/paper/equivalence.py` (imported, not re-implemented) on the same "
+         "per-dataset differences as `\\numBestFmStat*`, `\\numFullDelta*` and `\\numProbeRand*`: "
+         "seeds averaged first on each side, then paired by dataset, datasets the resampling unit "
+         "(one value per dataset, `kinds` pilot and signal2 only, no oracle arm).",
+-        f"- {len(equiv_wide) if equiv_frame is not None and not equiv_frame.empty else 0} "
+-        "comparisons in three families: best FM vs best free (two budgets), MantisV2 full "
+-        "vs RocketPFN and vs MR-Hydra (full data), MantisV2 and UniShape probe vs probe-random "
+-        "(full data).",
++        f"- {equiv_count} comparisons in three families: best FM vs best free (two budgets), "
++        "MantisV2 full vs RocketPFN and vs MR-Hydra (full data), MantisV2 and UniShape probe vs "
++        "probe-random (full data).",
+         f"- Mean difference and its 90% percentile bootstrap interval ({BOOTSTRAP_RESAMPLES} "
+         "resamples over datasets, fixed seed; the same interval in both test versions); TOST at "
+         "margins 0.02 and 0.03 by the bootstrap (the interval plus the matching one-sided tail "
+         "fractions, a test about the mean) and by the Wilcoxon signed-rank test on d + delta "
+
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && time /mnt5/home/hadar/envs/tor/bin/python -m pytest tests/test_paper_assets.py -x -q 2>&1 | tail -20
+int((two["wilcoxon_verdict"] == "equivalent").sum()))
+        wide = frame.drop_duplicates("key")
+        assert values["numEquivMdeSmallest"] == f"{wide['mde_t'].min():.3f}"
+        assert values["numEquivMdeLargest"] == f"{wide['mde_t'].max():.3f}"
+    
+        tex = make_assets.table_equiv(info)
+        assert "\\label{tab:equiv}" in tex
+        assert "Holm" in tex and "0.02" in tex and "0.03" in tex
+        for key in keys:
+            assert str(wide.set_index("key").loc[key, "comparison"]) in tex
+        rows = [line for line in tex.splitlines() if " & " in line and "\\\\" in line]
+>       assert len(rows) == 6
+E       AssertionError: assert 8 == 6
+E        +  where 8 = len([' & & & \\multicolumn{2}{c}{$\\delta=0.02$} & \\multicolumn{2}{c}{$\\delta=0.03$} \\\\', 'Comparison & $\\Delta$ [90\...020 [+0.020, +0.020] & 0.000 & not equiv. (1.000) & not equiv. (1.000) & equiv. (<0.001) & inconcl. (0.250) \\\\', ...])
+
+tests/test_paper_assets.py:591: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_paper_assets.py::test_equivalence_macros_match_their_report_frame
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 21 passed in 17.28s
+
+real	0m18.597s
+user	0m20.025s
+sys	0m1.233s
+> build · deepseek-v4.1-flash
+[0m← [0mEdit tests/test_paper_assets.py
+Index: tests/test_paper_assets.py
+===================================================================
+--- tests/test_paper_assets.py
++++ tests/test_paper_assets.py
+@@ -586,9 +586,10 @@
+     assert "\\label{tab:equiv}" in tex
+     assert "Holm" in tex and "0.02" in tex and "0.03" in tex
+     for key in keys:
+         assert str(wide.set_index("key").loc[key, "comparison"]) in tex
+-    rows = [line for line in tex.splitlines() if " & " in line and "\\\\" in line]
++    body = tex.split("\\midrule", 1)[1].split("\\bottomrule", 1)[0]
++    rows = [line for line in body.splitlines() if line.strip().endswith("\\\\")]
+     assert len(rows) == 6
+ 
+ 
+ def test_equivalence_block_marks_missing_data_instead_of_verdicts():
+
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && time /mnt5/home/hadar/envs/tor/bin/python -m pytest tests/test_paper_assets.py tests/test_equivalence.py -q 2>&1 | tail -25
+.......................................                                  [100%]
+39 passed in 31.46s
+
+real	0m32.964s
+user	0m32.605s
+sys	0m1.478s
+> build · deepseek-v4.1-flash

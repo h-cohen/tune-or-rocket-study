@@ -186,9 +186,11 @@ well-tuned supervised baselines.
 
 Twenty datasets give limited power; the corrected tests carry our claims and the intervals show their
 size. Where we report no detectable difference (best configuration against the baselines, MantisV2 against
-MR-Hydra, the pretraining gain of MantisV2 and UniShape), we do not claim equivalence: an exploratory
-equivalence analysis of these comparisons resolves only margins of about three accuracy points, and its
-minimum detectable effects exceed two points. Both baselines are our own code: the MR-Hydra arm gave
+MR-Hydra, the pretraining gain of MantisV2 and UniShape), we do not claim equivalence. An exploratory equivalence analysis
+(Appendix~\ref{app:equiv}) of six such comparisons, at a margin of two accuracy points, finds the bootstrap TOST
+equivalent in \numEquivCountBootstrapDTwo{} and the signed-rank TOST in \numEquivCountSignedRankDTwo{};
+with 20 datasets the minimum detectable effect at 80\% power ranges from \numEquivMdeSmallest{} to
+\numEquivMdeLargest{}. Both baselines are our own code: the MR-Hydra arm gave
 predictions identical to aeon's \texttt{MultiRocketHydraClassifier} in a check on six datasets and three
 seeds, and no official RocketPFN code was available to compare against.
 Scores come from a held-out part of the training split; the official test splits are reserved for a
@@ -202,4 +204,7 @@ of the five models.
 \appendix
 \section{All arms}\label{app:main}
 \input{generated/tab_main}
+
+\section{Equivalence and power}\label{app:equiv}
+\input{generated/tab_equiv}
 \end{document}

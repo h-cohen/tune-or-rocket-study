@@ -10,6 +10,7 @@ import importlib.util
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -523,9 +524,87 @@ def test_table_captions_avoid_internal_experiment_codes():
                 make_assets.table_stats_full(info),
                 make_assets.table_stats_bestfm(info),
                 make_assets.table_stats_pretrain(info),
-                make_assets.table_oracle(info["stats"])):
+                make_assets.table_oracle(info["stats"]),
+                make_assets.table_equiv(info)):
         for code in ("E1b", "E1c", "E2b", "E1", "E2", "E3"):
             assert code not in tex, (code, tex)
+
+
+def test_equivalence_macro_stems_follow_the_existing_style():
+    stems = {key: make_assets.equivalence_stem(key) for key in (
+        "parity_fraction_1.0", "parity_per_class_5", "mantis_full_rocketpfn",
+        "mantis_full_mr_hydra", "probe_gain_mantisv2", "probe_gain_unishape")}
+    assert stems == {
+        "parity_fraction_1.0": "BestFmFull",
+        "parity_per_class_5": "BestFmFive",
+        "mantis_full_rocketpfn": "MantisFullRocketpfn",
+        "mantis_full_mr_hydra": "MantisFullMrhydra",
+        "probe_gain_mantisv2": "MantisProbeFull",
+        "probe_gain_unishape": "UnishapeProbeFull",
+    }
+    assert all(stem.isalpha() for stem in stems.values())
+    with pytest.raises(KeyError):
+        make_assets.equivalence_stem("something_else")
+
+
+def test_equivalence_macros_match_their_report_frame():
+    """The equivalence macros and tab_equiv are the report frame, never a second computation."""
+    datasets = ("A", "B", "C")
+    records = []
+    for ds in datasets:
+        for budget in make_assets.BUDGETS:
+            for model in make_assets.ALL_MODELS:
+                records.append(record(ds, budget, model, "full", 0, 0.60))
+                records.append(record(ds, budget, model, "probe", 0, 0.62))
+                records.append(record(ds, budget, model, "probe_random", 0, 0.55))
+            for ref in make_assets.REF_ARMS:
+                records.append(record(ds, budget, "none", ref, 0, 0.58))
+    cells, _ = cells_of(records)
+    values, info, _ = numbers(cells, meta(("A", 100.0), ("B", 200.0), ("C", 300.0)))
+    frame = info["equivalence"]["frame"]
+    keys = list(frame["key"].drop_duplicates())
+    assert len(keys) == 6
+    for key in keys:
+        stem = make_assets.equivalence_stem(key)
+        assert values[f"numEquivMde{stem}"] != "--"
+        for suffix in ("DTwo", "DThree"):
+            for label in ("Bootstrap", "SignedRank"):
+                verdict = values[f"numEquiv{label}Verdict{stem}{suffix}"]
+                assert verdict in ("equivalent", "not equivalent", "inconclusive"), verdict
+                p_text = values[f"numEquiv{label}P{stem}{suffix}"]
+                assert p_text == "<0.001" or 0.0 <= float(p_text) <= 1.0, p_text
+    two = frame[np.isclose(frame["delta"], 0.02)]
+    assert values["numEquivCountBootstrapDTwo"] == str(
+        int((two["boot_verdict"] == "equivalent").sum()))
+    assert values["numEquivCountSignedRankDTwo"] == str(
+        int((two["wilcoxon_verdict"] == "equivalent").sum()))
+    wide = frame.drop_duplicates("key")
+    assert values["numEquivMdeSmallest"] == f"{wide['mde_t'].min():.3f}"
+    assert values["numEquivMdeLargest"] == f"{wide['mde_t'].max():.3f}"
+
+    tex = make_assets.table_equiv(info)
+    assert "\\label{tab:equiv}" in tex
+    assert "Holm" in tex and "0.02" in tex and "0.03" in tex
+    for key in keys:
+        assert str(wide.set_index("key").loc[key, "comparison"]) in tex
+    body = tex.split("\\midrule", 1)[1].split("\\bottomrule", 1)[0]
+    rows = [line for line in body.splitlines() if line.strip().endswith("\\\\")]
+    assert len(rows) == 6
+
+
+def test_equivalence_block_marks_missing_data_instead_of_verdicts():
+    records = [
+        record("A", "fraction_1.0", "mantisv2", "full", 0, 0.60),
+        record("A", "fraction_1.0", "none", "rocketpfn", 0, 0.58),
+        record("A", "fraction_1.0", "none", "mr_hydra", 0, 0.57),
+    ]
+    cells, _ = cells_of(records)
+    values, _, book = numbers(cells, meta(("A", 100.0)))
+    stem = make_assets.equivalence_stem("parity_fraction_1.0")
+    assert values[f"numEquivMde{stem}"] == "--"
+    assert values[f"numEquivBootstrapVerdict{stem}DTwo"] == "--"
+    assert any(name == f"EquivMde{stem}" for name, _ in book.missing)
+    assert values["numEquivCountBootstrapDTwo"] == "0"
 
 
 def test_deterministic_outputs(tmp_path):
@@ -553,7 +632,8 @@ def test_deterministic_outputs(tmp_path):
                              "--metadata", str(metadata)]) == 0
     for name in ("numbers.tex", "tab_main.tex", "tab_pretrain.tex", "tab_stats_full.tex",
                  "tab_stats_bestfm.tex", "tab_stats_pretrain.tex", "tab_oracle.tex",
-                 "provenance.md", "fig_delta.pdf", "fig_cost.pdf", "fig_cd.pdf"):
+                 "tab_equiv.tex", "provenance.md", "fig_delta.pdf", "fig_cost.pdf",
+                 "fig_cd.pdf"):
         assert (first / name).exists(), name
         if name.endswith((".tex", ".md")):
             assert (first / name).read_text() == (second / name).read_text(), name
@@ -562,7 +642,7 @@ def test_deterministic_outputs(tmp_path):
         assert (first / name).read_bytes() == (second / name).read_bytes(), name
     for name in ("numbers.tex", "tab_main.tex", "tab_pretrain.tex", "tab_stats_full.tex",
                  "tab_stats_bestfm.tex", "tab_stats_pretrain.tex", "tab_oracle.tex",
-                 "provenance.md"):
+                 "tab_equiv.tex", "provenance.md"):
         assert "p=<" not in (first / name).read_text(), name
 
 
