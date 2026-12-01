@@ -4,8 +4,9 @@
 - Goal: a publishable paper on fine-tuned TS foundation models vs training-free ROCKET-family
   classifiers (now: 4-page workshop paper; later option: preregistered TMLR study).
 - Phase: Phase 1 exploratory experiments COMPLETE, including E2b (+ recovery) and E2c. All reported
-  arms have 3 seeds for all 5 FMs; `make_assets --strict` exit 0. Fact-check r2 done; `paper/main.tex`
-  not yet updated to the post-E2b/E2c numbers (not authorized this session).
+  arms have 3 seeds for all 5 FMs; `make_assets --strict` exit 0. Paper v5 written (user-authorized
+  2026-12-01, `55d1ee3` + follow-up); fact-check r3: 4 body pages, 0 wrong facts. Pre-submission
+  open items: `HANDOFF.md`.
 
 ## Current question / hypothesis
 - Do the paper's claims (C1–C11, `PAPER_EVIDENCE.md`) hold with every arm at 3 seeds and every
@@ -40,22 +41,21 @@
 - See `EXPERIMENT_MAP.md` (E2b and E2c rows are the latest).
 
 ## Blockers / contradictions (flagged, not resolved)
-- C5 partly contradicted by the E2c rank shift; C11 stale; both listed in `PAPER_EVIDENCE.md`
-  (missing inputs) — not rewritten pending user authorization.
+- RESOLVED in paper v5: C5 (Chronos-Bolt within CD) and C11 (cost) — see `PAPER_EVIDENCE.md`
 - Incident record (technical, preserved): 33 UniShape E2b cells failed in the first chain (recovery
   stages skipped because exit codes treat oom as done) and a mis-launched rerun without `TOR_CACHE`
   wrote 33 error records; recovered with the exact recipe via `--only E2b --retry-failed`; the failed
   records remain in the runlog (append-only policy) and are visible in provenance.
 - `paper-assets_fix3.md` §4 rank correction is stale after E2c (r2 item 14).
 
-## Next action (one highest-value action; requires user authorization)
-- Task: update `paper/main.tex` per fact-check r2 (the 3 wrong facts + majors; Setup-arms sentence
-  true for all 5 FMs; probe-gain numbers from the fixed macros; new cost table numbers), then the
-  user's submission decision.
-- Decision it informs: whether the draft is ready for submission with all numbers current.
-- Minimum evidence: r2 items addressed; a final rebuild; optionally a quick r3 spot check.
+## Next action (one highest-value action)
+- Task: close the pre-submission items in `HANDOFF.md` (baseline configs record; citation checks
+  r2 10/12; fix3 §4 record line; refs.bib notes), then an r4 full fact-check and the user's
+  submission decision.
+- Status of former next action: DONE — C5 sentence fixed (Chronos-Bolt within CD), C11 numbers
+  current via macros, matrix in `PAPER_EVIDENCE.md` updated.
 
 ## Relevant artifacts
 - Specs: `experiments/specs/` · Runs: `runs/runlog.jsonl` @ `57c9754`, `experiments/results.jsonl` ·
   Evidence: `PAPER_EVIDENCE.md` · Paper: `paper/main.tex`, `paper/generated/` @ `a989831` ·
-  Reviews: `experiments/reviews/` (latest: `phase1-signal2_r8.md`, `paper_r2.md`)
+  Reviews: `experiments/reviews/` (latest: `phase1-signal2_r8.md`, `paper_r3.md`)

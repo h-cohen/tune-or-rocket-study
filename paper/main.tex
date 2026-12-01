@@ -64,7 +64,7 @@ seeds and then compared per dataset.
 MOMENT-large~\cite{goswami2024moment}, Chronos-Bolt-base~\cite{ansari2024chronosbolt}, and
 UniShape~\cite{liu2026unishape}. For each we train a linear probe on frozen features, a classification
 head on a frozen backbone, LoRA adapters~\cite{hu2022lora}, and the full network, and we fit
-TabPFN~\cite{hollmann2025tabpfn} on the features of the fully fine-tuned network (all arms in
+TabPFN~\cite{hollmann2025tabpfn} on the features of the fully fine-tuned network (results for these arms in
 Table~\ref{tab:main}, Appendix~\ref{app:main}). All trained arms share
 one recipe fixed before any accuracy was observed: AdamW with weight decay 0.01, 10\% linear warm-up and
 cosine decay; learning rate $10^{-3}$ for the head, $5\times10^{-4}$ for LoRA and $10^{-4}$ for full
@@ -152,7 +152,7 @@ Chronos-Bolt by \numProbeRandChronosboltFullMean{}
 (\numProbeRandUnishapeFullMean{}, $p=\numProbeRandUnishapeFullP$) the improvement is not distinguishable
 from zero. Fine-tuning shows the same ordering. A Chronos-Bolt trained from scratch is
 \numFtScratchChronosboltFullMean{} behind its fine-tuned counterpart and MOMENT-base
-\numFtScratchMomentbaseFullMean{}. For MantisV2 the gap is \numFtScratchMantisFullMean{}
+\numFtScratchMomentbaseFullMean{}. A scratch-trained MantisV2 trails its fine-tuned counterpart by \numFtScratchMantisFullMean{}
 \ci{\numFtScratchMantisFullCiLo}{\numFtScratchMantisFullCiHi}: small but significant.
 
 The two models that gain least from pretraining, MantisV2 and UniShape, are the two whose random-weight
@@ -191,6 +191,7 @@ of the five models.
 \bibliographystyle{plainnat}
 \bibliography{refs}
 
+\clearpage
 \appendix
 \section{All arms}\label{app:main}
 \input{generated/tab_main}

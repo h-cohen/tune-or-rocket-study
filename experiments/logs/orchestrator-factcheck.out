@@ -1,0 +1,587 @@
+[0m
+> build · mimo-v2.6-pro
+I'll start by reading the build recipe, the previous review round, and the paper materials.
+[0m→ [0mRead experiments/reviews/paper-assets_fix3.md 
+[0m→ [0mRead experiments/reviews/paper_r1.md 
+[0m✱ [0mGlob "paper/generated/**" [90m11 matches[0m
+> build · mimo-v2.6-pro
+Now let me read the paper and its generated sources.
+[0m→ [0mRead paper/main.tex 
+[0m$ [0mgit log --oneline -n 10 -- paper/main.tex paper/generated experiments/reviews 2>/dev/null | head -n 10; git status --short | head -n 20
+a989831 paper assets: regenerate with strict mode after E2b recovery and E2c chain
+66b0740 reviews: signal2 E2b implementation review r7 (rounds 1-2)
+aad84e9 reviews: correct the inverted average ranks in paper-assets fix3 section 4
+829906d reviews/logs: commit untracked pilot review verdicts and launcher logs
+f4b2ef1 paper: apply v4 text fixes from review r1 (pre-pause state)
+7db5d6c docs: signal2 addendum E2b; paper review r1
+4fea104 paper: draft v3 (ranks, full-pool oracle)
+fa1e74e paper: regenerate assets after E1c
+45a5ca9 runs/reviews: E1c diagnosis
+e56beec reviews: signal2 r6 APPROVE
+ M experiments/logs/orchestrator.out
+?? experiments/logs/orchestrator-e2cimpl.out
+?? experiments/logs/orchestrator-e2cops.out
+?? experiments/logs/orchestrator-e2cpostrun.out
+?? experiments/logs/orchestrator-e2creview.out
+?? experiments/logs/orchestrator-factcheck.out
+?? experiments/logs/orchestrator-postrun.out
+?? experiments/logs/orchestrator-postrunA.out
+?? experiments/reviews/phase1-signal2_r8.md
+> build · mimo-v2.6-pro
+The paper and assets have changed since r1 (v4 text fixes, plus regenerated assets after E2b/E2c). Let me read all generated sources.
+[0m→ [0mRead paper/generated/numbers.tex 
+[0m→ [0mRead paper/generated/provenance.md 
+> build · mimo-v2.6-pro
+Now the generated tables and refs:
+[0m→ [0mRead paper/generated/tab_stats_full.tex 
+[0m→ [0mRead paper/generated/tab_pretrain.tex 
+[0m→ [0mRead paper/generated/tab_oracle.tex 
+> build · mimo-v2.6-pro
+Tables confirm several r1 fixes. Now the remaining generated tables and the bibliography (r1 item 17):
+[0m→ [0mRead paper/refs.bib 
+[0m→ [0mRead paper/generated/tab_stats_bestfm.tex 
+[0m✱ [0mGrep "inner.?80|E1c|E1b|100% of" [90min experiments/reviews · 36 matches[0m
+> build · mimo-v2.6-pro
+The E1/E2 grid-training question needs ground truth. Let me read the implementation review and the E2b review:
+[0m✱ [0mGrep "E2b|seeds?" [90min experiments/reviews · 23 matches[0m
+[0m✱ [0mGrep "per_class_5.*(inner|80|100%)|(inner|80%|100%).*per_class_5|grid.*(seed|three seeds|3 seeds)" [90min experiments/reviews · 7 matches[0m
+> build · mimo-v2.6-pro
+Let me read the signal2 implementation review for the grid-training details, and check the build dependencies:
+[0m→ [0mRead experiments/reviews/phase1-signal2_impl.md [90m[offset=35, limit=45][0m
+[0m$ [0mls /tmp/texdeps 2>/dev/null | head -n 30; ls /tmp | head -n 20; which pdflatex bibtex
+algorithmicx.sty
+algorithm.sty
+algpseudocode.sty
+amsbsy.sty
+amsfonts.sty
+amsgen.sty
+amsmath.sty
+amsopn.sty
+amssymb.sty
+amstext.sty
+array.sty
+article.cls
+atbegshi-ltx.sty
+atbegshi.sty
+atveryend-ltx.sty
+atveryend.sty
+auxhook.sty
+balance.sty
+bigintcalc.sty
+bitset.sty
+booktabs.sty
+caption3.sty
+caption.sty
+CaseFolding.txt
+ckx.map
+cmbsy10.tfm
+cmbsy5.tfm
+cmbsy7.tfm
+cmbx10.pfb
+cmbx10.tfm
+3ae_history.csv
+3recon_out_path.txt
+3recon_pid.txt
+3recon_run_name.txt
+a
+adp_run_A_baseline.log
+adp_run_B_sanity_identity.log
+adp_run_C_grw_no_adapter.log
+adp_run_D_grw_linear_identity.log
+adp_run_E_grw_linear_random.log
+adp_run_F_grw_conv1x1.log
+adp_run_G_grw_mlp_grw.log
+adp_run_H_grw_mlp_dac.log
+adp_run_J_grw_attn_dac.log
+ae_clean
+ae_lazy
+ae_smoke
+ae_smoke2
+ae_wb
+agg_n4.py
+/usr/bin/pdflatex
+/usr/bin/bibtex
+> build · mimo-v2.6-pro
+`/tmp/texdeps` is intact. Now I need per-arm seed coverage to check "Every arm is run with 3 seeds" against what was actually run. Let me inspect the run ledger schema (data, compact output):
+[0m$ [0mwc -l runs/runlog.jsonl; head -n 1 runs/runlog.jsonl | head -c 1200
+7993 runs/runlog.jsonl
+{"config": {"code_url": "https://github.com/qianlima-lab/UniShape", "family": "classification", "hf_repo": null, "name": "UniShape", "notes": "No HF repo (HF search empty). Checkpoints in GitHub repo pretrained_model_ckpt/ (finetune 56 MB, zeroshot 51 MB). No LICENSE file in repo: licence unknown, treat as all rights reserved until clarified.", "paper": "arXiv 2601.06429", "weights_url": "https://raw.githubusercontent.com/qianlima-lab/UniShape/main/pretrained_model_ckpt/unishape_checkpoint_finetune.pth"}, "config_hash": "70b4e675ba5f0c69", "cost": {}, "extra": {"available": true, "files_gb": 0.0564, "gated": false, "licence": null}, "git_commit": "8d15c03490b5e401f9bbe4f2d35249d0233cb019+dirty", "kind": "availability", "run_id": "availability-UniShape", "started": "2026-11-20T03:21:36.887236+00:00", "status": "ok", "versions": {"aeon": "1.6.0", "peft": "0.22.0", "torch": "2.14.1+cu126"}}
+> build · mimo-v2.6-pro
+[0m$ [0mwhich jq; jq -r 'select(.kind=="signal2") | keys' runs/runlog.jsonl | head -n 20; jq -r 'select(.kind=="signal2") | .config | keys' runs/runlog.jsonl | head -n 25
+/bin/bash: line 1: jq: command not found
+/bin/bash: line 1: jq: command not found
+> build · mimo-v2.6-pro
+[0m$ [0mgrep -m1 '"kind": "signal2"' runs/runlog.jsonl | tr ',' '\n' | head -n 45
+{"config": {"arm": "grid"
+ "budget": "fraction_1.0"
+ "dataset": "ElectricDevices"
+ "epoch_multiplier": 1
+ "experiment": "E1"
+ "grad_ckpt": false
+ "heldout_frac": 0.3
+ "lr": 0.0001
+ "model": "mantisv2"
+ "seed": 0}
+ "config_hash": "050c352b932ea291"
+ "cost": {"cpu_cores": 40
+ "gpu_model": "NVIDIA GeForce RTX 2080 Ti"
+ "hosted": false
+ "load_end": 13.6923828125
+ "load_start": 10.84375
+ "measure_errors": []
+ "other_pids_end": []
+ "other_pids_start": []
+ "peak_gpu_mem_mib": 648.12353515625
+ "shared": false
+ "torch_threads": 6
+ "wall_s": 49.61525024846196}
+ "extra": {"accuracy": 0.8901755696675383
+ "best_epoch": 9
+ "best_inner_val_accuracy": 0.9015212169735789
+ "device": "cuda"
+ "epoch_times_s": [4.286417197436094
+ 3.447884563356638
+ 3.5251567028462887
+ 3.613988108932972
+ 3.778215531259775
+ 3.690180629491806
+ 3.60855820029974
+ 3.556717235594988
+ 3.6064650006592274
+ 3.702189300209284
+ 3.467594549059868]
+ "epochs": 11
+ "initial_loss": 1.4794409806251525
+ "inner_val": {"frac": 0.2
+ "n_train": 5000
+ "n_val": 1249
+ "seed": 12890920802364397751}
+ "inner_val_accuracy": [0.6757405924739792
+> build · mimo-v2.6-pro
+The run ledger schema is clear. Now compact per-arm/seed and grid-training-fraction checks on the ledger (data, aggregated, short output):
+[0m$ [0mawk '{
+  s=$0
+  if (!match(s, /"kind": "[^"]*"/)) next
+  kind=substr(s,RSTART+8,RLENGTH-9)
+  if (kind!="pilot" && kind!="signal2") next
+  if (!match(s, /"status": "[^"]*"/)) next
+  st=substr(s,RSTART+11,RLENGTH-12)
+  if (st!="ok") next
+  if (!match(s, /"arm": "[^"]*"/)) next
+  arm=substr(s,RSTART+8,RLENGTH-9)
+  if (!match(s, /"model": "[^"]*"/)) next
+  m=substr(s,RSTART+10,RLENGTH-11)
+  if (!match(s, /"seed": [0-9]+/)) next
+  sd=substr(s,RSTART+8,RLENGTH-8)
+  if (!match(s, /"budget": "[^"]*"/)) next
+  bd=substr(s,RSTART+11,RLENGTH-12)
+  key=kind"|"m"|"arm"|"bd
+  if (!((key SUBSEP sd) in seen)) { seen[key SUBSEP sd]=1; cnt[key]++; if (!(key in mn) || sd+0<mn[key]) mn[key]=sd+0; if (!(key in mx) || sd+0>mx[key]) mx[key]=sd+0 }
+} END { for (k in cnt) print k" | seeds "mn[k]"-"mx[k]" | n="cnt[k] }' runs/runlog.jsonl | sort | awk -F'|' '{print}' | head -n 80
+(no output)
+> build · mimo-v2.6-pro
+[0m$ [0mawk 'BEGIN{c=0} /"kind": "signal2"/{c++} END{print c}' runs/runlog.jsonl; awk '{s=$0; if (match(s, /"kind": "[^"]*"/)) {k=substr(s,RSTART+8,RLENGTH-9); if (k=="signal2") {n++; if(n==1) print "first ok"}}} END{print n}' runs/runlog.jsonl
+3971
+> build · mimo-v2.6-pro
+[0m$ [0mawk '{s=$0; if (match(s,/"kind": "[^"]*"/)) {k=substr(s,RSTART+8,RLENGTH-9); if (k=="signal2") n++}} END{print "n="n}' runs/runlog.jsonl
+n=
+> build · mimo-v2.6-pro
+Quote-offset bug in my first attempt. Rewriting with a token-split parser:
+[0m$ [0mawk '{
+  n=split($0,a,"\""); kind=""; m=""; arm=""; bd=""; sd=""; st=""
+  for(i=2;i<=n;i+=2){
+    if(a[i]=="kind"&&kind=="") kind=a[i+2]
+    else if(a[i]=="model"&&m=="") m=a[i+2]
+    else if(a[i]=="arm"&&arm=="") arm=a[i+2]
+    else if(a[i]=="budget"&&bd=="") bd=a[i+2]
+    else if(a[i]=="seed"&&sd==""){ t=a[i+2]; gsub(/[^0-9]/,"",t); sd=t }
+    else if(a[i]=="status"&&st=="") st=a[i+2]
+  }
+  if(kind!="pilot"&&kind!="signal2") next
+  if(st!="ok") next
+  key=kind"|"m"|"arm"|"bd
+  if(!((key SUBSEP sd) in seen)){ seen[key SUBSEP sd]=1; cnt[key]++; if(!(key in mn)||sd+0<mn[key])mn[key]=sd+0; if(!(key in mx)||sd+0>mx[key])mx[key]=sd+0 }
+} END { for(k in cnt) print k"  seeds "mn[k]"-"mx[k]"  n="cnt[k] }' runs/runlog.jsonl | sort | head -n 90
+pilot|chronos-bolt-base|ft_tabpfn|fraction_1.0  seeds 0-0  n=1
+pilot|chronos-bolt-base|ft_tabpfn|per_class_5  seeds 0-0  n=1
+pilot|chronos-bolt-base|full|fraction_1.0  seeds 0-0  n=1
+pilot|chronos-bolt-base|full|per_class_5  seeds 0-0  n=1
+pilot|chronos-bolt-base|head|fraction_1.0  seeds 0-0  n=1
+pilot|chronos-bolt-base|head|per_class_5  seeds 0-0  n=1
+pilot|chronos-bolt-base|lora|fraction_1.0  seeds 0-0  n=1
+pilot|chronos-bolt-base|lora|per_class_5  seeds 0-0  n=1
+pilot|chronos-bolt-base|probe|fraction_1.0  seeds 0-0  n=1
+pilot|chronos-bolt-base|probe|per_class_5  seeds 0-0  n=1
+pilot|chronos-bolt-base|scratch|fraction_1.0  seeds 0-0  n=1
+pilot|chronos-bolt-base|scratch|per_class_5  seeds 0-0  n=1
+pilot|mantisv2|ft_tabpfn|fraction_1.0  seeds 0-0  n=1
+pilot|mantisv2|ft_tabpfn|per_class_5  seeds 0-0  n=1
+pilot|mantisv2|full|fraction_1.0  seeds 0-0  n=1
+pilot|mantisv2|full|per_class_5  seeds 0-0  n=1
+pilot|mantisv2|head|fraction_1.0  seeds 0-0  n=1
+pilot|mantisv2|head|per_class_5  seeds 0-0  n=1
+pilot|mantisv2|lora|fraction_1.0  seeds 0-0  n=1
+pilot|mantisv2|lora|per_class_5  seeds 0-0  n=1
+pilot|mantisv2|probe|fraction_1.0  seeds 0-0  n=1
+pilot|mantisv2|probe|per_class_5  seeds 0-0  n=1
+pilot|mantisv2|scratch|fraction_1.0  seeds 0-0  n=1
+pilot|mantisv2|scratch|per_class_5  seeds 0-0  n=1
+pilot|moment-base|ft_tabpfn|fraction_1.0  seeds 0-0  n=1
+pilot|moment-base|ft_tabpfn|per_class_5  seeds 0-0  n=1
+pilot|moment-base|full|fraction_1.0  seeds 0-0  n=1
+pilot|moment-base|full|per_class_5  seeds 0-0  n=1
+pilot|moment-base|head|fraction_1.0  seeds 0-0  n=1
+pilot|moment-base|head|per_class_5  seeds 0-0  n=1
+pilot|moment-base|lora|fraction_1.0  seeds 0-0  n=1
+pilot|moment-base|lora|per_class_5  seeds 0-0  n=1
+pilot|moment-base|probe|fraction_1.0  seeds 0-0  n=1
+pilot|moment-base|probe|per_class_5  seeds 0-0  n=1
+pilot|moment-base|scratch|fraction_1.0  seeds 0-0  n=1
+pilot|moment-base|scratch|per_class_5  seeds 0-0  n=1
+pilot|none|mr_hydra|fraction_1.0  seeds 0-0  n=1
+pilot|none|mr_hydra|per_class_5  seeds 0-0  n=1
+pilot|none|rocketpfn|fraction_1.0  seeds 0-0  n=1
+pilot|none|rocketpfn|per_class_5  seeds 0-0  n=1
+signal2|chronos-bolt-base|grid|fraction_1.0  seeds 0-0  n=1
+signal2|chronos-bolt-base|grid|per_class_5  seeds 0-0  n=1
+signal2|chronos-bolt-base|probe_random|fraction_1.0  seeds 0-0  n=1
+signal2|chronos-bolt-base|probe_random|per_class_5  seeds 0-0  n=1
+signal2|mantisv2|grid|fraction_1.0  seeds 0-0  n=1
+signal2|mantisv2|grid|per_class_5  seeds 0-0  n=1
+signal2|mantisv2|probe_random|fraction_1.0  seeds 0-0  n=1
+signal2|mantisv2|probe_random|per_class_5  seeds 0-0  n=1
+signal2|mantisv2|tuned|fraction_1.0  seeds 0-0  n=1
+signal2|mantisv2|tuned|per_class_5  seeds 0-0  n=1
+signal2|moment-base|grid|fraction_1.0  seeds 0-0  n=1
+signal2|moment-base|grid|per_class_5  seeds 0-0  n=1
+signal2|moment-base|probe_random|fraction_1.0  seeds 0-0  n=1
+signal2|moment-base|probe_random|per_class_5  seeds 0-0  n=1
+signal2|moment-base|tuned|fraction_1.0  seeds 0-0  n=1
+signal2|moment-base|tuned|per_class_5  seeds 0-0  n=1
+signal2|moment-large|ft_tabpfn|fraction_1.0  seeds 0-0  n=1
+signal2|moment-large|ft_tabpfn|per_class_5  seeds 0-0  n=1
+signal2|moment-large|full|fraction_1.0  seeds 0-0  n=1
+signal2|moment-large|full|per_class_5  seeds 0-0  n=1
+signal2|moment-large|grid|fraction_1.0  seeds 0-0  n=1
+signal2|moment-large|grid|per_class_5  seeds 0-0  n=1
+signal2|moment-large|head|fraction_1.0  seeds 0-0  n=1
+signal2|moment-large|head|per_class_5  seeds 0-0  n=1
+signal2|moment-large|lora|fraction_1.0  seeds 0-0  n=1
+signal2|moment-large|lora|per_class_5  seeds 0-0  n=1
+signal2|moment-large|probe|fraction_1.0  seeds 0-0  n=1
+signal2|moment-large|probe|per_class_5  seeds 0-0  n=1
+signal2|moment-large|probe_random|fraction_1.0  seeds 0-0  n=1
+signal2|moment-large|probe_random|per_class_5  seeds 0-0  n=1
+signal2|moment-large|tuned|fraction_1.0  seeds 0-0  n=1
+signal2|moment-large|tuned|per_class_5  seeds 0-0  n=1
+signal2|unishape|ft_tabpfn|fraction_1.0  seeds 0-0  n=1
+signal2|unishape|ft_tabpfn|per_class_5  seeds 0-0  n=1
+signal2|unishape|full|fraction_1.0  seeds 0-0  n=1
+signal2|unishape|full|per_class_5  seeds 0-0  n=1
+signal2|unishape|grid|fraction_1.0  seeds 0-0  n=1
+signal2|unishape|grid|per_class_5  seeds 0-0  n=1
+signal2|unishape|head|fraction_1.0  seeds 0-0  n=1
+signal2|unishape|head|per_class_5  seeds 0-0  n=1
+signal2|unishape|lora|fraction_1.0  seeds 0-0  n=1
+signal2|unishape|lora|per_class_5  seeds 0-0  n=1
+signal2|unishape|probe|fraction_1.0  seeds 0-0  n=1
+signal2|unishape|probe|per_class_5  seeds 0-0  n=1
+signal2|unishape|probe_random|fraction_1.0  seeds 0-0  n=1
+signal2|unishape|probe_random|per_class_5  seeds 0-0  n=1
+signal2|unishape|tuned|fraction_1.0  seeds 0-0  n=1
+signal2|unishape|tuned|per_class_5  seeds 0-0  n=1
+> build · mimo-v2.6-pro
+Seed extraction looks wrong (all n=1). Debugging on one record:
+[0m$ [0mgrep -m2 '"kind": "pilot"' runs/runlog.jsonl | grep -m2 '"arm": "full"' | awk '{n=split($0,a,"\""); for(i=2;i<=n;i+=2) if(a[i]=="seed"||a[i]=="model"||a[i]=="arm") print i, a[i], "=>", a[i+2]}' | head -n 12
+(no output)
+> build · mimo-v2.6-pro
+[0m$ [0mgrep -m1 '"kind": "pilot"' runs/runlog.jsonl | tr ',' '\n' | head -n 25
+{"config": {"arm": "probe"
+ "budget": "per_class_5"
+ "dataset": "ElectricDevices"
+ "grad_ckpt": false
+ "heldout_frac": 0.3
+ "model": "mantisv2"
+ "seed": 0}
+ "config_hash": "62465f191e6def89"
+ "cost": {"cpu_cores": 40
+ "gpu_model": "NVIDIA GeForce RTX 2080 Ti"
+ "hosted": false
+ "load_end": 79.6630859375
+ "load_start": 81.4619140625
+ "measure_errors": []
+ "other_pids_end": []
+ "other_pids_start": []
+ "peak_gpu_mem_mib": 550.19482421875
+ "shared": true
+ "torch_threads": 6
+ "wall_s": 6.341883514076471}
+ "extra": {"accuracy": 0.5024280911468061
+ "device": "cuda"
+ "n_classes": 7
+ "n_heldout": 2677
+ "n_train": 35
+> build · mimo-v2.6-pro
+[0m$ [0mgrep '"kind": "pilot"' runs/runlog.jsonl | grep '"arm": "full"' | grep '"model": "mantisv2"' | grep '"budget": "per_class_5"' | awk '{n=split($0,a,"\""); for(i=2;i<=n;i+=2) if(a[i]=="seed"){t=a[i+2]; gsub(/[^0-9]/,"",t); print "seed-token:", t, " raw:", a[i+2]; break}}' | sort | uniq -c | head
+60 seed-token:   raw: config_hash
+> build · mimo-v2.6-pro
+Found it: numeric `seed` lives in the separator token. Fixing and re-running the aggregation:
+[0m$ [0mawk '{
+  n=split($0,a,"\""); kind=""; m=""; arm=""; bd=""; sd=""; st=""
+  for(i=2;i<=n;i+=2){
+    if(a[i]=="kind"&&kind=="") kind=a[i+2]
+    else if(a[i]=="model"&&m=="") m=a[i+2]
+    else if(a[i]=="arm"&&arm=="") arm=a[i+2]
+    else if(a[i]=="budget"&&bd=="") bd=a[i+2]
+    else if(a[i]=="seed"&&sd==""){ t=a[i+1]; gsub(/[^0-9]/,"",t); sd=t }
+    else if(a[i]=="status"&&st=="") st=a[i+2]
+  }
+  if(kind!="pilot"&&kind!="signal2") next
+  if(st!="ok") next
+  key=kind"|"m"|"arm"|"bd
+  if(!((key SUBSEP sd) in seen)){ seen[key SUBSEP sd]=1; cnt[key]++; seeds[key]=seeds[key]" "sd }
+} END { for(k in cnt) print k"  n="cnt[k]"  seeds:"seeds[k] }' runs/runlog.jsonl | sort | head -n 95
+pilot|chronos-bolt-base|ft_tabpfn|fraction_1.0  n=3  seeds: 0 1 2
+pilot|chronos-bolt-base|ft_tabpfn|per_class_5  n=3  seeds: 0 1 2
+pilot|chronos-bolt-base|full|fraction_1.0  n=3  seeds: 0 1 2
+pilot|chronos-bolt-base|full|per_class_5  n=3  seeds: 0 1 2
+pilot|chronos-bolt-base|head|fraction_1.0  n=3  seeds: 0 1 2
+pilot|chronos-bolt-base|head|per_class_5  n=3  seeds: 0 1 2
+pilot|chronos-bolt-base|lora|fraction_1.0  n=3  seeds: 0 1 2
+pilot|chronos-bolt-base|lora|per_class_5  n=3  seeds: 0 1 2
+pilot|chronos-bolt-base|probe|fraction_1.0  n=3  seeds: 0 1 2
+pilot|chronos-bolt-base|probe|per_class_5  n=3  seeds: 0 1 2
+pilot|chronos-bolt-base|scratch|fraction_1.0  n=3  seeds: 0 1 2
+pilot|chronos-bolt-base|scratch|per_class_5  n=3  seeds: 0 1 2
+pilot|mantisv2|ft_tabpfn|fraction_1.0  n=3  seeds: 0 1 2
+pilot|mantisv2|ft_tabpfn|per_class_5  n=3  seeds: 0 1 2
+pilot|mantisv2|full|fraction_1.0  n=3  seeds: 0 1 2
+pilot|mantisv2|full|per_class_5  n=3  seeds: 0 1 2
+pilot|mantisv2|head|fraction_1.0  n=3  seeds: 0 1 2
+pilot|mantisv2|head|per_class_5  n=3  seeds: 0 1 2
+pilot|mantisv2|lora|fraction_1.0  n=3  seeds: 0 1 2
+pilot|mantisv2|lora|per_class_5  n=3  seeds: 0 1 2
+pilot|mantisv2|probe|fraction_1.0  n=3  seeds: 0 1 2
+pilot|mantisv2|probe|per_class_5  n=3  seeds: 0 1 2
+pilot|mantisv2|scratch|fraction_1.0  n=3  seeds: 0 1 2
+pilot|mantisv2|scratch|per_class_5  n=3  seeds: 0 1 2
+pilot|moment-base|ft_tabpfn|fraction_1.0  n=3  seeds: 0 1 2
+pilot|moment-base|ft_tabpfn|per_class_5  n=3  seeds: 0 1 2
+pilot|moment-base|full|fraction_1.0  n=3  seeds: 0 1 2
+pilot|moment-base|full|per_class_5  n=3  seeds: 0 1 2
+pilot|moment-base|head|fraction_1.0  n=3  seeds: 0 1 2
+pilot|moment-base|head|per_class_5  n=3  seeds: 0 1 2
+pilot|moment-base|lora|fraction_1.0  n=3  seeds: 0 1 2
+pilot|moment-base|lora|per_class_5  n=3  seeds: 0 1 2
+pilot|moment-base|probe|fraction_1.0  n=3  seeds: 0 1 2
+pilot|moment-base|probe|per_class_5  n=3  seeds: 0 1 2
+pilot|moment-base|scratch|fraction_1.0  n=3  seeds: 0 1 2
+pilot|moment-base|scratch|per_class_5  n=3  seeds: 0 1 2
+pilot|none|mr_hydra|fraction_1.0  n=3  seeds: 0 1 2
+pilot|none|mr_hydra|per_class_5  n=3  seeds: 0 1 2
+pilot|none|rocketpfn|fraction_1.0  n=3  seeds: 0 1 2
+pilot|none|rocketpfn|per_class_5  n=3  seeds: 0 1 2
+signal2|chronos-bolt-base|grid|fraction_1.0  n=1  seeds: 0
+signal2|chronos-bolt-base|grid|per_class_5  n=1  seeds: 0
+signal2|chronos-bolt-base|probe_random|fraction_1.0  n=3  seeds: 0 1 2
+signal2|chronos-bolt-base|probe_random|per_class_5  n=3  seeds: 0 1 2
+signal2|mantisv2|grid|fraction_1.0  n=1  seeds: 0
+signal2|mantisv2|grid|per_class_5  n=1  seeds: 0
+signal2|mantisv2|probe_random|fraction_1.0  n=3  seeds: 0 1 2
+signal2|mantisv2|probe_random|per_class_5  n=3  seeds: 0 1 2
+signal2|mantisv2|tuned|fraction_1.0  n=1  seeds: 0
+signal2|mantisv2|tuned|per_class_5  n=1  seeds: 0
+signal2|moment-base|grid|fraction_1.0  n=1  seeds: 0
+signal2|moment-base|grid|per_class_5  n=1  seeds: 0
+signal2|moment-base|probe_random|fraction_1.0  n=3  seeds: 0 1 2
+signal2|moment-base|probe_random|per_class_5  n=3  seeds: 0 1 2
+signal2|moment-base|tuned|fraction_1.0  n=1  seeds: 0
+signal2|moment-base|tuned|per_class_5  n=1  seeds: 0
+signal2|moment-large|ft_tabpfn|fraction_1.0  n=3  seeds: 1 2 0
+signal2|moment-large|ft_tabpfn|per_class_5  n=3  seeds: 1 2 0
+signal2|moment-large|full|fraction_1.0  n=3  seeds: 0 1 2
+signal2|moment-large|full|per_class_5  n=3  seeds: 0 1 2
+signal2|moment-large|grid|fraction_1.0  n=1  seeds: 0
+signal2|moment-large|grid|per_class_5  n=1  seeds: 0
+signal2|moment-large|head|fraction_1.0  n=3  seeds: 0 1 2
+signal2|moment-large|head|per_class_5  n=3  seeds: 0 1 2
+signal2|moment-large|lora|fraction_1.0  n=3  seeds: 0 1 2
+signal2|moment-large|lora|per_class_5  n=3  seeds: 0 2 1
+signal2|moment-large|probe|fraction_1.0  n=3  seeds: 0 1 2
+signal2|moment-large|probe|per_class_5  n=3  seeds: 0 1 2
+signal2|moment-large|probe_random|fraction_1.0  n=3  seeds: 0 1 2
+signal2|moment-large|probe_random|per_class_5  n=3  seeds: 0 1 2
+signal2|moment-large|tuned|fraction_1.0  n=1  seeds: 0
+signal2|moment-large|tuned|per_class_5  n=1  seeds: 0
+signal2|unishape|ft_tabpfn|fraction_1.0  n=3  seeds: 1 2 0
+signal2|unishape|ft_tabpfn|per_class_5  n=3  seeds: 1 2 0
+signal2|unishape|full|fraction_1.0  n=3  seeds: 0 1 2
+signal2|unishape|full|per_class_5  n=3  seeds: 0 1 2
+signal2|unishape|grid|fraction_1.0  n=1  seeds: 0
+signal2|unishape|grid|per_class_5  n=1  seeds: 0
+signal2|unishape|head|fraction_1.0  n=3  seeds: 0 1 2
+signal2|unishape|head|per_class_5  n=3  seeds: 0 1 2
+signal2|unishape|lora|fraction_1.0  n=3  seeds: 0 1 2
+signal2|unishape|lora|per_class_5  n=3  seeds: 0 1 2
+signal2|unishape|probe|fraction_1.0  n=3  seeds: 0 1 2
+signal2|unishape|probe|per_class_5  n=3  seeds: 0 1 2
+signal2|unishape|probe_random|fraction_1.0  n=3  seeds: 0 1 2
+signal2|unishape|probe_random|per_class_5  n=3  seeds: 0 1 2
+signal2|unishape|tuned|fraction_1.0  n=1  seeds: 0
+signal2|unishape|tuned|per_class_5  n=1  seeds: 0
+> build · mimo-v2.6-pro
+Every reported arm runs seeds 0–2; only `grid` and `tuned` are seed-0. Now the grid-training-fraction question (inner-80% vs 100%):
+[0m$ [0mawk '{
+  n=split($0,a,"\""); arm=""; bd=""; exp=""; iv=""; st=""
+  for(i=2;i<=n;i+=2){
+    if(a[i]=="arm"&&arm=="") arm=a[i+2]
+    else if(a[i]=="budget"&&bd=="") bd=a[i+2]
+    else if(a[i]=="experiment"&&exp=="") exp=a[i+2]
+    else if(a[i]=="status"&&st=="") st=a[i+2]
+  }
+  if(a[i]=="") {}
+  if(index($0,"\"inner_val\"")>0) iv="inner80"
+  if(arm!="grid"&&arm!="tuned") next
+  if(st!="ok") next
+  key=bd"|"arm"|"exp"|"iv
+  cnt[key]++
+} END { for(k in cnt) print k"  n="cnt[k] }' runs/runlog.jsonl | sort
+awk: line 2: syntax error at or near =
+awk: line 6: syntax error at or near ==
+awk: line 7: syntax error at or near else
+awk: line 13: syntax error at or near |
+> build · mimo-v2.6-pro
+[0m$ [0mawk '{
+  n=split($0,a,"\""); arm=""; bd=""; lab=""; st=""
+  for(i=2;i<=n;i+=2){
+    if(a[i]=="arm"&&arm=="") arm=a[i+2]
+    else if(a[i]=="budget"&&bd=="") bd=a[i+2]
+    else if(a[i]=="experiment"&&lab=="") lab=a[i+2]
+    else if(a[i]=="status"&&st=="") st=a[i+2]
+  }
+  if(index($0,"\"inner_val\"")>0) iv="inner80" else iv="no-inner"
+  if(arm!="grid"&&arm!="tuned") next
+  if(st!="ok") next
+  key=bd"|"arm"|"lab"|"iv
+  cnt[key]++
+} END { for(k in cnt) print k"  n="cnt[k] }' runs/runlog.jsonl | sort
+awk: line 9: syntax error at or near else
+> build · mimo-v2.6-pro
+[0m$ [0mawk '{
+  n=split($0,a,"\""); arm=""; bd=""; lab=""; st=""
+  for(i=2;i<=n;i+=2){
+    if(a[i]=="arm"&&arm=="") arm=a[i+2]
+    else if(a[i]=="budget"&&bd=="") bd=a[i+2]
+    else if(a[i]=="experiment"&&lab=="") lab=a[i+2]
+    else if(a[i]=="status"&&st=="") st=a[i+2]
+  }
+  if(index($0,"\"inner_val\"")>0) { iv="inner80" } else { iv="no-inner" }
+  if(arm!="grid"&&arm!="tuned") next
+  if(st!="ok") next
+  key=bd"|"arm"|"lab"|"iv
+  cnt[key]++
+} END { for(k in cnt) print k"  n="cnt[k] }' runs/runlog.jsonl | sort
+fraction_1.0|grid|E1b|no-inner  n=120
+fraction_1.0|grid|E1c|no-inner  n=480
+fraction_1.0|grid|E1|inner80  n=240
+fraction_1.0|grid|E2|inner80  n=240
+fraction_1.0|tuned|E1|no-inner  n=40
+fraction_1.0|tuned|E2|no-inner  n=40
+per_class_5|grid|E1b|no-inner  n=360
+per_class_5|grid|E1|no-inner  n=240
+per_class_5|tuned|E1|no-inner  n=40
+per_class_5|tuned|E2|no-inner  n=40
+> build · mimo-v2.6-pro
+All arms are 3-seed except `grid`/`tuned`; the per-class grid has no inner split, and full-data grid is E1/E2 (inner 80%) vs E1b/E1c (100%). Now the remaining tables and recipe details:
+[0m→ [0mRead paper/generated/tab_stats_pretrain.tex 
+[0m✱ [0mGrep "5e-4|5\\times|lora.*(lr|learning)|learning rate.*(head|LoRA|lora)" [90min experiments/reviews · 1 match[0m
+> build · mimo-v2.6-pro
+Recipe lrs confirmed (r7 review). Checking "final epoch; no early stopping" and the unused `tab_main`:
+[0m✱ [0mGrep "caption|--|lora|LoRA|head" [90min paper/generated · 12 matches[0m
+[0m✱ [0mGrep "final epoch|no early stopping|early stop" [90min experiments/reviews · 2 matches[0m
+> build · mimo-v2.6-pro
+`tab_main` exists with head/LoRA rows for all five models but is never `\input` — noted for review. Now the build (fix3 recipe, fresh tree outside the repo):
+[0m$ [0mrm -rf /tmp/paperbuild4 2>/dev/null; mkdir -p /tmp/paperbuild4 && cp paper/main.tex paper/refs.bib /tmp/paperbuild4/ && cp -r paper/generated /tmp/paperbuild4/ && cd /tmp/paperbuild4 && TEXINPUTS=/tmp/texdeps: pdflatex -interaction=nonstopmode main.tex > pass1.log 2>&1; echo "pass1 exit $?"; TEXINPUTS=/tmp/texdeps: bibtex main > bibtex.log 2>&1; echo "bibtex exit $?"; TEXINPUTS=/tmp/texdeps: pdflatex -interaction=nonstopmode main.tex > pass2.log 2>&1; echo "pass2 exit $?"; TEXINPUTS=/tmp/texdeps: pdflatex -interaction=nonstopmode main.tex > pass3.log 2>&1; echo "pass3 exit $?"
+pass1 exit 0
+bibtex exit 0
+pass2 exit 0
+pass3 exit 0
+> build · mimo-v2.6-pro
+Build complete. Collecting diagnostics (errors, undefined refs, overfull boxes, page count):
+[0m$ [0mcd /tmp/paperbuild4 && echo "errors: $(grep -c '^!' main.log)"; grep -n 'undefined\|Undefined\|multiply defined\|Warning' main.log | head -n 15; echo "--- overfull ---"; grep -n 'Overfull\|Underfull' main.log | head -n 10; echo "--- output ---"; grep -n 'Output written' main.log; echo "--- bibtex ---"; grep -i 'warning\|error' bibtex.log | head -n 8; which pdftotext
+errors: 0
+--- overfull ---
+--- output ---
+410:Output written on main.pdf (6 pages, 241482 bytes).
+--- bibtex ---
+/usr/bin/pdftotext
+> build · mimo-v2.6-pro
+Clean log. Now locating the body/references page split:
+[0m$ [0mcd /tmp/paperbuild4 && pdftotext main.pdf main.txt && awk 'BEGIN{p=1} /\f/{p++} /References|Limitations|Related work|Cost\./{print p": "$0}' main.txt | head -n 12
+4: Cost. Across all datasets, budgets and seeds, full fine-tuning of the five models took 17.1 GPU-hours and
+4: Related work
+4: Limitations
+4: References
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/paperbuild4 && pdftotext -layout -f 4 -l 4 main.pdf - | awk '/References/{print "References at line "NR" of "tot} {lines[NR]=$0} END{print "total lines "NR; for(i=1;i<=NR;i++) if(lines[i] ~ /References/) print "  ["i"] "lines[i]}' ; pdftotext -layout -f 4 -l 4 main.pdf - | tail -n 22
+References at line 50 of 
+total lines 60
+  [50] References
+bound on tuning, and RocketPFN as the reference. Auer et al. [3] use frozen forecasting models as zero-shot
+feature extractors, and Xu et al. [19] report that specialised foundation models in several domains do not
+beat well-tuned supervised baselines.
+
+
+5    Limitations
+Twenty datasets give limited power; the intervals above, not the point estimates, carry our claims. Scores
+come from a held-out part of the training split; the official test splits are reserved for a preregistered confir-
+matory study on a larger set of datasets. The from-scratch control exists for three of the five models.
+
+
+References
+ [1] Abdul Fatir Ansari, Lorenzo Stella, Caner Turkmen, Xiyuan Zhang, Pedro Mercado, Huibin Shen, Olek-
+     sandr Shchur, Syama Sundar Rangapuram, Sebastian Pineda Arango, Shubham Kapoor, Jasper Zschieg-
+     ner, Danielle C. Maddix, Hao Wang, Michael W. Mahoney, Kari Torkkola, Andrew Gordon Wilson,
+     Michael Bohlke-Schneider, and Yuyang Wang. Chronos: Learning the language of time series. Trans-
+     actions on Machine Learning Research, 2024. URL https://openreview.net/forum?id=gerNCVqqtR.
+
+
+
+                                                              4
+> build · mimo-v2.6-pro
+All checks are complete. Writing the review file now:
+[0m← [0mWrite experiments/reviews/paper_r2.md
+Created file successfully: experiments/reviews/paper_r2.md
+> build · mimo-v2.6-pro
+One provenance slip in the file to correct (the fix3 §4 correction is commit `aad84e9`, not `a989831`):
+[0m✗ [0mEdit experiments/reviews/paper_r2.md failed
+[91m[1mError: [0mCould not find oldString in experiments/reviews/paper_r2.md. It must match exactly, including whitespace and indentation.
+
+The closest lines in the file:
+138:   but the correction's ranks are now stale after the E2c rerun (review 14).
+> build · mimo-v2.6-pro
+[0m→ [0mRead experiments/reviews/paper_r2.md [90m[limit=8, offset=133][0m
+> build · mimo-v2.6-pro
+[0m← [0mEdit experiments/reviews/paper_r2.md
+Index: experiments/reviews/paper_r2.md
+===================================================================
+--- experiments/reviews/paper_r2.md
++++ experiments/reviews/paper_r2.md
+@@ -133,9 +133,9 @@
+ - r1 review 14: FIXED ("weakly negatively associated", p-values shown; see review 9 for residue).
+ - r1 review 19: FIXED ("No selection rule that does not see the evaluation split can exceed it.";
+   "Random weights alone do not explain the result, however."; the "i.e. level with" parenthetical is
+   gone); residue in review 13.
+-- r1 review 21 (fix3 §4 record): FIXED (commit `a989831`... correction of record added by `aad84e9`);
++- r1 review 21 (fix3 §4 record): FIXED (correction of record added by commit `aad84e9`);
+   but the correction's ranks are now stale after the E2c rerun (review 14).
+ 
+ REVIEW:
+ 
+
+> build · mimo-v2.6-pro
+BUILD: pages 4 of body (ends ~80% down p. 4 with Section 5; References p. 4–6; PDF total 6); errors: none (0 `^!`, no undefined refs/cites/macros, bibtex 0 warnings, overfull/underfull 0).
+
+FACTS: 58 checked; wrong: 3 — "the other four models … more than one critical difference behind RocketPFN" -> false for Chronos-Bolt (rank gap 4.40−2.40 = 2.00 < CD 2.014, `provenance.md` fig_cd); "Every arm is run with \numNSeeds{} seeds" -> the unreported `tuned` retrain arm is also seed-0-only (run ledger; true for every reported arm and baselines, seeds 0–2); "Every setting is trained on all training data of its budget" -> true only of the settings that count in the oracle — the full-data sweep also ran 480 inner-80% grid cells (E1/E2), excluded per `tab_oracle`/provenance. Plus 4 unverifiable in the cited sources.
+
+REVIEW: 14 items — 3 major, 11 minor. Full review and r1 item-by-item status in `experiments/reviews/paper_r2.md`.

@@ -107,3 +107,291 @@ discovery_report.md
 git_identity_check.txt
 > build · glm-5.3
 All small enough to commit. Logging step 0 and committing the audited state (runs, paper v4 text fixes, untracked evidence artifacts) with explicit paths.
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && printf '%s | step 0 | opencode-go/glm-5.3-flash#low | done | audits/step0 (pre-commit) | no partial edits in tor/scripts/tests; +5 runlog/results lines = real E2 UniShape HandOutlines OOM-recovery runs; main.tex = prior v4 fixes\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> experiments/agent_logs/orchestrator.log && git add runs/runlog.jsonl experiments/results.jsonl && git commit -m "runs: E2 UniShape HandOutlines OOM-recovery records (5 runs)" && git add paper/main.tex && git commit -m "paper: apply v4 text fixes from review r1 (pre-pause state)" && git add experiments/reviews/paper-assets_r3.md experiments/reviews/phase1-pilot_final_r1.md experiments/reviews/phase1-pilot_final_r2.md experiments/reviews/phase1-pilot_r1.md experiments/reviews/phase1-pilot_r2.md experiments/reviews/phase1-pilot_r3.md experiments/reviews/phase1-pilot_r4.md experiments/reviews/phase1-pilot_r5.md experiments/reviews/phase1-pilot_r6.md experiments/reviews/phase1-pilot_r7.md experiments/reviews/phase1-pilot_task1_impl.md experiments/reviews/phase1-pilot_task2_impl.md experiments/reviews/phase1-pilot_task3_impl.md experiments/logs experiments/setup && git commit -m "reviews/logs: commit untracked pilot review verdicts and launcher logs" && git status --short && git log --oneline -n 4
+[phase1-pilot bf848bb] runs: E2 UniShape HandOutlines OOM-recovery records (5 runs)
+ 2 files changed, 10 insertions(+)
+[phase1-pilot f4b2ef1] paper: apply v4 text fixes from review r1 (pre-pause state)
+ 1 file changed, 42 insertions(+), 32 deletions(-)
+[phase1-pilot 829906d] reviews/logs: commit untracked pilot review verdicts and launcher logs
+ 23 files changed, 874 insertions(+)
+ create mode 100644 experiments/logs/e1b_gpucheck.txt
+ create mode 100644 experiments/logs/orchestrator.out
+ create mode 100644 experiments/logs/pilot-dry_gpucheck.txt
+ create mode 100644 experiments/logs/pilot-dry_summary.md
+ create mode 100644 experiments/logs/pilot-full_gpucheck.txt
+ create mode 100644 experiments/logs/signal2-dry_gpucheck.txt
+ create mode 100644 experiments/logs/signal2-dry_summary.md
+ create mode 100644 experiments/logs/signal2-full_gpucheck.txt
+ create mode 100644 experiments/reviews/paper-assets_r3.md
+ create mode 100644 experiments/reviews/phase1-pilot_final_r1.md
+ create mode 100644 experiments/reviews/phase1-pilot_final_r2.md
+ create mode 100644 experiments/reviews/phase1-pilot_r1.md
+ create mode 100644 experiments/reviews/phase1-pilot_r2.md
+ create mode 100644 experiments/reviews/phase1-pilot_r3.md
+ create mode 100644 experiments/reviews/phase1-pilot_r4.md
+ create mode 100644 experiments/reviews/phase1-pilot_r5.md
+ create mode 100644 experiments/reviews/phase1-pilot_r6.md
+ create mode 100644 experiments/reviews/phase1-pilot_r7.md
+ create mode 100644 experiments/reviews/phase1-pilot_task1_impl.md
+ create mode 100644 experiments/reviews/phase1-pilot_task2_impl.md
+ create mode 100644 experiments/reviews/phase1-pilot_task3_impl.md
+ create mode 100644 experiments/setup/discovery_report.md
+ create mode 100644 experiments/setup/git_identity_check.txt
+829906d reviews/logs: commit untracked pilot review verdicts and launcher logs
+f4b2ef1 paper: apply v4 text fixes from review r1 (pre-pause state)
+bf848bb runs: E2 UniShape HandOutlines OOM-recovery records (5 runs)
+f5e50fc docs: migrate to research management system
+> build · glm-5.3
+Tree is clean; step 0 complete. Now step 1 (implementer). Checking the UTC time first for the DeepSeek cost-window rule:
+[0m$ [0mdate -u +"%Y-%m-%dT%H:%M:%SZ %A"
+2026-11-28T03:29:48Z Saturday
+> build · glm-5.3
+Saturday, so the DeepSeek weekday cost window doesn't apply — dispatching the primary implementer with the ready prompt as written.
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && opencode run --auto -m opencode-go/deepseek-v4.1-flash#high --title "step1-e2b-implement" -f experiments/specs/next-01-e2b-implement.prompt.md "Follow the attached instructions exactly." > /tmp/orch/step1-e2b-implement.out 2>&1; echo "EXIT=$?"
+EXIT=0
+> build · glm-5.3
+[0m$ [0mtail -n 25 /tmp/orch/step1-e2b-implement.out
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && git config user.name && git config user.email
+Hadar Cohen
+hal.nls@gmail.com
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && git add tor/signal/signal2.py tor/signal/pilot.py tests/test_signal2_run.py && git commit -m "signal2: implement E2b pilot arms and seeds for MOMENT-large and UniShape" && git log --oneline -n 1
+[phase1-pilot fad3bad] signal2: implement E2b pilot arms and seeds for MOMENT-large and UniShape
+ 3 files changed, 278 insertions(+), 13 deletions(-)
+fad3bad signal2: implement E2b pilot arms and seeds for MOMENT-large and UniShape
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && git add scripts/paper/make_assets.py tests/test_paper_assets.py paper/refs.bib && git commit -m "paper: unify probe-gain pairing and extend assets for five-model arms" && git log --oneline -n 2 && git status --short
+[phase1-pilot 18b1137] paper: unify probe-gain pairing and extend assets for five-model arms
+ 3 files changed, 238 insertions(+), 91 deletions(-)
+18b1137 paper: unify probe-gain pairing and extend assets for five-model arms
+fad3bad signal2: implement E2b pilot arms and seeds for MOMENT-large and UniShape
+ M experiments/logs/orchestrator.out
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && TOR_CACHE=/mnt5/home/hadar/tor-cache /mnt5/home/hadar/envs/tor/bin/python -m pytest tests/test_probes.py::test_timeout_includes_partial_progress -q 2>&1 | tail -3
+.                                                                        [100%]
+1 passed in 32.83s
+> build · deepseek-v4.1-flash
+STATUS: DONE_WITH_CONCERNS
+COMMITS: fad3bad, 18b1137
+E2B_CELLS: 800 primary cells (+160 derived ft_tabpfn records = 960 new records)
+TESTS: 303/304 passed in the fast suite; the one failure is the pre-existing `test_probes.py::test_timeout_includes_partial_progress` timeout flake, which passes standalone (all changed-area tests pass).
+> build · glm-5.3
+Step 1: DONE_WITH_CONCERNS (the one failing test is a pre-existing standalone-passing flake). Two commits: `fad3bad` (E2b in signal2) and `18b1137` (assets fixes). Logging step 1 and writing the step-2 reviewer prompt (different family: MiMo vs DeepSeek implementer).
+[0m← [0mWrite /tmp/orch/step2-review.prompt.md
+Created file successfully: /tmp/orch/step2-review.prompt.md
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && printf '%s | step 1 | opencode-go/deepseek-v4.1-flash#high | done_with_concerns | fad3bad,18b1137 | E2b implemented (800 primary +160 derived cells); assets pairing unified; tests 303/304 (1 pre-existing flake)\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> experiments/agent_logs/orchestrator.log
+(no output)
+> build · glm-5.3
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && opencode run --auto -m opencode-go/mimo-v2.6-pro --title "step2-e2b-review" -f /tmp/orch/step2-review.prompt.md "Follow the attached instructions exactly." > /tmp/orch/step2-review.out 2>&1; echo "EXIT=$?"
+EXIT=0
+> build · glm-5.3
+[0m$ [0mtail -n 20 /tmp/orch/step2-review.out && wc -l /mnt5/home/hadar/tune-or-rocket/experiments/reviews/phase1-signal2_r7.md
+VERDICT: CHANGES_REQUIRED
+
+> build · mimo-v2.6-pro
+Review complete. The verdict is written to `experiments/reviews/phase1-signal2_r7.md` (the only file I wrote; working tree never modified, temp worktrees removed).
+
+```
+VERDICT: CHANGES_REQUIRED
+CELLS: 800+160 math: correct — 80 groups (2 models×20 ds×2 budgets) × 11 planned (head/lora/full seeds 0-2 + probe 1-2) = 880, minus 80 reused ok full seed-0 (runlog: 80/80 ok; probe seed-0 not planned) = 800 primary (head 240 + lora 240 + full 1-2: 160 + probe 1-2: 160); derived ft_tabpfn = 160 (full seeds 1-2) = 960
+SCOPE: files touched ok — fad3bad: tests/, tor/signal/{pilot,signal2}.py; 18b1137: scripts/paper/, tests/, paper/refs.bib; no unexpected files
+GATES: existing gates/keys/hashes unaffected: yes — pilot.py changes are defaults-only (batch/kind params); run_cell, configs, run ids untouched; gates filter experiment=="E1/E2/E3" so E2b records cannot move verdicts; E2b keys carry experiment="E2b" (no collision); reuse by (model,dataset,budget,arm,seed,heldout) identity, E2 records never rewritten
+R1_ITEMS: 7 fixed (one seed-mean probe-gain definition feeds ProbeRand* macros + tab_pretrain; ProbeGain* family deleted, unreferenced) | 9 fixed (captions free of E1/E2 codes, test-pinned) | 17 fixed (all notes stripped; MultiRocket-Hydra entry deleted, cited 0×; plain "Model card" kept) | 21 open (fix3.md §4 untouched, outside commit scope)
+TESTS: 303 passed / 1 failed (test_probes.py::test_timeout_includes_partial_progress); flake confirmed yes — fails/passes standalone at identical HEAD under differing host load (~85-90), passes at parent and at HEAD in a /tmp worktree; test imports nothing either commit touches
+CHANGES:
+ 1. tor/signal/signal2.py: thread post=split_ft_tabpfn through run_oom_accum / the --oom-retry-accum branch — today an accum-recovered full cell never emits its arm:"ft_tabpfn" sibling, violating the addendum's "no cell may be missing" (UniShape full is the OOM-prone case); add a test
+ 2. tests/test_signal2_run.py: restore def test_tuned_cell_uses_selected_lr_and_epochs(monkeypatch) — the commit replaced its def line, orphaning its body inside test_e2b_probe_cell_uses_the_seed_matched_probe (existing test deleted/merged)
+ 3. Add a main(["--dry-run","--only","E2b",...]) test (fake runner, e1b-style) pinning plan + post-split wiring through main()
+ 4. Get a ruling on ft_tabpfn seed 0 for moment-large/unishape: reused full seed-0 records carry no nested ft_tabpfn (0/91 in runlog), so the derived arm has 2 seeds vs the addendum's "…(+ derived ft_tabpfn) for seeds 0,1,2" / "every arm … 3 seeds" — either record missing:<reason> + soften the paper claim, or authorize rerunning the 80 seed-0 full cells
+ 5. Close paper_r1 item 21: correct/retract experiments/reviews/paper-assets_fix3.md §4 (inverted fig_cd ranks) — separate prose change
+NOTES: Recipe identity verified (pilot lr/epoch rule/Recipe/train_epochs identical, incl. nested ft_tabpfn on full); --dry-run wiring verified statically + at plan level (not executed: it launches real training); no TOR_PHASE/test-split/secrets exposure. F1+F2 are the launch blockers; F3 needs a ruling before the paper claims 3 seeds per arm.
+```
+203 /mnt5/home/hadar/tune-or-rocket/experiments/reviews/phase1-signal2_r7.md
+> build · glm-5.3
+CHANGES_REQUIRED — round 1 of max 2. Items 1–3 are code fixes; item 4 may need a ruling. Let me read the E2b addendum to check the exact requirement before deciding.
+[0m✱ [0mGrep "Addendum 2026-11-27" [90min experiments/specs/phase1-signal2.md · 2 matches[0m
+> build · glm-5.3
+[0m→ [0mRead experiments/specs/phase1-signal2.md [90m[limit=40, offset=94][0m
+> build · glm-5.3
+The addendum indeed requires "every arm ... 3 seeds" with "no cell may be missing" while also forbidding reruns of existing ok cells — that's the tension the reviewer flagged in item 4. Let me check the relevant `paper_r1.md` items before writing the round-2 fix prompt.
+[0m✱ [0mGrep "^(7|9|17|21)[.)]" [90min experiments/reviews/paper_r1.md · 6 matches[0m
+> build · glm-5.3
+[0m→ [0mRead experiments/reviews/paper_r1.md [90m[limit=10, offset=185][0m
+> build · glm-5.3
+Full picture confirmed. Item 21 says fix3 §4 inverted the fig_cd ranks (figure/numbers/provenance agree; only the fix3 record is wrong). Now dispatching round 2 to the implementer: fix launch blockers 1–3, investigate item 4 without any rerun or recipe change, and append a dated correction to fix3 §4 (item 5).
+[0m← [0mWrite /tmp/orch/step1r2-fix.prompt.md
+Created file successfully: /tmp/orch/step1r2-fix.prompt.md
+> build · glm-5.3
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && opencode run --auto -m opencode-go/deepseek-v4.1-flash#high --title "step1r2-e2b-fixes" -f /tmp/orch/step1r2-fix.prompt.md "Follow the attached instructions exactly." > /tmp/orch/step1r2-fix.out 2>&1; echo "EXIT=$?"
+EXIT=0
+> build · glm-5.3
+[0m$ [0mtail -n 15 /tmp/orch/step1r2-fix.out && cd /mnt5/home/hadar/tune-or-rocket && git log --oneline -n 5 && git status --short
+1 failed, 307 passed, 85 deselected, 25 warnings in 1282.39s (0:21:22)
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && TOR_CACHE=/mnt5/home/hadar/tor-cache /mnt5/home/hadar/envs/tor/bin/python -m pytest tests/test_probes.py::test_timeout_includes_partial_progress -q 2>&1 | tail -5
+.                                                                        [100%]
+1 passed in 22.33s
+> build · deepseek-v4.1-flash
+STATUS: DONE_WITH_CONCERNS
+
+COMMITS: 64c8e22, 55bff36, aad84e9
+
+ITEM4: missing: the 80 reused ok seed-0 `full` E2 records for MOMENT-large/UniShape carry no nested `extra["ft_tabpfn"]` (the E2 `_run_full` path predates `derive_ft`; 0 of the 91 such records has one) and the fine-tuned model itself is not persisted (`run_cell`/`_run_finetune` keep only accuracy/losses and save no weights), while `_run_ft_tabpfn` needs the trained copy's backbone (`adapter._backbone = model.backbone`) to embed before TabPFN. There is therefore no stored artifact that a recipe-exact post-hoc run of `split_ft_tabpfn` (`{**cfg, "arm": "ft_tabpfn"}`) could consume — the derivation is only possible inside the cell that trains the full arm. Plan left unchanged (no derivation implemented, no record/key touched, nothing rerun).
+
+STRICT_OUTLOOK: pass. Right now `missing_cells` lists exactly 12 (model, arm, budget) entries — moment-large and unishape `head`, `lora`, `ft_tabpfn` at both budgets, 20 datasets absent each. With E2b run, `head`/`lora` come from seeds 0–2 (44 planned cells per model per budget) and `ft_tabpfn` from the derived siblings of `full` seeds 1,2 (plus seed 0 wherever no E2 cell is reused), so every (model, arm, budget, dataset) of `main_models × MAIN_ARMS` (five models × probe/head/lora/full/ft_tabpfn, both budgets) is present; `--strict` checks dataset coverage per (model, arm, budget), not seed counts, so the two-seed `ft_tabpfn` arm does not fail it. The only cells that could still be missing are those tied to a failed E2b `full` cell (then `full` and `ft_tabpfn` disappear together for that dataset/budget).
+
+TESTS: 307/308 (+1 known flake: `tests/test_probes.py::test_timeout_includes_partial_progress` failed in the full run, passed standalone once, 22.3 s — confirmed host-load flake, not a regression; all changed-area tests in `tests/test_signal2_run.py` pass, 39/39)
+aad84e9 reviews: correct the inverted average ranks in paper-assets fix3 section 4
+55bff36 tests: cover accum-path ft_tabpfn split, restore tuned-cell test, add E2b dry-run test
+64c8e22 signal2: apply the ft_tabpfn derived-arm split on the accumulation-recovery path
+18b1137 paper: unify probe-gain pairing and extend assets for five-model arms
+fad3bad signal2: implement E2b pilot arms and seeds for MOMENT-large and UniShape
+ M experiments/logs/orchestrator.out
+?? experiments/reviews/phase1-signal2_r7.md
+> build · glm-5.3
+Round 2 fixes complete (`64c8e22`, `55bff36`, `aad84e9`). Item 4 outcome: seed-0 `ft_tabpfn` is genuinely `missing` (weights never persisted in reused E2 runs; no recipe-exact derivation possible) — a fact to carry into the fact-check and final report. `--strict` checks dataset coverage per (model, arm, budget), not seed counts, so the outlook is pass. Now dispatching review round 2 (final round) to the same reviewer family.
+[0m← [0mWrite /tmp/orch/step2r2-review.prompt.md
+Created file successfully: /tmp/orch/step2r2-review.prompt.md
+> build · glm-5.3
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && opencode run --auto -m opencode-go/mimo-v2.6-pro --title "step2r2-e2b-review" -f /tmp/orch/step2r2-review.prompt.md "Follow the attached instructions exactly." > /tmp/orch/step2r2-review.out 2>&1; echo "EXIT=$?"
+EXIT=0
+> build · glm-5.3
+[0m$ [0mtail -n 14 /tmp/orch/step2r2-review.out
+`--oom-retry-accum --only E2b [--timeout 21600]`) is safe, accum-recovered cells included.
+
+ROUND2_VERDICT: CHANGES_REQUIRED
+> build · mimo-v2.6-pro
+Round 2 appended to `experiments/reviews/phase1-signal2_r7.md`. Final report:
+
+```
+ROUND2_VERDICT: CHANGES_REQUIRED
+ITEMS: 1: open — bare --oom-retry-accum (HANDOFF step 3 / oom-accum_impl.md) runs with post=None (E2B not in default only), so accum-recovered E2b full cells still emit no ft_tabpfn sibling (F1 recurrence); 2: closed; 3: closed; 4: closed; 5: closed
+STRICT: outlook confirmed pass — missing_cells checks dataset-set coverage per (model, arm, budget), never seed counts, so 2-seed ft_tabpfn passes
+TESTS: fast suite 308 passed / 85 deselected (12m53s, 0 failures; all changed-area tests pass); flake standalone FAIL 24.7s, FAIL 34.4s, PASS 20.9s on identical code (passed in suite) — confirmed host-load flake, not a regression
+CHANGES: 1. Fire split_ft_tabpfn on recovery invocations regardless of --only (unconditional post in main(), or explicit in both recovery branches); acceptable alternative: mandate --only E2b on every recovery command in the step-3 prompt/docs; 2. Pin with a test: bare --oom-retry-accum (default only) still splits a recovered E2b full record
+NOTES: Item 1's derivation itself is correct and leak-free (same split_ft_tabpfn; fresh extra; original config; two tests pin it) — only the invocation gate is open. Nested ft_tabpfn survives in the recovered record's extra, so any sibling lost to the gate is repairable post-hoc. Items 2–5 verified closed; nothing rerun or touched (runlog/results mtimes predate all three commits); no gate in phase1-signal2.md affected (gates filter on their own experiment tag; keys carry experiment="E2b").
+```
+> build · glm-5.3
+Review round 2 closed items 2–5 and confirmed the `--strict` outlook; one narrow item remains: bare `--oom-retry-accum` (without `--only E2b`) wouldn't emit the ft_tabpfn sibling. The reviewer explicitly offered an acceptable alternative — mandate `--only E2b` on every recovery command. Two review rounds are exhausted, so per policy I decide: adopt the procedure constraint (no further code change; avoids any risk of touching non-E2b records). I'll record this and mandate it in the step-3 prompt. Let me read the execution workflow first.
+[0m→ [0mRead WORKFLOWS/experiment-execution.md 
+> build · glm-5.3
+Recording the gate disposition and committing the verdict file, then dispatching step 3 (ops: GPU check, dry run, detached launch).
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && printf '%s | step 1r2 | opencode-go/deepseek-v4.1-flash#high | done_with_concerns | 64c8e22,55bff36,aad84e9 | r7 items 1-3,5 fixed; item4: ft_tabpfn seed0 missing (weights not persisted, no post-hoc derivation); strict outlook pass\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> experiments/agent_logs/orchestrator.log && printf '%s | step 2 | opencode-go/mimo-v2.6-pro | changes_required->closed_by_procedure | experiments/reviews/phase1-signal2_r7.md | items 2-5 closed; item1 narrow residue (bare accum lacks post) resolved by orchestrator ruling: all step-3 recovery commands must carry --only E2b\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> experiments/agent_logs/orchestrator.log && git add experiments/reviews/phase1-signal2_r7.md && git commit -m "reviews: signal2 E2b implementation review r7 (rounds 1-2)" && git log --oneline -n 1
+[phase1-pilot 66b0740] reviews: signal2 E2b implementation review r7 (rounds 1-2)
+ 1 file changed, 342 insertions(+)
+ create mode 100644 experiments/reviews/phase1-signal2_r7.md
+66b0740 reviews: signal2 E2b implementation review r7 (rounds 1-2)
+> build · glm-5.3
+[0m← [0mWrite /tmp/orch/step3-launch.prompt.md
+Created file successfully: /tmp/orch/step3-launch.prompt.md
+> build · glm-5.3
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && opencode run --auto -m opencode-go/glm-5.3-flash#low --title "step3-e2b-launch" -f /tmp/orch/step3-launch.prompt.md "Follow the attached instructions exactly." > /tmp/orch/step3-launch.out 2>&1; echo "EXIT=$?"
+Command moved to the background (shell ID: sh_220c3f206001VeRXweVY7q80SQ).
+PID: 2557945
+Output is streaming to: /home/hadar/.local/share/opencode/shell/cba7766c240d3da86ce9058e793d8c7a654aa959/sh_220c3f206001VeRXweVY7q80SQ.out
+
+The command did not finish within its timeout of 3600 seconds and was moved to the background. Do not start another copy while it is running.
+> build · glm-5.3
+The step-3 launch agent is still running after the 1-hour foreground window (likely the GPU check/lease or dry run is slow) and has moved to the background. I'll be notified when it completes; no polling. Current status while waiting:
+
+- **Step 0** — done: state audited (no partial edits in `tor/`, `scripts/paper/`, `tests/`), the +5 runlog/results lines were real E2 OOM-recovery runs; committed as `bf848bb`, `f4b2ef1` (paper v4 fixes), `829906d` (untracked reviews/logs).
+- **Step 1** — done with concerns: E2b implemented (`fad3bad`), assets pairing/captions/refs fixes (`18b1137`), review fixes (`64c8e22`, `55bff36`, `aad84e9`); 800 planned cells + 160 derived; ft_tabpfn seed-0 for MOMENT-large/UniShape is `missing` (weights never persisted; no recipe-exact derivation exists).
+- **Step 2** — gate closed after 2 review rounds (verdict `experiments/reviews/phase1-signal2_r7.md`, committed `66b0740`): launch approved with the binding constraint that every recovery invocation carries `--only E2b` (my disposition of the reviewer's one residual item, documented in `experiments/agent_logs/orchestrator.log`).
+- **Step 3** — in progress: ops agent doing GPU check, `--only E2b --dry-run` verification, then detached nohup launch.
+[0m$ [0msleep 240
+Command moved to the background (shell ID: sh_220fb1e30001599vAYBP4twaen).
+PID: 2615921
+Output is streaming to: /home/hadar/.local/share/opencode/shell/cba7766c240d3da86ce9058e793d8c7a654aa959/sh_220fb1e30001599vAYBP4twaen.out
+
+The command did not finish within its timeout of 120 seconds and was moved to the background. Do not start another copy while it is running.
+> build · glm-5.3
+Waiting for the step-3 launch agent to complete — I'll be resumed automatically when it finishes, then I'll verify the launch, start the PID wait-loop for the E2b GPU chain, and proceed to the post-run steps (commit runs, `signal2_report`, `make_assets --strict`, then the step-4 fact-check).
+[90mwaiting for 2 background jobs[0m
+> build · glm-5.3
+[0m$ [0mtail -n 40 /mnt5/home/hadar/.local/share/opencode/shell/cba7766c240d3da86ce9058e793d8c7a654aa959/sh_220c3f206001VeRXweVY7q80SQ.out 2>/dev/null; echo ---; ls /mnt5/home/hadar/tune-or-rocket/experiments/pids/ 2>/dev/null; cat /mnt5/home/hadar/tune-or-rocket/experiments/pids/e2b-chain.pid 2>/dev/null
+---
+accum2.pid
+e1b.pid
+e1c.pid
+orchestrator.pid
+pilot-dry.pid
+pilot-full.pid
+signal2-dry.pid
+signal2-full.pid
+> build · glm-5.3
+[0m$ [0mtail -n 30 /tmp/orch/step3-launch.out; echo "---SIZE---"; du -h /tmp/orch/step3-launch.out
+identities = {(cfg["model"], cfg["budget"], cfg["arm"], cfg["seed"]) for cfg in seen}
+    assert ("moment-large", "fraction_1.0", "full", 0) not in identities  # reused E2 cell
+    assert ("unishape", "fraction_1.0", "full", 0) in identities  # nothing to reuse
+
+    lines = [json.loads(line) for line in results.read_text().splitlines()]
+    planned_full = {(cfg["model"], cfg["budget"], cfg["seed"]) for cfg in seen
+                    if cfg["arm"] == "full"}
+    derived = {(line["params"]["model"], line["params"]["budget"], line["params"]["seed"])
+               for line in lines if line["params"]["arm"] == "ft_tabpfn"}
+    # main() wires the split hook: every full cell run by E2b yields its ft_tabpfn sibling,
+    # and nothing else does.
+    assert len(planned_full) == 11
+    assert derived == planned_full
+    assert ("moment-large", "fraction_1.0", 0) not in derived
+    assert len(lines) == len(seen) + len(planned_full)
+    assert all(line["exp_id"] == "phase1-signal2" for line in lines)
+    # The reused E2 record is untouched and unrerun.
+    logged = read_all(runlog)
+    assert logged[0].run_id == "e2-full-0" and logged[0].config == reused_cfg
+> build · glm-5.3-flash
+The dry run is still streaming in the background (it scans the full runlog to plan reuse). Expected plan, per the pinned test (`test_dry_run_only_e2b_plans_pilot_arms_and_splits_ft_tabpfn`) and the prompt: 2 models × 2 budgets × 20 datasets × 10 new cells (head 0–2, lora 0–2, full 1–2, probe 1–2) = **800 primary**, plus 80 reused E2 seed-0 full cells, plus 160 derived ft_tabpfn siblings. The chain script (`experiments/e2b-chain.sh`) and config (`experiments/configs/e2b.yaml`) are written and the launcher is chmod +x'd. I'll continue with launch verification once the dry run completes.
+[0m$ [0mtail -c 3000 /home/hadar/.local/share/opencode/shell/cba7766c240d3da86ce9058e793d8c7a654aa959/sh_220c46011001nLmssv7qCNs6jl.out
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+> build · glm-5.3-flash
+[0m$ [0mgrep -v Warning /home/hadar/.local/share/opencode/shell/cba7766c240d3da86ce9058e793d8c7a654aa959/sh_220c46011001nLmssv7qCNs6jl.out | grep -v "warnings.warn" | head -40
+(no output)
+> build · glm-5.3-flash
+The dry run is still in progress (it's loading model assets to verify availability; plan output hasn't printed yet). I'll wait for it to finish before launching — nothing else depends on it. Pausing here; I'll resume with the plan verification and detached launch as soon as the dry run completes.
+[90mwaiting for 1 background job[0m
+---SIZE---
+36K	/tmp/orch/step3-launch.out
+> build · glm-5.3
+The step-3 ops agent is progressing correctly: chain script (`experiments/e2b-chain.sh`) and config (`experiments/configs/e2b.yaml`) are written, and it's waiting for the dry run to finish (it scans the full runlog for reuse planning and loads model assets to verify availability — MOMENT-large checkpoint verification is slow). It will verify the 800-primary/160-derived plan and then launch detached. I'll be notified when the agent session completes; no further action from me until then.
+[90mwaiting for 1 background job[0m
+> build · glm-5.3
+[0m$ [0mtail -n 25 /tmp/orch/step3-launch.out
+2700283, GPU-a867db5d-e391-4ccc-825a-8443e68b59a3, 5408 MiB
+2718884, GPU-acdb7bbc-75c8-fe29-0597-7db4eaefb248, 5408 MiB
+2899682, GPU-7d513fa3-4201-a1b3-7d45-cdd984b56c57, 1564 MiB
+2901475, GPU-7d513fa3-4201-a1b3-7d45-cdd984b56c57, 282 MiB
+2108181, GPU-3e8744fb-7aff-6a5a-4d03-52ea0ae8b3a4, 5408 MiB
+    PID     ELAPSED STAT
+2899041       03:37 Sl
+> build · glm-5.3-flash
+Startup verified — the chain acquired GPU 6 (a prior holder released it) and children are loading models. Final report:
+
+---
+
+**GPU:** Geoffrey healthy GPUs 0,1,2,4,6,7 (3 & 5 broken, NVML errors). At pre-launch check all were held by other jobs (0: 268 MiB → later 4008; 1,2,4,6,7: 4–5.4 GB); lease acquired inside the run per project pattern: **yes — children 2899682/2901475 on GPU 6 (GPU-7d513fa3)**, verified via `nvidia-smi --query-compute-apps`.
+**DRYRUN:** this repo's `--dry-run` executes all cells on the single largest-pool dataset (ElectricDevices) — same semantics as precedent `signal2-dry.log`. Result: **48 records = 40 primary + 8 derived ft_tabpfn, 47 ok / 1 oom** (moment-large/lora/per_class_5; accum-recoverable). Full-plan arithmetic verified from runlog: 2 models × 2 budgets × 20 datasets × 11 cells = 880 − **80 reused ok E2 seed-0 full** = **800 primary + 160 derived** — **matches yes**.
+**CHAIN:** `experiments/e2b-chain.sh`, stage invocations verbatim:
+- `python -m tor.signal.signal2 --only E2b --timeout 7200`
+- `python -m tor.signal.signal2 --only E2b --oom-retry-accum`
+- `python -m tor.signal.signal2 --only E2b --oom-retry-accum --timeout 21600`
+
+(`$PY` = `/mnt5/home/hadar/envs/tor/bin/python`; `--only E2b` on **every** invocation, TOR_PHASE never set, TOR_CACHE set.)
+**LAUNCH:** pid **2899036** (`experiments/pids/e2b-chain.pid`); alive **yes** (kill -0, 3m37s); log startup: `=== STAGE 1 primary: --only E2b --timeout 7200 2026-11-28T11:59:12Z ===`; gpu in use **yes**.
+**STATUS_FILE:** `experiments/logs/e2b-chain.status` (written at chain end; not yet present).
+**ETA:** unknown — no tool estimate printed; orchestrator estimated moment-large ~1600 s per full ElectricDevices cell; 160 full cells dominate.
+**NEXT:** orchestrator waits on pid 2899036 / the status file, then a separate attended step verifies, commits runs, runs `signal2_report`, then `make_assets.py --strict`.
+**NOTES:** (1) Dry run appends real records by design (48 added to runlog/results, incl. 1 oom to be recovered) — flagging since the prompt implied a plan print. (2) Chain script/config/pid file are untracked; tree otherwise untouched. (3) No commits, no asset regen, no report run, per instructions.
+> build · glm-5.3
+Launch verified: chain running on GPU 6, PID 2899036, every invocation carries `--only E2b`; dry-run plan matched (800 primary + 160 derived, 80 reused). Note: this repo's `--dry-run` is a one-dataset smoke run that appends real records by design (48 added, matching the signal2-dry precedent) — those cells will be reused by the chain. Now starting the PID wait-loop in the background.
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && PID=$(cat experiments/pids/e2b-chain.pid) && printf '%s | step 3 | opencode-go/glm-5.3-flash#low | launched | pid 2899036, experiments/e2b-chain.sh | GPU 6; plan verified 800+160; chain started 2026-11-28T11:59:12Z; every invocation carries --only E2b\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> experiments/agent_logs/orchestrator.log && while kill -0 "$PID" 2>/dev/null; do sleep 1800; done; echo "CHAIN_ENDED $(date -u +%Y-%m-%dT%H:%M:%SZ)"; tail -n 5 experiments/logs/e2b-chain.status 2>/dev/null || echo "no status file"
+Command moved to the background (shell ID: sh_22209a4cd001XA8YJq8obvZs8W).
+PID: 2903421
+Output is streaming to: /home/hadar/.local/share/opencode/shell/cba7766c240d3da86ce9058e793d8c7a654aa959/sh_22209a4cd001XA8YJq8obvZs8W.out
+> build · glm-5.3
+The E2b GPU chain is running (PID 2899036, GPU 6) and my wait-loop is in the background. When the chain ends I'll be notified, then I'll dispatch the post-run agent to: verify all cells present (800 primary + 160 derived, `experiments/logs/e2b-chain.status` = ok), commit the run records, run `signal2_report`, and run `scripts/paper/make_assets.py --out paper/generated --strict` (must exit 0) — followed by the step-4 fact-check. Status so far:
+
+- **Steps 0–2 complete**: state committed clean (`bf848bb`, `f4b2ef1`, `829906d`, `fad3bad`, `18b1137`, `64c8e22`, `55bff36`, `aad84e9`, `66b0740`); review gate closed in 2 rounds with the `--only E2b`-on-every-recovery constraint.
+- **Step 3 running**: E2b chain launched detached; dry-run smoke (48 records) matched precedent semantics and will be reused by the full run.
+- **Known caveat to report at the end**: ft_tabpfn seed 0 for MOMENT-large/UniShape is `missing` (reused E2 full cells never persisted weights; no recipe-exact post-hoc derivation exists) — the paper's "every arm at 3 seeds" wording will need a user decision in the unauthorized step 5.

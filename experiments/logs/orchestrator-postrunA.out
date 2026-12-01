@@ -1,0 +1,970 @@
+[0m
+> build · glm-5.3-flash
+[0m→ [0mRead experiments/e2b-chain.sh 
+[0m$ [0mcat /mnt5/home/hadar/tune-or-rocket/experiments/logs/e2b-chain.status; git -C /mnt5/home/hadar/tune-or-rocket status --short | head -30; git -C /mnt5/home/hadar/tune-or-rocket branch --show-current
+ok
+ M experiments/logs/orchestrator.out
+ M experiments/results.jsonl
+ M reports/signal2/model_status.json
+ M runs/runlog.jsonl
+?? experiments/configs/e2b.yaml
+?? experiments/e2b-chain.sh
+?? experiments/logs/e2b-chain.status
+?? experiments/logs/orchestrator-postrun.out
+?? experiments/logs/orchestrator-postrunA.out
+phase1-pilot
+> build · glm-5.3-flash
+[0m← [0mWrite /tmp/opencode/verify_e2b.py
+Created file successfully: /tmp/opencode/verify_e2b.py
+> build · glm-5.3-flash
+[0m$ [0m/mnt5/home/hadar/envs/tor/bin/python /tmp/opencode/verify_e2b.py
+UNKNOWN arm/key: None ['config', 'config_hash', 'cost', 'extra', 'git_commit', 'kind', 'run_id', 'started', 'status', 'versions']
+latest signal2 records: 1
+primary keys: 0 ok: 0
+derived keys: 0 ok: 0
+expected: 800 primary, 160 derived
+NON-OK / MISSING records:
+> build · glm-5.3-flash
+[0m$ [0m/mnt5/home/hadar/envs/tor/bin/python - <<'EOF'
+import json, collections
+kinds = collections.Counter()
+sample = {}
+with open("/mnt5/home/hadar/tune-or-rocket/runs/runlog.jsonl") as f:
+    for line in f:
+        line=line.strip()
+        if not line: continue
+        r=json.loads(line)
+        kinds[r.get("kind")] += 1
+        if r.get("kind") not in sample:
+            sample[r.get("kind")] = r
+for k,v in kinds.items(): print(k, v)
+for k,r in sample.items():
+    print("----", k)
+    print(json.dumps(r)[:800])
+EOF
+availability 15
+probe 1241
+smoke 60
+tabpfn_limits 3
+baseline 14
+signal 288
+pilot 2401
+signal2 3707
+---- availability
+{"config": {"code_url": "https://github.com/qianlima-lab/UniShape", "family": "classification", "hf_repo": null, "name": "UniShape", "notes": "No HF repo (HF search empty). Checkpoints in GitHub repo pretrained_model_ckpt/ (finetune 56 MB, zeroshot 51 MB). No LICENSE file in repo: licence unknown, treat as all rights reserved until clarified.", "paper": "arXiv 2601.06429", "weights_url": "https://raw.githubusercontent.com/qianlima-lab/UniShape/main/pretrained_model_ckpt/unishape_checkpoint_finetune.pth"}, "config_hash": "70b4e675ba5f0c69", "cost": {}, "extra": {"available": true, "files_gb": 0.0564, "gated": false, "licence": null}, "git_commit": "8d15c03490b5e401f9bbe4f2d35249d0233cb019+dirty", "kind": "availability", "run_id": "availability-UniShape", "started": "2026-11-20T03:21:36.8872
+---- probe
+{"config": {"batch": 8, "channels": 1, "grad_ckpt": false, "length": 1500, "mode": "head", "model": "reverso", "n_series": 512, "timed_epochs": 3, "warmup_epochs": 1}, "config_hash": "320353463e939822", "cost": {"cpu_cores": 64, "gpu_model": "NVIDIA RTX A6000", "hosted": false, "load_end": 99.4013671875, "load_start": 42.64501953125, "measure_errors": ["reset_peak: RuntimeError: Invalid device argument "], "other_pids_end": [1066045], "other_pids_start": [940328], "peak_gpu_mem_mib": 137.58154296875, "shared": true, "torch_threads": 16, "wall_s": 973.3768674656749}, "extra": {"batch": 8, "channels": 1, "device": "NVIDIA RTX A6000", "epoch_times_s": [131.42971822060645, 137.97511987015605, 176.07490115240216, 175.02519246842712], "grad_ckpt": false, "inference_s_per_1000": 348.5225460911169
+---- smoke
+{"config": {"budget": ["fraction", 1.0], "dataset": "ShapeletSim", "draw": 0, "epochs": 5, "mode": "head", "model": "inceptiontime"}, "config_hash": "987d4ed3a275c574", "cost": {}, "extra": {}, "git_commit": "654e6405b91bcac9e0c41afbcc280cee490e8594", "kind": "smoke", "run_id": "smoke-inceptiontime-head-1795217126150", "started": "2026-11-20T23:25:26.461165+00:00", "status": "not_run: mode unsupported", "versions": {"aeon": "1.6.0", "chronos-forecasting": "2.3.2", "mantis-tsfm": "1.1.0", "momentfm": "0.1.4", "peft": "0.22.0", "tabpfn": "10.2.0", "timesfm": "3.0.2", "torch": "2.14.1+cu126"}}
+---- tabpfn_limits
+{"config": {"package_version": "10.2.0", "query_hosted": false}, "config_hash": "2f270ee5a4728ca7", "cost": {}, "extra": {"client_version": "0.10.1", "gpu_used": {"hosted": "none (remote)", "local": "yes when device=cuda (CPU inference capped at max_cpu_samples unless ignore_pretraining_limits)"}, "hosted": {"max_classes": null, "max_features": null, "max_samples": null, "reason": "hosted limits are served by the API at runtime (tabpfn_client.client.ServiceClient.get_settings -> ModelLimit); not queried"}, "local": {"v2": {"max_classes": 10, "max_cpu_samples": 1000, "max_features": 500, "max_samples": 10000, "reason": null}, "v2.5": {"max_classes": 10, "max_cpu_samples": 1000, "max_features": 2000, "max_samples": 50000, "reason": null}, "v3": {"max_classes": null, "max_cpu_samples": 5000, 
+---- baseline
+{"config": {"channels": 1, "hosted": false, "length": 1500, "mode": "cpu", "model": "minirocket", "n_series": 512, "threads": 36}, "config_hash": "792800e0431573dc", "cost": {"cpu_cores": 40, "gpu_model": null, "hosted": false, "load_end": 8.0263671875, "load_start": 8.0263671875, "measure_errors": [], "other_pids_end": [], "other_pids_start": [], "peak_gpu_mem_mib": null, "shared": false, "torch_threads": 40, "wall_s": 2.1070425547659397}, "extra": {"channels": 1, "device": "cpu", "fit_s": 1.7230484336614609, "fit_s_per_1000": 3.3653289719950408, "n_classes": 5, "n_features": 9996, "n_series": 512, "predict_s": 0.01213013380765915, "predict_s_per_1000": 0.023691667593084276, "raw_len": 1500, "threads": 36, "transform_s": 0.34658922627568245, "transform_s_per_1000": 0.6769320825696923}, "g
+---- signal
+{"config": {"arm": "probe", "budget": "per_class_5", "dataset": "Car", "epochs": 500, "heldout_frac": 0.3, "model": "mantisv2", "seed": 0}, "config_hash": "4e4218b516437400", "cost": {"cpu_cores": 40, "gpu_model": "NVIDIA GeForce RTX 2080 Ti", "hosted": false, "load_end": 16.64794921875, "load_start": 17.052734375, "measure_errors": [], "other_pids_end": [2582483], "other_pids_start": [], "peak_gpu_mem_mib": 67.07470703125, "shared": true, "torch_threads": 6, "wall_s": 2.012167114764452}, "extra": {"accuracy": 0.7222222222222222, "device": "cuda", "n_classes": 4, "n_heldout": 18, "n_train": 20, "probe": "StandardScaler + LogisticRegression(max_iter=1000)", "support_draw": 0}, "git_commit": "6d0f203e494377adc177217e870348cb79751e41+dirty", "kind": "signal", "run_id": "signal-Car-per_class_5
+---- pilot
+{"config": {"arm": "probe", "budget": "per_class_5", "dataset": "ElectricDevices", "grad_ckpt": false, "heldout_frac": 0.3, "model": "mantisv2", "seed": 0}, "config_hash": "62465f191e6def89", "cost": {"cpu_cores": 40, "gpu_model": "NVIDIA GeForce RTX 2080 Ti", "hosted": false, "load_end": 79.6630859375, "load_start": 81.4619140625, "measure_errors": [], "other_pids_end": [], "other_pids_start": [], "peak_gpu_mem_mib": 550.19482421875, "shared": true, "torch_threads": 6, "wall_s": 6.341883514076471}, "extra": {"accuracy": 0.5024280911468061, "device": "cuda", "n_classes": 7, "n_heldout": 2677, "n_train": 35, "probe": "StandardScaler + LogisticRegression(max_iter=1000)", "support_draw": 0}, "git_commit": "9ed1340e03d4bf73cc3a9b88816a574bd5d05dbb+dirty", "kind": "pilot", "run_id": "pilot-Elec
+---- signal2
+{"config": {"arm": "grid", "budget": "fraction_1.0", "dataset": "ElectricDevices", "epoch_multiplier": 1, "experiment": "E1", "grad_ckpt": false, "heldout_frac": 0.3, "lr": 0.0001, "model": "mantisv2", "seed": 0}, "config_hash": "050c352b932ea291", "cost": {"cpu_cores": 40, "gpu_model": "NVIDIA GeForce RTX 2080 Ti", "hosted": false, "load_end": 13.6923828125, "load_start": 10.84375, "measure_errors": [], "other_pids_end": [], "other_pids_start": [], "peak_gpu_mem_mib": 648.12353515625, "shared": false, "torch_threads": 6, "wall_s": 49.61525024846196}, "extra": {"accuracy": 0.8901755696675383, "best_epoch": 9, "best_inner_val_accuracy": 0.9015212169735789, "device": "cuda", "epoch_times_s": [4.286417197436094, 3.447884563356638, 3.5251567028462887, 3.613988108932972, 3.778215531259775, 3.69
+> build · glm-5.3-flash
+[0m$ [0mgrep -c '_config_key' /mnt5/home/hadar/tune-or-rocket/runs/runlog.jsonl; /mnt5/home/hadar/envs/tor/bin/python - <<'EOF'
+import json, collections
+exp = collections.Counter(); arms = collections.Counter()
+with open("/mnt5/home/hadar/tune-or-rocket/runs/runlog.jsonl") as f:
+    for line in f:
+        r=json.loads(line)
+        if r.get("kind")=="signal2":
+            c=r.get("config",{})
+            exp[c.get("experiment")]+=1
+            arms[(c.get("experiment"),c.get("arm"))]+=1
+print(exp)
+for k,v in sorted(arms.items()): print(k,v)
+EOF
+0
+Counter({'E2b': 948, 'E3': 602, 'E1': 560, 'E2': 556, 'E1c': 528, 'E1b': 513})
+('E1', 'grid') 480
+('E1', 'tuned') 80
+('E1b', 'grid') 513
+('E1c', 'grid') 528
+('E2', 'full') 91
+('E2', 'grid') 294
+('E2', 'probe') 82
+('E2', 'tuned') 89
+('E2b', 'ft_tabpfn') 148
+('E2b', 'full') 160
+('E2b', 'head') 240
+('E2b', 'lora') 240
+('E2b', 'probe') 160
+('E3', 'probe_random') 602
+> build · glm-5.3-flash
+[0m$ [0mhead -c 1500 /mnt5/home/hadar/tune-or-rocket/experiments/results.jsonl; echo; grep -c '_config_key' /mnt5/home/hadar/tune-or-rocket/experiments/results.jsonl
+{"duration_sec": 6.341883514076471, "exp_id": "phase1-pilot", "gpu": "NVIDIA GeForce RTX 2080 Ti", "metrics": {"accuracy": 0.5024280911468061}, "models": {"impl": "opencode-go/gpt-6-luna", "review": "opencode-go/kimi-k3.1-pro"}, "notes": "runlog run_id=pilot-ElectricDevices-per_class_5-probe-0-1795556633729", "params": {"arm": "probe", "budget": "per_class_5", "dataset": "ElectricDevices", "grad_ckpt": false, "heldout_frac": 0.3, "model": "mantisv2", "seed": 0}, "run_id": "pilot-ElectricDevices-per_class_5-probe-0-1795556633729", "status": "ok", "timestamp": "2026-11-24T21:44:03.088293+00:00"}
+{"duration_sec": 9.312242913991213, "exp_id": "phase1-pilot", "gpu": "NVIDIA GeForce RTX 2080 Ti", "metrics": {"accuracy": 0.5203586103847591}, "models": {"impl": "opencode-go/gpt-6-luna", "review": "opencode-go/kimi-k3.1-pro"}, "notes": "runlog run_id=pilot-ElectricDevices-per_class_5-head-0-1795556638818", "params": {"arm": "head", "budget": "per_class_5", "dataset": "ElectricDevices", "grad_ckpt": false, "heldout_frac": 0.3, "model": "mantisv2", "seed": 0}, "run_id": "pilot-ElectricDevices-per_class_5-head-0-1795556638818", "status": "ok", "timestamp": "2026-11-24T21:44:11.413853+00:00"}
+{"duration_sec": 15.286880187690258, "exp_id": "phase1-pilot", "gpu": "NVIDIA GeForce RTX 2080 Ti", "metrics": {"accuracy": 0.519985057900635}, "models": {"impl": "opencode-go/gpt-6-luna", "review": "opencode-go/kimi-k3.1-pro"}, "notes": "runlog run_id=pilot-ElectricDevices-per_class_5-scratch-0-1795
+0
+> build · glm-5.3-flash
+[0m✱ [0mGrep "_config_key" [90m38 matches[0m
+> build · glm-5.3-flash
+[0m→ [0mRead tor/signal/signal2_report.py [90m[limit=120, offset=30][0m
+> build · glm-5.3-flash
+[0m← [0mWrite /tmp/opencode/verify_e2b.py
+Wrote file successfully: /tmp/opencode/verify_e2b.py
+> build · glm-5.3-flash
+[0m$ [0m/mnt5/home/hadar/envs/tor/bin/python /tmp/opencode/verify_e2b.py
+unique latest keys: 3615
+primary latest cells: 960 ok: 923
+derived latest cells: 148 ok: 148
+PRIMARY by arm: {'probe': 240, 'full': 240, 'head': 240, 'lora': 240}
+  NON-OK PRIMARY: model=moment-large ds=ElectricDevices budget=per_class_5 arm=lora seed=1 status='oom' run_id=signal2-ElectricDevices-per_class_5-lora-1-1795861186453
+  NON-OK PRIMARY: model=moment-large ds=HandOutlines budget=per_class_5 arm=lora seed=2 status='oom' run_id=signal2-HandOutlines-per_class_5-lora-2-1795883815413
+  NON-OK PRIMARY: model=unishape ds=HandOutlines budget=fraction_1.0 arm=full seed=0 status='oom' run_id=signal2-HandOutlines-fraction_1.0-full-0-1795667281569
+  NON-OK PRIMARY: model=unishape ds=HandOutlines budget=fraction_1.0 arm=full seed=1 status='oom' run_id=signal2-HandOutlines-fraction_1.0-full-1-1795907663260
+  NON-OK PRIMARY: model=unishape ds=HandOutlines budget=fraction_1.0 arm=full seed=2 status='oom' run_id=signal2-HandOutlines-fraction_1.0-full-2-1795907679085
+  NON-OK PRIMARY: model=unishape ds=HandOutlines budget=fraction_1.0 arm=head seed=0 status='oom' run_id=signal2-HandOutlines-fraction_1.0-head-0-1795907562448
+  NON-OK PRIMARY: model=unishape ds=HandOutlines budget=fraction_1.0 arm=head seed=1 status='oom' run_id=signal2-HandOutlines-fraction_1.0-head-1-1795907578703
+  NON-OK PRIMARY: model=unishape ds=HandOutlines budget=fraction_1.0 arm=head seed=2 status='oom' run_id=signal2-HandOutlines-fraction_1.0-head-2-1795907595698
+  NON-OK PRIMARY: model=unishape ds=HandOutlines budget=fraction_1.0 arm=lora seed=0 status='oom' run_id=signal2-HandOutlines-fraction_1.0-lora-0-1795907612989
+  NON-OK PRIMARY: model=unishape ds=HandOutlines budget=fraction_1.0 arm=lora seed=1 status='oom' run_id=signal2-HandOutlines-fraction_1.0-lora-1-1795907630561
+  NON-OK PRIMARY: model=unishape ds=HandOutlines budget=fraction_1.0 arm=lora seed=2 status='oom' run_id=signal2-HandOutlines-fraction_1.0-lora-2-1795907647340
+  NON-OK PRIMARY: model=unishape ds=HandOutlines budget=per_class_5 arm=full seed=0 status='oom' run_id=signal2-HandOutlines-per_class_5-full-0-1795667321398
+  NON-OK PRIMARY: model=unishape ds=HandOutlines budget=per_class_5 arm=full seed=1 status='oom' run_id=signal2-HandOutlines-per_class_5-full-1-1795907892920
+  NON-OK PRIMARY: model=unishape ds=HandOutlines budget=per_class_5 arm=full seed=2 status='oom' run_id=signal2-HandOutlines-per_class_5-full-2-1795907922470
+  NON-OK PRIMARY: model=unishape ds=HandOutlines budget=per_class_5 arm=lora seed=0 status='oom' run_id=signal2-HandOutlines-per_class_5-lora-0-1795907806496
+  NON-OK PRIMARY: model=unishape ds=HandOutlines budget=per_class_5 arm=lora seed=1 status='oom' run_id=signal2-HandOutlines-per_class_5-lora-1-1795907834654
+  NON-OK PRIMARY: model=unishape ds=HandOutlines budget=per_class_5 arm=lora seed=2 status='oom' run_id=signal2-HandOutlines-per_class_5-lora-2-1795907862717
+  NON-OK PRIMARY: model=unishape ds=MixedShapesRegularTrain budget=fraction_1.0 arm=full seed=1 status='oom' run_id=signal2-MixedShapesRegularTrain-fraction_1.0-full-1-1795912950681
+  NON-OK PRIMARY: model=unishape ds=MixedShapesRegularTrain budget=fraction_1.0 arm=full seed=2 status='oom' run_id=signal2-MixedShapesRegularTrain-fraction_1.0-full-2-1795912965241
+  NON-OK PRIMARY: model=unishape ds=MixedShapesRegularTrain budget=fraction_1.0 arm=lora seed=0 status='oom' run_id=signal2-MixedShapesRegularTrain-fraction_1.0-lora-0-1795912905776
+  NON-OK PRIMARY: model=unishape ds=MixedShapesRegularTrain budget=fraction_1.0 arm=lora seed=1 status='oom' run_id=signal2-MixedShapesRegularTrain-fraction_1.0-lora-1-1795912920994
+  NON-OK PRIMARY: model=unishape ds=MixedShapesRegularTrain budget=fraction_1.0 arm=lora seed=2 status='oom' run_id=signal2-MixedShapesRegularTrain-fraction_1.0-lora-2-1795912936228
+  NON-OK PRIMARY: model=unishape ds=SemgHandGenderCh2 budget=fraction_1.0 arm=full seed=1 status='oom' run_id=signal2-SemgHandGenderCh2-fraction_1.0-full-1-1795906259610
+  NON-OK PRIMARY: model=unishape ds=SemgHandGenderCh2 budget=fraction_1.0 arm=full seed=2 status='oom' run_id=signal2-SemgHandGenderCh2-fraction_1.0-full-2-1795906275630
+  NON-OK PRIMARY: model=unishape ds=SemgHandGenderCh2 budget=fraction_1.0 arm=lora seed=0 status='oom' run_id=signal2-SemgHandGenderCh2-fraction_1.0-lora-0-1795906211280
+  NON-OK PRIMARY: model=unishape ds=SemgHandGenderCh2 budget=fraction_1.0 arm=lora seed=1 status='oom' run_id=signal2-SemgHandGenderCh2-fraction_1.0-lora-1-1795906227348
+  NON-OK PRIMARY: model=unishape ds=SemgHandGenderCh2 budget=fraction_1.0 arm=lora seed=2 status='oom' run_id=signal2-SemgHandGenderCh2-fraction_1.0-lora-2-1795906243665
+  NON-OK PRIMARY: model=unishape ds=SemgHandSubjectCh2 budget=fraction_1.0 arm=full seed=1 status='oom' run_id=signal2-SemgHandSubjectCh2-fraction_1.0-full-1-1795913474218
+  NON-OK PRIMARY: model=unishape ds=SemgHandSubjectCh2 budget=fraction_1.0 arm=full seed=2 status='oom' run_id=signal2-SemgHandSubjectCh2-fraction_1.0-full-2-1795913488716
+  NON-OK PRIMARY: model=unishape ds=SemgHandSubjectCh2 budget=fraction_1.0 arm=lora seed=0 status='oom' run_id=signal2-SemgHandSubjectCh2-fraction_1.0-lora-0-1795913429390
+  NON-OK PRIMARY: model=unishape ds=SemgHandSubjectCh2 budget=fraction_1.0 arm=lora seed=1 status='oom' run_id=signal2-SemgHandSubjectCh2-fraction_1.0-lora-1-1795913444563
+  NON-OK PRIMARY: model=unishape ds=SemgHandSubjectCh2 budget=fraction_1.0 arm=lora seed=2 status='oom' run_id=signal2-SemgHandSubjectCh2-fraction_1.0-lora-2-1795913459722
+  NON-OK PRIMARY: model=unishape ds=UWaveGestureLibraryAll budget=fraction_1.0 arm=full seed=1 status='oom' run_id=signal2-UWaveGestureLibraryAll-fraction_1.0-full-1-1795906854626
+  NON-OK PRIMARY: model=unishape ds=UWaveGestureLibraryAll budget=fraction_1.0 arm=full seed=2 status='oom' run_id=signal2-UWaveGestureLibraryAll-fraction_1.0-full-2-1795906870816
+  NON-OK PRIMARY: model=unishape ds=UWaveGestureLibraryAll budget=fraction_1.0 arm=lora seed=0 status='oom' run_id=signal2-UWaveGestureLibraryAll-fraction_1.0-lora-0-1795906803725
+  NON-OK PRIMARY: model=unishape ds=UWaveGestureLibraryAll budget=fraction_1.0 arm=lora seed=1 status='oom' run_id=signal2-UWaveGestureLibraryAll-fraction_1.0-lora-1-1795906820870
+  NON-OK PRIMARY: model=unishape ds=UWaveGestureLibraryAll budget=fraction_1.0 arm=lora seed=2 status='oom' run_id=signal2-UWaveGestureLibraryAll-fraction_1.0-lora-2-1795906838343
+DERIVED by arm: {'ft_tabpfn': 148}
+> build · glm-5.3-flash
+The counts suggest my key rule included `grad_ckpt` (retry duplicates). Let me use the actual rule from `tor/signal/signal2.py`:
+[0m→ [0mRead tor/signal/signal2.py [90m[limit=120, offset=695][0m
+> build · glm-5.3-flash
+[0m→ [0mRead tor/signal/signal2.py [90m[limit=110, offset=815][0m
+> build · glm-5.3-flash
+[0m→ [0mRead tor/signal/signal2.py [90m[limit=90, offset=924][0m
+[0m✱ [0mGrep "e2b|E2b|E2B|ft_tabpfn" [90min tor/signal/signal2_report.py · 0 matches[0m
+> build · glm-5.3-flash
+[0m→ [0mRead tor/signal/signal2.py [90m[limit=80, offset=615][0m
+[0m✱ [0mGrep "^E2B_|^ARMS|^ALL_EXPERIMENTS|^EXPERIMENTS|^KIND|def split_ft_tabpfn|def e2_status|def run_plan|def grid_cells|def signal2_config|def loaded_e2_models" [90min tor/signal/signal2.py · 11 matches[0m
+> build · glm-5.3-flash
+[0m✱ [0mGrep "def run_plan" [90min tor · 3 matches[0m
+> build · glm-5.3-flash
+[0m→ [0mRead tor/signal/run.py [90m[limit=80, offset=187][0m
+> build · glm-5.3-flash
+[0m✱ [0mGrep "def _done|def split_ft_tabpfn" [90min tor · 2 matches[0m
+> build · glm-5.3-flash
+[0m→ [0mRead tor/signal/pilot.py [90m[limit=60, offset=317][0m
+[0m→ [0mRead tor/signal/run.py [90m[limit=10, offset=180][0m
+> build · glm-5.3-flash
+[0m✱ [0mGrep "DONE_STATUSES\s*=|CLASS_LIMIT_STATUS\s*=" [90min tor · 2 matches[0m
+> build · glm-5.3-flash
+[0m✱ [0mGrep "DONE_STATUSES|from .* import|import " [90min tor/signal/run.py · 28 matches[0m
+> build · glm-5.3-flash
+[0m✱ [0mGrep "800|160" [90min experiments · 27 matches[0m
+> build · glm-5.3-flash
+[0m→ [0mRead experiments/reviews/phase1-signal2_r7.md [90m[limit=60, offset=40][0m
+> build · glm-5.3-flash
+Now I have the full picture. The proper key excludes `grad_ckpt` (retry records collapse into their cell). Let me run the definitive verification:
+[0m← [0mWrite /tmp/opencode/verify_e2b.py
+Wrote file successfully: /tmp/opencode/verify_e2b.py
+> build · glm-5.3-flash
+[0m$ [0m/mnt5/home/hadar/envs/tor/bin/python /tmp/opencode/verify_e2b.py
+E2b primary latest keys: 800 ok: 765 (expected 800 ok)
+  by arm: {'head': 240, 'lora': 240, 'full': 160, 'probe': 160} ok by arm: {'head': 237, 'lora': 220, 'full': 148, 'probe': 160}
+E2b derived latest keys: 148 ok: 148 (expected 160 ok + seed-0 gap allowed)
+  derived seeds: {1: 74, 2: 74}
+NON-OK primary cells:
+  unishape SemgHandGenderCh2 fraction_1.0 full seed1 grad_ckpt=False status=oom oom_accum=None
+  unishape SemgHandGenderCh2 fraction_1.0 full seed2 grad_ckpt=False status=oom oom_accum=None
+  unishape UWaveGestureLibraryAll fraction_1.0 full seed1 grad_ckpt=False status=oom oom_accum=None
+  unishape UWaveGestureLibraryAll fraction_1.0 full seed2 grad_ckpt=False status=oom oom_accum=None
+  unishape HandOutlines fraction_1.0 full seed1 grad_ckpt=False status=oom oom_accum=None
+  unishape HandOutlines fraction_1.0 full seed2 grad_ckpt=False status=oom oom_accum=None
+  unishape HandOutlines per_class_5 full seed1 grad_ckpt=False status=oom oom_accum=None
+  unishape HandOutlines per_class_5 full seed2 grad_ckpt=False status=oom oom_accum=None
+  unishape MixedShapesRegularTrain fraction_1.0 full seed1 grad_ckpt=False status=oom oom_accum=None
+  unishape MixedShapesRegularTrain fraction_1.0 full seed2 grad_ckpt=False status=oom oom_accum=None
+  unishape SemgHandSubjectCh2 fraction_1.0 full seed1 grad_ckpt=False status=oom oom_accum=None
+  unishape SemgHandSubjectCh2 fraction_1.0 full seed2 grad_ckpt=False status=oom oom_accum=None
+  unishape HandOutlines fraction_1.0 head seed0 grad_ckpt=False status=oom oom_accum=None
+  unishape HandOutlines fraction_1.0 head seed1 grad_ckpt=False status=oom oom_accum=None
+  unishape HandOutlines fraction_1.0 head seed2 grad_ckpt=False status=oom oom_accum=None
+  moment-large ElectricDevices per_class_5 lora seed1 grad_ckpt=False status=oom oom_accum=None
+  moment-large HandOutlines per_class_5 lora seed2 grad_ckpt=False status=oom oom_accum=None
+  unishape SemgHandGenderCh2 fraction_1.0 lora seed0 grad_ckpt=False status=oom oom_accum=None
+  unishape SemgHandGenderCh2 fraction_1.0 lora seed1 grad_ckpt=False status=oom oom_accum=None
+  unishape SemgHandGenderCh2 fraction_1.0 lora seed2 grad_ckpt=False status=oom oom_accum=None
+  unishape UWaveGestureLibraryAll fraction_1.0 lora seed0 grad_ckpt=False status=oom oom_accum=None
+  unishape UWaveGestureLibraryAll fraction_1.0 lora seed1 grad_ckpt=False status=oom oom_accum=None
+  unishape UWaveGestureLibraryAll fraction_1.0 lora seed2 grad_ckpt=False status=oom oom_accum=None
+  unishape HandOutlines fraction_1.0 lora seed0 grad_ckpt=False status=oom oom_accum=None
+  unishape HandOutlines fraction_1.0 lora seed1 grad_ckpt=False status=oom oom_accum=None
+  unishape HandOutlines fraction_1.0 lora seed2 grad_ckpt=False status=oom oom_accum=None
+  unishape HandOutlines per_class_5 lora seed0 grad_ckpt=False status=oom oom_accum=None
+  unishape HandOutlines per_class_5 lora seed1 grad_ckpt=False status=oom oom_accum=None
+  unishape HandOutlines per_class_5 lora seed2 grad_ckpt=False status=oom oom_accum=None
+  unishape MixedShapesRegularTrain fraction_1.0 lora seed0 grad_ckpt=False status=oom oom_accum=None
+  unishape MixedShapesRegularTrain fraction_1.0 lora seed1 grad_ckpt=False status=oom oom_accum=None
+  unishape MixedShapesRegularTrain fraction_1.0 lora seed2 grad_ckpt=False status=oom oom_accum=None
+  unishape SemgHandSubjectCh2 fraction_1.0 lora seed0 grad_ckpt=False status=oom oom_accum=None
+  unishape SemgHandSubjectCh2 fraction_1.0 lora seed1 grad_ckpt=False status=oom oom_accum=None
+  unishape SemgHandSubjectCh2 fraction_1.0 lora seed2 grad_ckpt=False status=oom oom_accum=None
+NON-OK derived cells:
+E2 seed-0 probe/full ok identities (reused): 468
+  non-ok latest E2 seed-0: ('unishape', 'ElectricDevices', 'fraction_1.0', 'probe', 0, 0.3) error
+  non-ok latest E2 seed-0: ('unishape', 'ElectricDevices', 'per_class_5', 'probe', 0, 0.3) error
+  non-ok latest E2 seed-0: ('unishape', 'SemgHandGenderCh2', 'fraction_1.0', 'full', 0, 0.3) oom
+  non-ok latest E2 seed-0: ('unishape', 'UWaveGestureLibraryAll', 'fraction_1.0', 'full', 0, 0.3) oom
+  non-ok latest E2 seed-0: ('unishape', 'HandOutlines', 'fraction_1.0', 'full', 0, 0.3) oom
+  non-ok latest E2 seed-0: ('unishape', 'HandOutlines', 'per_class_5', 'full', 0, 0.3) oom
+  non-ok latest E2 seed-0: ('unishape', 'MixedShapesRegularTrain', 'fraction_1.0', 'full', 0, 0.3) oom
+  non-ok latest E2 seed-0: ('unishape', 'SemgHandSubjectCh2', 'fraction_1.0', 'full', 0, 0.3) oom
+> build · glm-5.3-flash
+The picture is now clear: 35 E2b primary cells have a latest `oom` record with `oom_accum=None` — the accum-recovery ladder was never applied to them. Let me check the chain log and what `--oom-retry-accum` would actually target:
+[0m$ [0mtail -30 /mnt5/home/hadar/tune-or-rocket/experiments/logs/e2b-chain.log
+[W1129 01:18:41.737362668 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 3766484992 bytes (free: 355532800, total: 11350769664).
+[W1129 02:41:44.793639862 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 92274688 bytes (free: 34668544, total: 11350769664).
+[W1129 02:41:44.965003747 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 92274688 bytes (free: 26279936, total: 11350769664).
+[W1129 02:41:44.965131624 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 92274688 bytes (free: 26279936, total: 11350769664).
+[W1129 02:41:59.093888198 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 92274688 bytes (free: 34668544, total: 11350769664).
+[W1129 02:41:59.265439606 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 92274688 bytes (free: 26279936, total: 11350769664).
+[W1129 02:41:59.265749056 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 92274688 bytes (free: 26279936, total: 11350769664).
+[W1129 02:42:14.286096107 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 92274688 bytes (free: 34668544, total: 11350769664).
+[W1129 02:42:14.461397547 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 92274688 bytes (free: 26279936, total: 11350769664).
+[W1129 02:42:14.461733001 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 92274688 bytes (free: 26279936, total: 11350769664).
+[W1129 02:42:29.027358295 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 371195904 bytes (free: 254869504, total: 11350769664).
+[W1129 02:42:29.027513792 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 371195904 bytes (free: 254869504, total: 11350769664).
+[W1129 02:42:43.469079318 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 371195904 bytes (free: 254869504, total: 11350769664).
+[W1129 02:42:43.469231345 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 371195904 bytes (free: 254869504, total: 11350769664).
+[W1129 02:50:27.614137461 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1426063360 bytes (free: 1225850880, total: 11350769664).
+[W1129 02:50:28.755835097 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1426063360 bytes (free: 303104000, total: 11350769664).
+[W1129 02:50:28.756237403 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1426063360 bytes (free: 303104000, total: 11350769664).
+[W1129 02:50:43.721979742 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1426063360 bytes (free: 1225850880, total: 11350769664).
+[W1129 02:50:43.863833042 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1426063360 bytes (free: 303104000, total: 11350769664).
+[W1129 02:50:43.864238400 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1426063360 bytes (free: 303104000, total: 11350769664).
+[W1129 02:50:58.835985197 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1426063360 bytes (free: 1225850880, total: 11350769664).
+[W1129 02:50:58.976253620 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1426063360 bytes (free: 303104000, total: 11350769664).
+[W1129 02:50:58.976637243 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1426063360 bytes (free: 303104000, total: 11350769664).
+[W1129 02:51:12.450372306 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 713031680 bytes (free: 386990080, total: 11350769664).
+[W1129 02:51:12.524352024 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 713031680 bytes (free: 475070464, total: 11350769664).
+[W1129 02:51:27.875468946 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 713031680 bytes (free: 386990080, total: 11350769664).
+[W1129 02:51:27.948129622 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 713031680 bytes (free: 475070464, total: 11350769664).
+{'ok': 866, 'oom': 34}
+=== STAGE 1 exit rc=0 2026-11-29T01:05:28Z ===
+=== chain complete after stage 1 2026-11-29T01:05:28Z ===
+[0m$ [0m/mnt5/home/hadar/envs/tor/bin/python - <<'EOF'
+import sys, collections
+sys.path.insert(0, "/mnt5/home/hadar/tune-or-rocket")
+from tor.signal.signal2 import oom_accum_retry_cells, oom_retry_cells
+from pathlib import Path
+RUNLOG = Path("/mnt5/home/hadar/tune-or-rocket/runs/runlog.jsonl")
+tasks = oom_accum_retry_cells(RUNLOG)
+print("accum retry tasks:", len(tasks))
+byexp = collections.Counter(t["config"].get("experiment") for t in tasks)
+print(dict(byexp))
+for t in tasks:
+    c = t["config"]
+    if c.get("experiment") != "E2b":
+        print("  NON-E2b task:", c.get("model"), c.get("dataset"), c.get("budget"), c.get("arm"), c.get("seed"), "ks:", t["ks"])
+e2b_tasks = [t for t in tasks if t["config"].get("experiment") == "E2b"]
+arms = collections.Counter(t["config"]["arm"] for t in e2b_tasks)
+print("E2b tasks by arm:", dict(arms))
+print("plain oom-retry cells:", len(oom_retry_cells(RUNLOG)))
+EOF
+accum retry tasks: 35
+{'E2b': 35}
+E2b tasks by arm: {'lora': 20, 'full': 12, 'head': 3}
+plain oom-retry cells: 35
+> build · glm-5.3-flash
+[0m$ [0mgrep -n "STAGE\|chain\|exit rc" /mnt5/home/hadar/tune-or-rocket/experiments/logs/e2b-chain.log; ls -la /mnt5/home/hadar/tune-or-rocket/experiments/logs/e2b-chain.log; ps -p 2899036 -o pid,etime,stat 2>/dev/null | tail -1
+850:=== STAGE 1 exit rc=0 2026-11-29T01:05:28Z ===
+851:=== chain complete after stage 1 2026-11-29T01:05:28Z ===
+-rw-rw-r-- 1 hadar hadar 135609 Nov 29 03:05 /mnt5/home/hadar/tune-or-rocket/experiments/logs/e2b-chain.log
+    PID     ELAPSED STAT
+> build · glm-5.3-flash
+[0m$ [0mwc -l /mnt5/home/hadar/tune-or-rocket/experiments/logs/e2b-chain.log; tail -c 2000 /mnt5/home/hadar/tune-or-rocket/experiments/logs/e2b-chain.log
+851 /mnt5/home/hadar/tune-or-rocket/experiments/logs/e2b-chain.log
+: 303104000, total: 11350769664).
+[W1129 02:50:43.721979742 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1426063360 bytes (free: 1225850880, total: 11350769664).
+[W1129 02:50:43.863833042 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1426063360 bytes (free: 303104000, total: 11350769664).
+[W1129 02:50:43.864238400 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1426063360 bytes (free: 303104000, total: 11350769664).
+[W1129 02:50:58.835985197 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1426063360 bytes (free: 1225850880, total: 11350769664).
+[W1129 02:50:58.976253620 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1426063360 bytes (free: 303104000, total: 11350769664).
+[W1129 02:50:58.976637243 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1426063360 bytes (free: 303104000, total: 11350769664).
+[W1129 02:51:12.450372306 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 713031680 bytes (free: 386990080, total: 11350769664).
+[W1129 02:51:12.524352024 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 713031680 bytes (free: 475070464, total: 11350769664).
+[W1129 02:51:27.875468946 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 713031680 bytes (free: 386990080, total: 11350769664).
+[W1129 02:51:27.948129622 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 713031680 bytes (free: 475070464, total: 11350769664).
+{'ok': 866, 'oom': 34}
+=== STAGE 1 exit rc=0 2026-11-29T01:05:28Z ===
+=== chain complete after stage 1 2026-11-29T01:05:28Z ===
+> build · glm-5.3-flash
+The chain exited after stage 1 because `run_plan` treats `oom` as done — the accum-recovery stages (2/3) never ran, and the status file says "ok". All 35 non-ok cells are exactly the `--oom-retry-accum` targets (all E2b, none non-E2b). That's the authorized routine rerun. Checking GPUs first:
+[0m$ [0mcat /mnt5/home/hadar/tune-or-rocket/.env 2>/dev/null; ls /mnt5/home/hadar/tune-or-rocket/experiments/pids/ 2>/dev/null; env | grep -i TOR_
+accum2.pid
+e1b.pid
+e1c.pid
+e2b-chain.pid
+orchestrator.pid
+pilot-dry.pid
+pilot-full.pid
+signal2-dry.pid
+signal2-full.pid
+[0m$ [0mnvidia-smi --query-gpu=index,memory.used,memory.total,utilization.gpu --format=csv; nvidia-smi --query-compute-apps=pid,gpu_uuid,used_memory --format=csv
+Unable to determine the device handle for GPU0000:61:00.0: Unknown Error
+Unable to determine the device handle for GPU0000:61:00.0: Unknown Error
+> build · glm-5.3-flash
+[0m$ [0mgrep -rn "TOR_MAX_GPUS\|TOR_MAX_CORES\|TOR_CACHE" /mnt5/home/hadar/tune-or-rocket/tor/config.py | head; /mnt5/home/hadar/envs/tor/bin/python -c "
+import sys; sys.path.insert(0,'/mnt5/home/hadar/tune-or-rocket')
+from tor.config import get_settings
+s=get_settings(); print('max_gpus', s.max_gpus, 'max_cores', s.max_cores, 'runlog', s.runlog_path)"
+39:    override = os.environ.get("TOR_CACHE")
+51:        max_gpus=_pos_int("TOR_MAX_GPUS", 2),
+52:        max_cores=_pos_int("TOR_MAX_CORES", 16),
+max_gpus 2 max_cores 16 runlog /mnt5/home/hadar/tune-or-rocket/runs/runlog.jsonl
+> build · glm-5.3-flash
+[0m$ [0mnvidia-smi --query-gpu=index,memory.used,memory.total,utilization.gpu --format=csv; echo "rc=$?"
+Unable to determine the device handle for GPU0000:61:00.0: Unknown Error
+rc=255
+> build · glm-5.3-flash
+[0m$ [0mfor i in 0 1 2 3 4 5 6 7; do nvidia-smi -i $i --query-gpu=index,memory.used,memory.total,utilization.gpu --format=csv,noheader 2>&1 | head -2; done
+0, 1 MiB, 11264 MiB, 0 %
+1, 1 MiB, 11264 MiB, 0 %
+2, 1 MiB, 11264 MiB, 0 %
+Unable to determine the device handle for GPU0000:61:00.0: Unknown Error
+4, 1 MiB, 11264 MiB, 0 %
+Unable to determine the device handle for GPU0000:B2:00.0: Unknown Error
+6, 1 MiB, 11264 MiB, 0 %
+7, 1 MiB, 11264 MiB, 0 %
+> build · glm-5.3-flash
+GPUs 0,1,2,4,6,7 are free and eligible; 3 and 5 are the broken ones. Launching the stage-2-style rerun (exact chain recipe, `TOR_CACHE` only, default 2 GPUs/16 cores), detached with nohup and PID recorded:
+[0m$ [0mnohup /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2 --only E2b --oom-retry-accum >> experiments/logs/e2b-rerun.log 2>&1 & echo $! > experiments/pids/e2b-rerun.pid; sleep 5; cat experiments/pids/e2b-rerun.pid; ps -p $(cat experiments/pids/e2b-rerun.pid) -o pid,etime,stat
+2630398
+    PID     ELAPSED STAT
+2630398       00:05 Rl
+> build · glm-5.3-flash
+The rerun is going. Setting a background waiter so I get notified when it finishes:
+[0m$ [0mwhile kill -0 $(cat /mnt5/home/hadar/tune-or-rocket/experiments/pids/e2b-rerun.pid) 2>/dev/null; do sleep 300; done; echo "rerun process ended"
+Command moved to the background (shell ID: sh_22df89f34001Ak525BExfMYNTl).
+PID: 2631026
+Output is streaming to: /home/hadar/.local/share/opencode/shell/cba7766c240d3da86ce9058e793d8c7a654aa959/sh_22df89f34001Ak525BExfMYNTl.out
+> build · glm-5.3-flash
+The rerun (PID 2630398, `--only E2b --oom-retry-accum`) is running in the background with a waiter attached. Summary of where things stand:
+
+- **Verification found 35 E2b primary cells non-ok** (all latest-record `oom`, never accum-retried) because the chain exited after stage 1 (`run_plan` treats `oom` as done), so recovery stages never ran despite the "ok" status.
+- `oom_accum_retry_cells` targets exactly those 35 cells — all E2b, no non-E2b cells — so the stage-2 recipe is the right and sanctioned recovery.
+- Commits, `signal2_report`, and `make_assets --strict` will follow once the rerun completes.
+
+I'll resume automatically when the rerun finishes.
+[90mwaiting for 1 background job[0m
+> build · glm-5.3-flash
+[0m$ [0mwhile kill -0 $(cat /mnt5/home/hadar/tune-or-rocket/experiments/pids/e2b-rerun.pid) 2>/dev/null; do sleep 300; done; echo "rerun process ended"
+Command moved to the background (shell ID: sh_22e01ebb600192231H4tREOv1o).
+PID: 2653350
+Output is streaming to: /home/hadar/.local/share/opencode/shell/cba7766c240d3da86ce9058e793d8c7a654aa959/sh_22e01ebb600192231H4tREOv1o.out
+> build · glm-5.3-flash
+The waiter was re-armed with a 4-hour budget. Waiting for the rerun (PID 2630398) to complete before proceeding to commits, report regeneration, and asset generation.
+> build · glm-5.3-flash
+[0m$ [0mtail -5 /mnt5/home/hadar/tune-or-rocket/experiments/logs/e2b-rerun.log; /mnt5/home/hadar/envs/tor/bin/python /tmp/opencode/verify_e2b.py
+[transformers] T5Stack does not expose input embeddings. Gradients cannot flow back to the token embeddings when using adapters or gradient checkpointing. Override `get_input_embeddings` to fully support those features, or set `_input_embed_layer` to the attribute name that holds the embeddings.
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+[transformers] T5Stack does not expose input embeddings. Gradients cannot flow back to the token embeddings when using adapters or gradient checkpointing. Override `get_input_embeddings` to fully support those features, or set `_input_embed_layer` to the attribute name that holds the embeddings.
+{'ok': 2, 'error': 33}
+E2b primary latest keys: 800 ok: 767 (expected 800 ok)
+  by arm: {'head': 240, 'lora': 240, 'full': 160, 'probe': 160} ok by arm: {'head': 237, 'lora': 222, 'full': 148, 'probe': 160}
+E2b derived latest keys: 148 ok: 148 (expected 160 ok + seed-0 gap allowed)
+  derived seeds: {1: 74, 2: 74}
+NON-OK primary cells:
+  unishape SemgHandGenderCh2 fraction_1.0 full seed1 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape SemgHandGenderCh2 fraction_1.0 full seed2 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape UWaveGestureLibraryAll fraction_1.0 full seed1 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape UWaveGestureLibraryAll fraction_1.0 full seed2 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape HandOutlines fraction_1.0 full seed1 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape HandOutlines fraction_1.0 full seed2 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape HandOutlines per_class_5 full seed1 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape HandOutlines per_class_5 full seed2 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape MixedShapesRegularTrain fraction_1.0 full seed1 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape MixedShapesRegularTrain fraction_1.0 full seed2 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape SemgHandSubjectCh2 fraction_1.0 full seed1 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape SemgHandSubjectCh2 fraction_1.0 full seed2 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape HandOutlines fraction_1.0 head seed0 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape HandOutlines fraction_1.0 head seed1 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape HandOutlines fraction_1.0 head seed2 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape SemgHandGenderCh2 fraction_1.0 lora seed0 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape SemgHandGenderCh2 fraction_1.0 lora seed1 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape SemgHandGenderCh2 fraction_1.0 lora seed2 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape UWaveGestureLibraryAll fraction_1.0 lora seed0 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape UWaveGestureLibraryAll fraction_1.0 lora seed1 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape UWaveGestureLibraryAll fraction_1.0 lora seed2 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape HandOutlines fraction_1.0 lora seed0 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape HandOutlines fraction_1.0 lora seed1 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape HandOutlines fraction_1.0 lora seed2 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape HandOutlines per_class_5 lora seed0 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape HandOutlines per_class_5 lora seed1 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape HandOutlines per_class_5 lora seed2 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape MixedShapesRegularTrain fraction_1.0 lora seed0 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape MixedShapesRegularTrain fraction_1.0 lora seed1 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape MixedShapesRegularTrain fraction_1.0 lora seed2 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape SemgHandSubjectCh2 fraction_1.0 lora seed0 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape SemgHandSubjectCh2 fraction_1.0 lora seed1 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape SemgHandSubjectCh2 fraction_1.0 lora seed2 grad_ckpt=False status=error oom_accum={'k': 2}
+NON-OK derived cells:
+E2 seed-0 probe/full ok identities (reused): 468
+  non-ok latest E2 seed-0: ('unishape', 'ElectricDevices', 'fraction_1.0', 'probe', 0, 0.3) error
+  non-ok latest E2 seed-0: ('unishape', 'ElectricDevices', 'per_class_5', 'probe', 0, 0.3) error
+  non-ok latest E2 seed-0: ('unishape', 'SemgHandGenderCh2', 'fraction_1.0', 'full', 0, 0.3) oom
+  non-ok latest E2 seed-0: ('unishape', 'UWaveGestureLibraryAll', 'fraction_1.0', 'full', 0, 0.3) oom
+  non-ok latest E2 seed-0: ('unishape', 'HandOutlines', 'fraction_1.0', 'full', 0, 0.3) oom
+  non-ok latest E2 seed-0: ('unishape', 'HandOutlines', 'per_class_5', 'full', 0, 0.3) oom
+  non-ok latest E2 seed-0: ('unishape', 'MixedShapesRegularTrain', 'fraction_1.0', 'full', 0, 0.3) oom
+  non-ok latest E2 seed-0: ('unishape', 'SemgHandSubjectCh2', 'fraction_1.0', 'full', 0, 0.3) oom
+> build · glm-5.3-flash
+The rerun finished with 2 recovered and 33 `error` (not OOM) statuses — that looks like a technical failure, not a genuine memory wall. Let me inspect the error text:
+[0m$ [0m/mnt5/home/hadar/envs/tor/bin/python - <<'EOF'
+import sys
+sys.path.insert(0, "/mnt5/home/hadar/tune-or-rocket")
+from tor.signal.signal2 import _config_key
+from tor.signal.run import read_all
+from pathlib import Path
+recs = [r for r in read_all(Path("/mnt5/home/hadar/tune-or-rocket/runs/runlog.jsonl")) if r.kind=="signal2"]
+errs = [r for r in recs if r.config.get("experiment")=="E2b" and r.status=="error"]
+print(len(errs))
+import collections
+msgs = collections.Counter((r.extra.get("error","") or "")[:160] for r in errs)
+for m,c in msgs.most_common():
+    print(c, "|", m)
+ok2 = [r for r in recs if r.config.get("experiment")=="E2b" and r.status=="ok" and r.extra.get("oom_accum")]
+print("recovered:", [(r.config["arm"], r.config["dataset"], r.config["budget"], r.config["seed"], r.extra.get("oom_accum")) for r in ok2])
+EOF
+33
+33 | FileNotFoundError: [Errno 2] No such file or directory: '/mnt5/home/hadar/tune-or-rocket/cache/unishape/UniShape/pretrained_model_ckpt/unishape_checkpoint_finet
+recovered: [('lora', 'ElectricDevices', 'per_class_5', 1, {'batch_size': 16, 'eval_batch': 128, 'grad_ckpt': True, 'k': 2, 'method': 'stage_split', 'micro_batch': 8, 'note': 'micro-batched per-row stages; full-batch BatchNorm head; chunked stages redraw dropout masks'}), ('lora', 'HandOutlines', 'per_class_5', 2, {'batch_size': 16, 'eval_batch': 128, 'grad_ckpt': True, 'k': 2, 'method': 'stage_split', 'micro_batch': 8, 'note': 'micro-batched per-row stages; full-batch BatchNorm head; chunked stages redraw dropout masks'})]
+> build · glm-5.3-flash
+The 33 failures are a **technical** issue: the UniShape fine-tuned checkpoint file vanished from the cache (`FileNotFoundError`). Restoring it is a routine fix. Checking the cache directory:
+[0m$ [0mls -la /mnt5/home/hadar/tune-or-rocket/cache/unishape/UniShape/pretrained_model_ckpt/ 2>&1; find /mnt5/home/hadar/tune-or-rocket/cache -maxdepth 3 -name "*unishape*" 2>/dev/null; df -h /mnt5 | tail -1
+ls: cannot access '/mnt5/home/hadar/tune-or-rocket/cache/unishape/UniShape/pretrained_model_ckpt/': No such file or directory
+/dev/nvme0n1     14T   14T   58G 100% /mnt5
+> build · glm-5.3-flash
+[0m$ [0mfind /mnt5/home/hadar/tune-or-rocket/cache /mnt5/home/hadar/tor-cache -maxdepth 4 -iname "*unishape*" 2>/dev/null | head; grep -rn "pretrained_model_ckpt\|cache" /mnt5/home/hadar/tune-or-rocket/tor/models/unishape.py 2>/dev/null | head -20; ls /mnt5/home/hadar/tune-or-rocket/tor/models/ | head -30
+/mnt5/home/hadar/tor-cache/unishape
+/mnt5/home/hadar/tor-cache/unishape/UniShape
+/mnt5/home/hadar/tor-cache/unishape/UniShape/pretrained_model_ckpt/unishape_checkpoint_zeroshot.pth
+/mnt5/home/hadar/tor-cache/unishape/UniShape/pretrained_model_ckpt/unishape_checkpoint_finetune.pth
+/mnt5/home/hadar/tor-cache/unishape/UniShape/unishape_pretrain.py
+/mnt5/home/hadar/tor-cache/unishape/UniShape/Supplementary Material_UniShape_AAAI2026.pdf
+/mnt5/home/hadar/tor-cache/unishape/UniShape/unishape_finetune.py
+/mnt5/home/hadar/tor-cache/unishape/UniShape/models/unishapemodel_zeroshot.py
+/mnt5/home/hadar/tor-cache/unishape/UniShape/models/unishapemodel_finetune.py
+/mnt5/home/hadar/tor-cache/unishape/UniShape/models/unishapemodel_pretrain.py
+7:clone of their repository kept in the cache directory (`<TOR_CACHE>/unishape/UniShape`), pinned to commit
+11:The checkpoint is `pretrained_model_ckpt/unishape_checkpoint_finetune.pth` of that clone (no HF repo), sha256
+92:CKPT_REL = "pretrained_model_ckpt/unishape_checkpoint_finetune.pth"
+102:    return get_settings().cache_dir / "unishape" / "UniShape"
+105:@functools.lru_cache(maxsize=None)
+383:        self._cache: dict[int, _Backbone] = {}
+403:        self._cache = {}
+442:        if length not in self._cache:
+443:            self._cache[length] = _Backbone(self._model_for(length)).eval()
+444:        backbone = self._cache[length]
+446:        # cache (other adapters expose `_backbone` for that); run on the input's device.
+base.py
+chronos.py
+inceptiontime.py
+__init__.py
+mantis.py
+moment.py
+nutime.py
+__pycache__
+reverso.py
+timesfm.py
+toto.py
+unishape.py
+> build · glm-5.3-flash
+The checkpoint is fine at `TOR_CACHE` — my rerun launch omitted the `TOR_CACHE` export the chain sets, so UniShape looked in the wrong directory. My mistake; the 33 `error` cells are technical failures from that. The correct recovery is the exact chain stage-1 recipe with proper env (`error` records are not "done", so a plain `--only E2b` run retries them). Relaunching correctly:
+[0m$ [0mnvidia-smi -i 0,1,2,4,6,7 --query-gpu=index,memory.used,memory.total,utilization.gpu --format=csv,noheader 2>/dev/null; nvidia-smi --query-compute-apps=pid,gpu_uuid,used_memory --format=csv,noheader 2>/dev/null
+0, 1418 MiB, 11264 MiB, 0 %
+1, 1 MiB, 11264 MiB, 0 %
+2, 1 MiB, 11264 MiB, 0 %
+4, 1 MiB, 11264 MiB, 0 %
+6, 1 MiB, 11264 MiB, 0 %
+7, 1 MiB, 11264 MiB, 0 %
+Unable to determine the device handle for GPU0000:61:00.0: Unknown Error
+> build · glm-5.3-flash
+GPU 0 now shows 1418 MiB used (ineligible); the others are free — the runner leases eligible GPUs itself. Launching the corrected rerun with the chain's exact env:
+[0m$ [0mexport TOR_CACHE=/mnt5/home/hadar/tor-cache; nohup /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2 --only E2b --timeout 7200 >> experiments/logs/e2b-rerun.log 2>&1 & echo $! > experiments/pids/e2b-rerun.pid; sleep 5; cat experiments/pids/e2b-rerun.pid; ps -p $(cat experiments/pids/e2b-rerun.pid) -o pid,etime,stat
+2664689
+    PID     ELAPSED STAT
+2664689       00:05 Rl
+> build · glm-5.3-flash
+[0m$ [0mwhile kill -0 $(cat /mnt5/home/hadar/tune-or-rocket/experiments/pids/e2b-rerun.pid) 2>/dev/null; do sleep 300; done; echo "rerun process ended"
+Command moved to the background (shell ID: sh_22e080843001Yockx3UE7plLhx).
+PID: 2665080
+Output is streaming to: /home/hadar/.local/share/opencode/shell/cba7766c240d3da86ce9058e793d8c7a654aa959/sh_22e080843001Yockx3UE7plLhx.out
+> build · glm-5.3-flash
+Corrected rerun launched (PID 2664689) with `TOR_CACHE` set to the chain's value, retrying the 33 error cells under the exact stage-1 recipe. Waiting for completion.
+> build · glm-5.3-flash
+[0m$ [0mtail -3 /mnt5/home/hadar/tune-or-rocket/experiments/logs/e2b-rerun.log; /mnt5/home/hadar/envs/tor/bin/python /tmp/opencode/verify_e2b.py 2>&1 | head -25
+[transformers] T5Stack does not expose input embeddings. Gradients cannot flow back to the token embeddings when using adapters or gradient checkpointing. Override `get_input_embeddings` to fully support those features, or set `_input_embed_layer` to the attribute name that holds the embeddings.
+{'ok': 2, 'error': 33}
+{}
+E2b primary latest keys: 800 ok: 767 (expected 800 ok)
+  by arm: {'head': 240, 'lora': 240, 'full': 160, 'probe': 160} ok by arm: {'head': 237, 'lora': 222, 'full': 148, 'probe': 160}
+E2b derived latest keys: 148 ok: 148 (expected 160 ok + seed-0 gap allowed)
+  derived seeds: {1: 74, 2: 74}
+NON-OK primary cells:
+  unishape SemgHandGenderCh2 fraction_1.0 full seed1 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape SemgHandGenderCh2 fraction_1.0 full seed2 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape UWaveGestureLibraryAll fraction_1.0 full seed1 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape UWaveGestureLibraryAll fraction_1.0 full seed2 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape HandOutlines fraction_1.0 full seed1 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape HandOutlines fraction_1.0 full seed2 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape HandOutlines per_class_5 full seed1 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape HandOutlines per_class_5 full seed2 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape MixedShapesRegularTrain fraction_1.0 full seed1 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape MixedShapesRegularTrain fraction_1.0 full seed2 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape SemgHandSubjectCh2 fraction_1.0 full seed1 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape SemgHandSubjectCh2 fraction_1.0 full seed2 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape HandOutlines fraction_1.0 head seed0 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape HandOutlines fraction_1.0 head seed1 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape HandOutlines fraction_1.0 head seed2 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape SemgHandGenderCh2 fraction_1.0 lora seed0 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape SemgHandGenderCh2 fraction_1.0 lora seed1 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape SemgHandGenderCh2 fraction_1.0 lora seed2 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape UWaveGestureLibraryAll fraction_1.0 lora seed0 grad_ckpt=False status=error oom_accum={'k': 2}
+  unishape UWaveGestureLibraryAll fraction_1.0 lora seed1 grad_ckpt=False status=error oom_accum={'k': 2}
+> build · glm-5.3-flash
+[0m$ [0m/mnt5/home/hadar/envs/tor/bin/python - <<'EOF'
+import sys
+sys.path.insert(0, "/mnt5/home/hadar/tune-or-rocket")
+from tor.signal.run import read_all
+from pathlib import Path
+recs = [r for r in read_all(Path("/mnt5/home/hadar/tune-or-rocket/runs/runlog.jsonl")) if r.kind=="signal2"]
+errs = sorted([r for r in recs if r.config.get("experiment")=="E2b" and r.status=="error"], key=lambda r: r.started)
+print("errors:", len(errs), "newest:", errs[-1].started)
+import collections
+msgs = collections.Counter((r.extra.get("error","") or "")[:200] for r in errs[-40:])
+for m,c in msgs.most_common(): print(c, "|", m)
+print("trace tail sample:", errs[-1].extra.get("traceback_tail","")[-500:])
+EOF
+errors: 33 newest: 2026-11-30T19:53:53.836347+00:00
+33 | FileNotFoundError: [Errno 2] No such file or directory: '/mnt5/home/hadar/tune-or-rocket/cache/unishape/UniShape/pretrained_model_ckpt/unishape_checkpoint_finetune.pth'
+trace tail sample:      ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt5/home/hadar/tune-or-rocket/tor/models/unishape.py", line 248, in checkpoint_state_dict
+    if _sha256(path) != CKPT_SHA256:
+       ^^^^^^^^^^^^^
+  File "/mnt5/home/hadar/tune-or-rocket/tor/models/unishape.py", line 108, in _sha256
+    with open(path, "rb") as f:
+         ^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/mnt5/home/hadar/tune-or-rocket/cache/unishape/UniShape/pretrained_model_ckpt/unishape_checkpoint_finetune.pth'
+> build · glm-5.3-flash
+[0m$ [0mTOR_CACHE=/mnt5/home/hadar/tor-cache /mnt5/home/hadar/envs/tor/bin/python -c "
+import sys; sys.path.insert(0,'/mnt5/home/hadar/tune-or-rocket')
+from tor.config import get_settings; print(get_settings().cache_dir)"; sed -n 30/50p /mnt5/home/hadar/tune-or-rocket/tor/config.py 2>/dev/null; sed -n '30,55p' /mnt5/home/hadar/tune-or-rocket/tor/config.py
+/mnt5/home/hadar/tor-cache
+    except ValueError:
+        raise ValueError(f"{name} must be a positive integer, got {raw!r}") from None
+    if v <= 0:
+        raise ValueError(f"{name} must be a positive integer, got {raw!r}")
+    return v
+
+
+def get_settings() -> Settings:
+    repo_root = Path(__file__).resolve().parent.parent
+    override = os.environ.get("TOR_CACHE")
+    if override:
+        cache_dir = Path(override)
+    elif os.access(_DATA_ROOT, os.W_OK):
+        cache_dir = Path(_DATA_ROOT) / "tor-cache"
+    else:
+        cache_dir = repo_root / "cache"
+    return Settings(
+        phase=os.environ.get("TOR_PHASE", "0"),
+        cache_dir=cache_dir,
+        repo_root=repo_root,
+        runlog_path=repo_root / "runs/runlog.jsonl",
+        max_gpus=_pos_int("TOR_MAX_GPUS", 2),
+        max_cores=_pos_int("TOR_MAX_CORES", 16),
+    )
+> build · glm-5.3-flash
+[0m$ [0mgrep -n "def isolated_runner" -A 40 /mnt5/home/hadar/tune-or-rocket/tor/probes/memtime.py
+255:def isolated_runner(timeout_s: float = 1800, device: str | None = None,
+256-                    threads: int = 16, run_cfg=None, kind: str = "probe") -> Runner:
+257-    """Runner executing each cell in a spawned child, killed after timeout_s of run time
+258-    (time waiting for a GPU lease does not count). device None = child leases a GPU.
+259-    `run_cfg(cfg, device, gpu_index, progress)` (module-level, picklable; default the probe
+260-    cell) and `kind` let other runners (smoke) reuse the isolation machinery."""
+261-
+262-    def run(cfg: dict) -> RunRecord:
+263-        tmp = Path(tempfile.mkdtemp(prefix="tor-probe-"))
+264-        out, marker = tmp / "out.json", tmp / "started"
+265-        p = mp.get_context("spawn").Process(
+266-            target=_child_main, args=(cfg, str(out), str(marker), device, threads, run_cfg, kind))
+267-        p.start()
+268-        t_start = None
+269-        try:
+270-            while p.is_alive():
+271-                p.join(0.2)
+272-                if t_start is None and marker.exists():
+273-                    t_start = time.monotonic()
+274-                if t_start is not None and time.monotonic() - t_start > timeout_s:
+275-                    p.kill()
+276-                    p.join()
+277-                    partial = {}
+278-                    try:
+279-                        partial = json.loads(Path(str(out) + ".progress").read_text())
+280-                    except (OSError, ValueError):
+281-                        pass
+282-                    return _not_run(cfg, f"timeout ({timeout_s:g} s)", {
+283-                        "partial": partial, "epoch_times_s": partial.get("epoch_times_s", []),
+284-                        "gpu_model": _marker_gpu_model(marker)}, kind)
+285-            if out.exists():
+286-                return RunRecord(**json.loads(out.read_text()))
+287-            return new_record(_rid(cfg, kind), kind, cfg, "error",
+288-                              extra={"error": f"child exited with code {p.exitcode} without a result",
+289-                                     "gpu_model": _marker_gpu_model(marker)})
+290-        finally:
+291-            if p.is_alive():
+292-                p.kill()
+293-                p.join()
+294-            shutil.rmtree(tmp, ignore_errors=True)
+295-
+> build · glm-5.3-flash
+[0m$ [0mgrep -n "def _child_main" -A 25 /mnt5/home/hadar/tune-or-rocket/tor/probes/memtime.py; grep -rn "env\b\|environ" /mnt5/home/hadar/tune-or-rocket/tor/gpu.py | head
+228:def _child_main(cfg: dict, out_path: str, marker_path: str, device: str | None,
+229-                threads: int = 16, run_cfg=None, kind: str = "probe") -> None:
+230-    run_cfg = run_cfg or _run_cfg
+231-    limit_threads(threads)
+232-    load_secrets()
+233-    for mod in filter(None, os.environ.get(EXTRA_MODULES_ENV, "").split(",")):
+234-        importlib.import_module(mod)
+235-    lease = None
+236-    try:
+237-        if device is None:
+238-            try:
+239-                lease = acquire_gpu()
+240-            except NoGpuAvailable as e:
+241-                rec = _not_run(cfg, f"no idle GPU ({e})", {"gpu_model": node_gpu_model()}, kind)
+242-                Path(out_path).write_text(json.dumps(asdict(rec), default=str))
+243-                return
+244-            Path(marker_path).write_text(_lease_gpu_model() or "")  # GPU held: the timeout clock starts now
+245-            rec = run_cfg(cfg, "cuda", lease.index, _progress_writer(out_path))
+246-        else:
+247-            Path(marker_path).touch()
+248-            rec = run_cfg(cfg, device, None, _progress_writer(out_path))
+249-        Path(out_path).write_text(json.dumps(asdict(rec), default=str))
+250-    finally:
+251-        if lease is not None:
+252-            lease.release()
+253-
+108:        self._prev = {v: os.environ.get(v) for v in self._VARS}
+109:        os.environ["CUDA_VISIBLE_DEVICES"] = uuid or str(index)
+110:        os.environ["TOR_GPU_INDEX"] = str(index)
+117:                os.environ.pop(v, None)
+119:                os.environ[v] = prev
+> build · glm-5.3-flash
+[0m$ [0m/mnt5/home/hadar/envs/tor/bin/python - <<'EOF'
+import sys
+sys.path.insert(0, "/mnt5/home/hadar/tune-or-rocket")
+from tor.signal.run import read_all
+from pathlib import Path
+recs = [r for r in read_all(Path("/mnt5/home/hadar/tune-or-rocket/runs/runlog.jsonl")) if r.kind=="signal2"]
+recs.sort(key=lambda r: r.started)
+for r in recs[-40:]:
+    c=r.config
+    print(r.started[:19], r.status, c.get("arm"), c.get("model"), c.get("dataset"), c.get("seed"), "accum:", (r.extra or {}).get("oom_accum"))
+EOF
+2026-11-29T01:04:34 ok ft_tabpfn unishape WormsTwoClass 1 accum: None
+2026-11-29T01:04:55 ok full unishape WormsTwoClass 2 accum: None
+2026-11-29T01:04:57 ok ft_tabpfn unishape WormsTwoClass 2 accum: None
+2026-11-29T01:05:10 ok probe unishape WormsTwoClass 1 accum: None
+2026-11-29T01:05:24 ok probe unishape WormsTwoClass 2 accum: None
+2026-11-30T19:43:33 ok lora moment-large ElectricDevices 1 accum: {'batch_size': 16, 'eval_batch': 128, 'grad_ckpt': True, 'k': 2, 'method': 'stage_split', 'micro_batch': 8, 'note': 'micro-batched per-row stages; full-batch BatchNorm head; chunked stages redraw dropout masks'}
+2026-11-30T19:45:19 ok lora moment-large HandOutlines 2 accum: {'batch_size': 16, 'eval_batch': 128, 'grad_ckpt': True, 'k': 2, 'method': 'stage_split', 'micro_batch': 8, 'note': 'micro-batched per-row stages; full-batch BatchNorm head; chunked stages redraw dropout masks'}
+2026-11-30T19:45:35 error lora unishape SemgHandGenderCh2 0 accum: {'k': 2}
+2026-11-30T19:45:48 error lora unishape SemgHandGenderCh2 1 accum: {'k': 2}
+2026-11-30T19:46:01 error lora unishape SemgHandGenderCh2 2 accum: {'k': 2}
+2026-11-30T19:46:15 error full unishape SemgHandGenderCh2 1 accum: {'k': 2}
+2026-11-30T19:46:28 error full unishape SemgHandGenderCh2 2 accum: {'k': 2}
+2026-11-30T19:47:00 error lora unishape UWaveGestureLibraryAll 0 accum: {'k': 2}
+2026-11-30T19:47:13 error lora unishape UWaveGestureLibraryAll 1 accum: {'k': 2}
+2026-11-30T19:47:28 error lora unishape UWaveGestureLibraryAll 2 accum: {'k': 2}
+2026-11-30T19:47:42 error full unishape UWaveGestureLibraryAll 1 accum: {'k': 2}
+2026-11-30T19:47:56 error full unishape UWaveGestureLibraryAll 2 accum: {'k': 2}
+2026-11-30T19:48:11 error head unishape HandOutlines 0 accum: {'k': 2}
+2026-11-30T19:48:25 error head unishape HandOutlines 1 accum: {'k': 2}
+2026-11-30T19:48:40 error head unishape HandOutlines 2 accum: {'k': 2}
+2026-11-30T19:48:53 error lora unishape HandOutlines 0 accum: {'k': 2}
+2026-11-30T19:49:07 error lora unishape HandOutlines 1 accum: {'k': 2}
+2026-11-30T19:49:21 error lora unishape HandOutlines 2 accum: {'k': 2}
+2026-11-30T19:49:35 error full unishape HandOutlines 1 accum: {'k': 2}
+2026-11-30T19:49:50 error full unishape HandOutlines 2 accum: {'k': 2}
+2026-11-30T19:50:08 error lora unishape HandOutlines 0 accum: {'k': 2}
+2026-11-30T19:50:23 error lora unishape HandOutlines 1 accum: {'k': 2}
+2026-11-30T19:50:38 error lora unishape HandOutlines 2 accum: {'k': 2}
+2026-11-30T19:50:52 error full unishape HandOutlines 1 accum: {'k': 2}
+2026-11-30T19:51:06 error full unishape HandOutlines 2 accum: {'k': 2}
+2026-11-30T19:51:35 error lora unishape MixedShapesRegularTrain 0 accum: {'k': 2}
+2026-11-30T19:51:49 error lora unishape MixedShapesRegularTrain 1 accum: {'k': 2}
+2026-11-30T19:52:03 error lora unishape MixedShapesRegularTrain 2 accum: {'k': 2}
+2026-11-30T19:52:16 error full unishape MixedShapesRegularTrain 1 accum: {'k': 2}
+2026-11-30T19:52:30 error full unishape MixedShapesRegularTrain 2 accum: {'k': 2}
+2026-11-30T19:52:50 error lora unishape SemgHandSubjectCh2 0 accum: {'k': 2}
+2026-11-30T19:53:05 error lora unishape SemgHandSubjectCh2 1 accum: {'k': 2}
+2026-11-30T19:53:20 error lora unishape SemgHandSubjectCh2 2 accum: {'k': 2}
+2026-11-30T19:53:37 error full unishape SemgHandSubjectCh2 1 accum: {'k': 2}
+2026-11-30T19:53:53 error full unishape SemgHandSubjectCh2 2 accum: {'k': 2}
+> build · glm-5.3-flash
+[0m$ [0mgrep -n "{'ok'" /mnt5/home/hadar/tune-or-rocket/experiments/logs/e2b-rerun.log; grep -c "STAGE" /mnt5/home/hadar/tune-or-rocket/experiments/logs/e2b-rerun.log; ls -la /mnt5/home/hadar/tune-or-rocket/experiments/logs/e2b-rerun.log; tail -1 /mnt5/home/hadar/tune-or-rocket/experiments/logs/e2b-rerun.log
+7:{'ok': 2, 'error': 33}
+0
+-rw-rw-r-- 1 hadar hadar 1248 Nov 30 21:56 /mnt5/home/hadar/tune-or-rocket/experiments/logs/e2b-rerun.log
+{}
+> build · glm-5.3-flash
+The rerun returned an empty Counter (`{}`) after 2h with no new records — suspicious. Let me check what the plan actually computes now:
+[0m$ [0m/mnt5/home/hadar/envs/tor/bin/python - <<'EOF'
+import sys
+sys.path.insert(0, "/mnt5/home/hadar/tune-or-rocket")
+from tor.signal.signal2 import e2b_cells, e2_status, oom_accum_retry_cells, oom_retry_cells
+from tor.signal.run import read_all, config_hash
+from tor.probes.memtime import DONE_STATUSES
+from tor.signal.run import CLASS_LIMIT_STATUS
+from pathlib import Path
+import json
+RUNLOG = Path("/mnt5/home/hadar/tune-or-rocket/runs/runlog.jsonl")
+recs = read_all(RUNLOG)
+s2 = [r for r in recs if r.kind == "signal2"]
+done = {r.config_hash for r in s2 if (r.status in DONE_STATUSES or r.status == CLASS_LIMIT_STATUS)}
+datasets = json.loads((Path("/mnt5/home/hadar/tune-or-rocket") / "data/pilot_split/datasets.json").read_text())["datasets"] if (Path("/mnt5/home/hadar/tune-or-rocket")/"data/pilot_split/datasets.json").exists() else None
+if datasets is None:
+    from tor import splits
+    print("PILOT_SPLIT_DIR?", [p for p in dir(splits) if "SPLIT" in p.upper()])
+    sys.exit()
+status = e2_status()
+cells = e2b_cells(datasets, status, s2)
+todo = [c for c in cells if config_hash(c) not in done]
+print("plan cells:", len(cells), "todo:", len(todo))
+from collections import Counter
+print(Counter((c["arm"], c["model"]) for c in todo))
+print("accum tasks:", len(oom_accum_retry_cells(RUNLOG)), "plain retry:", len(oom_retry_cells(RUNLOG)))
+EOF
+PILOT_SPLIT_DIR? []
+> build · glm-5.3-flash
+[0m✱ [0mGrep "PILOT_SPLIT_DIR\s*=" [90min tor/signal/signal2.py · 0 matches[0m
+> build · glm-5.3-flash
+[0m✱ [0mGrep "PILOT_SPLIT_DIR" [90min tor · 8 matches[0m
+> build · glm-5.3-flash
+[0m$ [0m/mnt5/home/hadar/envs/tor/bin/python - <<'EOF'
+import sys
+sys.path.insert(0, "/mnt5/home/hadar/tune-or-rocket")
+from tor.signal.signal2 import e2b_cells, e2_status, oom_accum_retry_cells, oom_retry_cells, PILOT_SPLIT_DIR
+from tor.signal.run import read_all, config_hash
+from tor.probes.memtime import DONE_STATUSES
+from tor.signal.run import CLASS_LIMIT_STATUS
+from pathlib import Path
+from collections import Counter
+RUNLOG = Path("/mnt5/home/hadar/tune-or-rocket/runs/runlog.jsonl")
+s2 = [r for r in read_all(RUNLOG) if r.kind == "signal2"]
+done = {r.config_hash for r in s2 if (r.status in DONE_STATUSES or r.status == CLASS_LIMIT_STATUS)}
+datasets = json.loads((PILOT_SPLIT_DIR / "datasets.json").read_text())["datasets"]
+status = e2_status()
+cells = e2b_cells(datasets, status, s2)
+todo = [c for c in cells if config_hash(c) not in done]
+print("plan cells:", len(cells), "todo:", len(todo))
+print(Counter((c["arm"], c["model"]) for c in todo))
+for c in todo[:5]:
+    print(" todo:", c["arm"], c["model"], c["dataset"], c["budget"], c["seed"])
+print("accum tasks:", len(oom_accum_retry_cells(RUNLOG)), "plain retry:", len(oom_retry_cells(RUNLOG)))
+EOF
+Traceback (most recent call last):
+  File "<stdin>", line 12, in <module>
+NameError: name 'json' is not defined
+> build · glm-5.3-flash
+[0m$ [0m/mnt5/home/hadar/envs/tor/bin/python - <<'EOF'
+import sys, json
+sys.path.insert(0, "/mnt5/home/hadar/tune-or-rocket")
+from tor.signal.signal2 import e2b_cells, e2_status, oom_accum_retry_cells, oom_retry_cells, PILOT_SPLIT_DIR
+from tor.signal.run import read_all, config_hash
+from tor.probes.memtime import DONE_STATUSES
+from tor.signal.run import CLASS_LIMIT_STATUS
+from pathlib import Path
+from collections import Counter
+RUNLOG = Path("/mnt5/home/hadar/tune-or-rocket/runs/runlog.jsonl")
+s2 = [r for r in read_all(RUNLOG) if r.kind == "signal2"]
+done = {r.config_hash for r in s2 if (r.status in DONE_STATUSES or r.status == CLASS_LIMIT_STATUS)}
+datasets = json.loads((PILOT_SPLIT_DIR / "datasets.json").read_text())["datasets"]
+status = e2_status()
+cells = e2b_cells(datasets, status, s2)
+todo = [c for c in cells if config_hash(c) not in done]
+print("plan cells:", len(cells), "todo:", len(todo))
+print(Counter((c["arm"], c["model"]) for c in todo))
+for c in todo[:5]:
+    print(" todo:", c["arm"], c["model"], c["dataset"], c["budget"], c["seed"])
+print("accum tasks:", len(oom_accum_retry_cells(RUNLOG)), "plain retry:", len(oom_retry_cells(RUNLOG)))
+EOF
+plan cells: 240 todo: 0
+Counter()
+accum tasks: 0 plain retry: 0
+> build · glm-5.3-flash
+[0m$ [0m/mnt5/home/hadar/envs/tor/bin/python - <<'EOF'
+import sys, json
+sys.path.insert(0, "/mnt5/home/hadar/tune-or-rocket")
+from tor.signal.signal2 import e2_status, loaded_e2_models, e2b_cells, PILOT_SPLIT_DIR
+from tor.signal.run import read_all
+from pathlib import Path
+from collections import Counter
+s2 = [r for r in read_all(Path("/mnt5/home/hadar/tune-or-rocket/runs/runlog.jsonl")) if r.kind == "signal2"]
+status = e2_status()
+models = loaded_e2_models(status)
+print("models:", models)
+print("status:", {m: status.get(m) for m in status})
+datasets = json.loads((PILOT_SPLIT_DIR / "datasets.json").read_text())["datasets"]
+cells = e2b_cells(datasets, status, s2)
+print("plan:", len(cells), Counter((c["model"], c["arm"]) for c in cells))
+EOF
+models: ('moment-large',)
+status: {'moment-large': {'available': True, 'reason': ''}, 'unishape': {'available': False, 'reason': 'UniShape clone missing at /mnt5/home/hadar/tune-or-rocket/cache/unishape/UniShape (git clone github.com/qianlima-lab/UniShape, checkout 78d326590ee959bd473c4b07ad6cbc13977c8625)'}}
+plan: 240 Counter({('moment-large', 'head'): 120, ('moment-large', 'lora'): 120})
+> build · glm-5.3-flash
+[0m→ [0mRead tor/signal/signal2.py [90m[limit=40, offset=324][0m
+> build · glm-5.3-flash
+[0m$ [0mexport TOR_CACHE=/mnt5/home/hadar/tor-cache; nohup /mnt5/home/hadar/envs/tor/bin/python -c "import os; print('TOR_CACHE=', os.environ.get('TOR_CACHE'))" > /tmp/opencode/envtest.out 2>&1 & sleep 3; cat /tmp/opencode/envtest.out
+TOR_CACHE= /mnt5/home/hadar/tor-cache
+> build · glm-5.3-flash
+[0m$ [0mgrep -n "STATUS_PATH\s*=" /mnt5/home/hadar/tune-or-rocket/tor/signal/signal2.py; cat /mnt5/home/hadar/tune-or-rocket/experiments/model_status.json 2>/dev/null | head -20
+124:STATUS_PATH = Path(__file__).resolve().parents[2] / "reports" / "signal2" / "model_status.json"
+> build · glm-5.3-flash
+[0m$ [0mcat /mnt5/home/hadar/tune-or-rocket/reports/signal2/model_status.json
+{
+  "checked_at": "2026-11-30T19:56:45.665933+00:00",
+  "models": {
+    "moment-large": {
+      "available": true,
+      "reason": ""
+    },
+    "unishape": {
+      "available": true,
+      "reason": ""
+    }
+  }
+}
+> build · glm-5.3-flash
+Found the root cause. The failed run (launched without `TOR_CACHE` — my operator error) wrote `error` records for the 33 UniShape cells; these supersede the old `oom` records in the "latest" view while keeping the same config hash, so:
+
+- a plain `--only E2b` run skips them (their hash is in the done-set via the old `oom` record), and
+- `--oom-retry-accum` skips them (latest status is `error`, not `oom`).
+
+Let me verify that hash-membership claim before concluding:
+[0m$ [0m/mnt5/home/hadar/envs/tor/bin/python - <<'EOF'
+import sys
+sys.path.insert(0, "/mnt5/home/hadar/tune-or-rocket")
+from tor.signal.signal2 import _config_key
+from tor.signal.run import read_all, config_hash
+from tor.probes.memtime import DONE_STATUSES
+from tor.signal.run import CLASS_LIMIT_STATUS
+from pathlib import Path
+s2 = [r for r in read_all(Path("/mnt5/home/hadar/tune-or-rocket/runs/runlog.jsonl")) if r.kind=="signal2"]
+done = {r.config_hash for r in s2 if (r.status in DONE_STATUSES or r.status == CLASS_LIMIT_STATUS)}
+errs = [r for r in s2 if r.config.get("experiment")=="E2b" and r.status=="error"]
+stuck = [r for r in errs if r.config_hash in done]
+free  = [r for r in errs if r.config_hash not in done]
+print("error records:", len(errs), "| hash also has a done (oom) record:", len(stuck), "| hash NOT done:", len(free))
+for r in free[:5]:
+    print("  recoverable:", r.config["arm"], r.config["dataset"], r.config["budget"], r.config["seed"])
+# also: any oom-latest cells left?
+latest = {}
+for r in s2: latest[_config_key(r.config)] = r
+oom_latest = [r for r in latest.values() if r.status=="oom" and r.config.get("experiment")=="E2b"]
+print("E2b cells whose LATEST record is oom:", len(oom_latest))
+EOF
+error records: 33 | hash also has a done (oom) record: 33 | hash NOT done: 0
+E2b cells whose LATEST record is oom: 0
+> build · glm-5.3-flash
+Confirmed: all 33 cells are unreachable by any exact-recipe invocation — the exact recipe cannot recover them. Per step 2, I stop rerun attempts and report this. Proceeding to steps 3–5 (commits, report, assets).
+
+**Step 3 — commits:**
+[0m$ [0mcat .git/config | grep -A3 '\[user\]'; git add runs/runlog.jsonl experiments/results.jsonl experiments/configs/e2b.yaml experiments/e2b-chain.sh experiments/logs/e2b-chain.status && git commit -m "E2b chain run records and provenance" && git log --oneline -n 3
+[user]
+	name = Hadar Cohen
+	email = hal.nls@gmail.com
+[phase1-pilot 2d1a2d2] E2b chain run records and provenance
+ 5 files changed, 2030 insertions(+)
+ create mode 100644 experiments/configs/e2b.yaml
+ create mode 100755 experiments/e2b-chain.sh
+ create mode 100644 experiments/logs/e2b-chain.status
+2d1a2d2 E2b chain run records and provenance
+36bdc8d docs: orchestrator resume prompt (post-run, E2c, fact-check)
+66b0740 reviews: signal2 E2b implementation review r7 (rounds 1-2)
+> build · glm-5.3-flash
+**Step 4 — signal2 report:**
+[0m$ [0mexport TOR_CACHE=/mnt5/home/hadar/tor-cache; /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2_report; echo "rc=$?"; git status --short reports/signal2/
+wrote reports/signal2/summary.md
+rc=0
+ M reports/signal2/model_status.json
+ M reports/signal2/summary.md
+> build · glm-5.3-flash
+[0m$ [0mgit add reports/signal2/model_status.json reports/signal2/summary.md && git commit -m "signal2 report regeneration (post-E2b)" && git log --oneline -n 1
+[phase1-pilot c13f708] signal2 report regeneration (post-E2b)
+ 2 files changed, 58 insertions(+), 7 deletions(-)
+c13f708 signal2 report regeneration (post-E2b)
+> build · glm-5.3-flash
+**Step 5 — paper assets:**
+[0m$ [0mexport TOR_CACHE=/mnt5/home/hadar/tor-cache; /mnt5/home/hadar/envs/tor/bin/python scripts/paper/make_assets.py --out paper/generated --strict; echo "EXIT=$?"
+wrote 11 files to paper/generated
+warning: 5 missing data cell(s) behind paper tables (listed in provenance.md); failed attempts are recovered by sibling configs where one succeeded, and nothing is imputed
+error: --strict and missing cells
+EXIT=1
+> build · glm-5.3-flash
+[0m$ [0mgrep -n -i "missing" paper/generated/provenance.md | head; git status --short paper/generated/ | head
+19:- Of those failed attempts, 67 have a successful sibling config (same dataset, budget, model, arm and seed; only the gradient-checkpointing flag differs), so 33 attempt(s) leave a missing data cell. A failed attempt only removes a cell when no sibling succeeds.
+23:  - signal2 / moment-large / oom: 20 (recovered by a sibling config: 20, still missing: 0)
+24:  - signal2 / unishape / error: 33 (recovered by a sibling config: 0, still missing: 33)
+25:  - signal2 / unishape / oom: 47 (recovered by a sibling config: 47, still missing: 0)
+152:### Missing cells
+154:- A data cell is missing only when its failed attempts have no successful sibling config; nothing is imputed. Every missing data cell behind a paper table is listed here; `--strict` exits non-zero while any remains.
+155:  - tab_main: unishape / ft_tabpfn / fraction_1.0 missing 5 dataset(s): HandOutlines, MixedShapesRegularTrain, SemgHandGenderCh2, SemgHandSubjectCh2, UWaveGestureLibraryAll.
+156:  - tab_main: unishape / ft_tabpfn / per_class_5 missing 1 dataset(s): HandOutlines.
+157:  - tab_main: unishape / head / fraction_1.0 missing 1 dataset(s): HandOutlines.
+158:  - tab_main: unishape / lora / fraction_1.0 missing 5 dataset(s): HandOutlines, MixedShapesRegularTrain, SemgHandGenderCh2, SemgHandSubjectCh2, UWaveGestureLibraryAll.
+ M paper/generated/fig_cd.pdf
+ M paper/generated/fig_cost.pdf
+ M paper/generated/fig_delta.pdf
+ M paper/generated/numbers.tex
+ M paper/generated/provenance.md
+ M paper/generated/tab_main.tex
+ M paper/generated/tab_oracle.tex
+ M paper/generated/tab_pretrain.tex
+ M paper/generated/tab_stats_bestfm.tex
+ M paper/generated/tab_stats_full.tex
+> build · glm-5.3-flash
+Per step 5, `--strict` did not fail only because of the known ft_tabpfn seed-0 gap — it also lists head/lora dataset gaps — so I stop there and do **not** commit `paper/generated/`. Final state left as regenerated but uncommitted.
+
+---
+
+## Post-run report (E2b, step A)
+
+- **completeness**: primary **765 → 767**/800 ok (after reruns); derived **148**/160 ok (all derived records present are ok; the 12 missing ones are the failed `full` seeds 1–2). Non-ok cells (35 → 33, all UniShape, all now `error` with `oom_accum k=2`): full seeds 1–2 × {HandOutlines ×2 budgets, SemgHandGenderCh2, SemgHandSubjectCh2, MixedShapesRegularTrain, UWaveGestureLibraryAll} (fraction_1.0), head seeds 0–2 HandOutlines (fraction_1.0), lora seeds 0–2 × same 5 datasets (fraction_1.0). None beyond those **33 non-ok cells** (the known ft_tabpfn seed-0 gap is separate and allowed).
+- **reruns performed**: (1) `--only E2b --oom-retry-accum` (exact chain stage-2 recipe): recovered 2 moment-large lora cells (k=2, grad_ckpt, micro-batch 8); 33 UniShape cells errored. (2) `--only E2b --timeout 7200` (stage-1 recipe): planned 0 cells (all hashes done). **STOP**: the 33 cells are unreachable by any exact-recipe invocation — their latest record is `error` (accum skips non-oom) while their config hash is in the done-set via the older `oom` record (plain run skips). Recovery requires either pruning the 33 `error` records introduced by my mis-launched first rerun, or a code change — orchestrator ruling needed.
+- **anomaly / root cause**: (a) `e2b-chain.sh` stage 1 exits 0 while 35 cells were latest-oom (`run_plan` treats `oom` as done), so recovery stages never ran and status said "ok"; (b) my first rerun launch omitted the chain's `TOR_CACHE=/mnt5/home/hadar/tor-cache` export, so UniShape's checkpoint was not found and 33 `error` records were written — my operator error, now the blocker.
+- **commits**: `2d1a2d2` "E2b chain run records and provenance" (runs/runlog.jsonl, experiments/results.jsonl, configs/e2b.yaml, e2b-chain.sh, logs/e2b-chain.status); `c13f708` "signal2 report regeneration (post-E2b)" (reports/signal2/{model_status.json,summary.md}).
+- **signal2_report**: ran ok (rc=0); 2 files committed as above.
+- **make_assets --strict**: exit code **1**; **not committed** (`paper/generated/` left modified, uncommitted). Reason: 6 missing dataset-cells behind `tab_main` beyond the known gap — unishape ft_tabpfn fraction_1.0 ×5 datasets, unishape ft_tabpfn per_class_5 ×1 (HandOutlines), unishape head fraction_1.0 ×1 (HandOutlines), unishape lora fraction_1.0 ×5 datasets — all traceable to the 33 blocked cells plus older superseded-unrecoverable UniShape ooms. No code touched.
+- **context for plan C (E2c)**: latest E2 seed-0 records for unishape show 6 non-ok `full` identities (5 datasets, both budgets incl. HandOutlines) and 2 `error` probe identities (ElectricDevices); `reused_cell_identities` still counts 468 ok identities, so E2c planning may diverge from the "80 full seed-0 cells" assumption — worth checking before launching E2c.

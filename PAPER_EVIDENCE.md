@@ -5,26 +5,26 @@ All numbers below are copied from `paper/generated/numbers.tex` at commit `fa1e7
 header; kinds `pilot` + `signal2`; held-out 30% of TRAIN). Provenance per
 number: `paper/generated/provenance.md`. Fact-check of draft v3: `experiments/reviews/paper_r1.md`.
 
-Update 2026-12-01: E2b and E2c are complete (every reported arm 3 seeds for all 5 models; the
-ft_tabpfn seed-0 gap closed); assets regenerated at commit `a989831` from runs @ `57c9754`
-(`make_assets --strict` exit 0). The matrix below keeps the pre-E2b values at `fa1e74e` for the
-record; post-E2b/E2c number changes and the claims they affect are listed under
-"Missing inputs / unresolved issues". Conclusions are not rewritten there.
+Update 2026-12-01 (current): E2b and E2c are complete (every reported arm 3 seeds for all 5 models);
+assets regenerated at commit `a989831` from runs @ `57c9754` (`make_assets --strict` exit 0). The
+matrix below holds the CURRENT values (@ `a989831`), as written in `paper/main.tex` v5 (user
+authorized the paper pass 2026-12-01; fact-check r3 = 0 wrong facts). Pre-E2b values (@ `fa1e74e`)
+and the old->new changes are kept under "Missing inputs / unresolved issues" for the record.
 
 ## Contributions / claims matrix
 | ID | Claim | Status | Evidence | Caveat | Section |
 |---|---|---|---|---|---|
 | C1 | No FM's full fine-tune is more accurate than RocketPFN at either budget | demonstrated (20 datasets) | all 10 mean Δ < 0 (`tab_stats_full`) | exploratory split; 20 datasets | Results |
-| C2 | With full data, MOMENT-base, MOMENT-large, Chronos-Bolt, UniShape are significantly worse than RocketPFN | supported | Holm p = 0.013, 0.013, 0.019, 0.013; MantisV2 p = 0.308 | MOMENT-large/UniShape full = seed 0 only until E2b | Results |
-| C3 | MantisV2 is level with MR-Hydra and ~2 points behind RocketPFN (full data) | supported | Δ −0.002 [−0.022, +0.019]; −0.022 [−0.047, −0.003] (p 0.308) | CI vs test disagree; text states criterion | Results |
-| C4 | Best-of-all fine-tuned config per dataset only reaches parity with best baseline | supported | 0.000 [−0.035, +0.039] p 0.586 (5/class); −0.014 [−0.031, 0.000] p 0.325 (full); W/T/L 7/3/10, 5/5/10 | selection favours FMs | Results |
-| C5 | In ranks, RocketPFN first; 4 FMs > 1 CD behind (full data) | supported | ranks RocketPFN 2.48, MantisV2 2.85, MR-Hydra 3.00, others 4.53–5.17; CD 2.01; Friedman p<0.001 | Nemenyi, N=20 | Results |
+| C2 | With full data, MOMENT-base, MOMENT-large, Chronos-Bolt, UniShape are significantly worse than RocketPFN | supported | Holm p = 0.014, 0.016, 0.018, 0.006; MantisV2 p = 0.185. Also MOMENT-large sig. worse at 5/class (p 0.014/0.018; not yet in draft) | 20 datasets | Results |
+| C3 | The corrected test separates MantisV2 from neither baseline; mean gap to RocketPFN ~2 points (full data) | supported | Δ vs MR-Hydra −0.002 [−0.022, +0.019] (p 0.679); vs RocketPFN −0.022 [−0.047, −0.003] (p 0.185) | CI excludes 0 but test does not reject; paper criterion = corrected test | Results |
+| C4 | Best-of-all fine-tuned config per dataset only reaches parity with best baseline | supported | −0.001 [−0.026, +0.026] (5/class); −0.008 [−0.024, +0.006] (full); W/T/L 8/3/9, 6/6/8; Spearman vs n_train n.s. (p 0.117, 0.418) | selection favours FMs | Results |
+| C5 | In ranks (full data), RocketPFN first; MOMENT-base, MOMENT-large, UniShape > 1 CD behind; Chronos-Bolt just inside | supported | ranks RocketPFN 2.40, MantisV2 2.88, MR-Hydra 2.92, others 4.40–5.67; CD 2.014; Chronos-Bolt gap 2.00; Friedman p<0.001 | Nemenyi, N=20; re-check after every asset regeneration | Results |
 | C6 | Tuning does not close the gap: oracle (best of 6 lr×length on eval split) trails best baseline for all 5 FMs; full-data CIs exclude 0 | supported | MantisV2 full −0.017 [−0.036, −0.002], 4 wins/20; others `tab_oracle` | single seed (bias favours FMs) | Results |
-| C7 | Pretraining gain (probe vs random frozen) large for Chronos-Bolt/MOMENT, ~0 for MantisV2/UniShape | supported | Chronos +0.131 [0.093, 0.168]; MOMENT-large +0.083; MOMENT-base +0.049; MantisV2 +0.006 (p 0.879); UniShape +0.010 (p 0.342) | CONTRADICTION: tab_pretrain shows +0.089 / +0.020 (pairing bug, see below) | Results |
+| C7 | Pretraining gain (probe vs random frozen) large for Chronos-Bolt/MOMENT, ~0 for MantisV2/UniShape | supported | Chronos +0.131 [0.093, 0.168]; MOMENT-large +0.083; MOMENT-base +0.049; MantisV2 +0.006 (p 0.619); UniShape +0.010 (p 0.342) | macros = tab_pretrain (pairing fixed `da299e1`) | Results |
 | C8 | Fine-tune vs scratch: Chronos +0.273, MOMENT-base +0.068, MantisV2 +0.029 [0.013, 0.048] (small, significant) | supported | `numFtScratch*` | scratch only for 3 models | Results |
-| C9 | MantisV2 and UniShape have the strongest random-weight features | supported (descriptive) | tab_pretrain rand. column 0.842, 0.805 | descriptive only | Results |
+| C9 | MantisV2 and UniShape have the strongest random-weight features | supported (descriptive) | tab_pretrain rand. column 0.842, 0.815 | descriptive only | Results |
 | C10 | Random-init FM probe trails MR-Hydra by −0.124 on average | supported (aggregate) | `numRandomProbeMinusMrhydraMean` | per-model values not yet generated | Results |
-| C11 | Cost: full FT 10.8 GPU-h (5 FMs), grid 89.2, RocketPFN 7.9 GPU-h, MR-Hydra <= 57.3 CPU core-h | supported | `numGpuHours*` | shared host; CPU = upper bound | Results |
+| C11 | Cost: full FT 17.1 GPU-h (5 FMs), grid 89.2, RocketPFN 7.9 GPU-h, MR-Hydra <= 57.3 CPU core-h | supported | `numGpuHours*` | shared host; CPU = upper bound | Results |
 
 ## Dataset and protocol facts
 | Fact | Source | Status |
@@ -32,13 +32,13 @@ record; post-E2b/E2c number changes and the claims they affect are listed under
 | 20 UCR datasets; rule: univariate, equal length, no missing, length >= 16, 2–10 classes, ShapeletSim excluded; order by sha256(name+"|signal-check|v1"); accept if every class >= 8 in the 70% pool; stop at 20 | `splits/pilot/datasets.json`, `choose_datasets` (fix3 report) | verified by agent |
 | Fixed stratified 70/30 split of TRAIN; budgets per_class_5 and fraction_1.0 drawn from 70% | pilot design spec | verified |
 | Recipe: AdamW wd 0.01, 10% warmup + cosine; lr head 1e-3, LoRA 5e-4, full/scratch 1e-4; epochs min(100, max(10, ceil(500/steps))); last epoch | `experiments/specs/phase1-pilot.md` | spec; [NEEDS INPUT: provenance.md does not record recipe — add] |
-| Seeds: pilot arms 0–2; MOMENT-large/UniShape arms seed 0 (probe_random 0–2); grid seed 0 | provenance.md | verified; E2b would make all arms 3 seeds |
+| Seeds: every reported arm 0–2 for all 5 models; grid (sweep) and unreported `tuned` retrain seed 0 | provenance.md, runlog (paper_r3) | verified |
 | Baselines at published defaults (MR-Hydra, RocketPFN with TabPFN v2.5 local) | code | [NEEDS INPUT: confirm exact configs in provenance] |
 
 ## Results tables / figures inventory
 | ID | File | Shows |
 |---|---|---|
-| T-main | `paper/generated/tab_main.tex` | all arms × budgets accuracy and Δ (head/LoRA missing for MOMENT-large, UniShape until E2b) |
+| T-main | `paper/generated/tab_main.tex` | FM arms (probe/head/LoRA/full/FT-TabPFN) + baselines × budgets, accuracy and Δ; in paper Appendix A |
 | T-stats | `tab_stats_full.tex`, `tab_stats_bestfm.tex`, `tab_stats_pretrain.tex` | Δ, CI, Holm p |
 | T-oracle | `tab_oracle.tex` | oracle per model/budget |
 | T-pretrain | `tab_pretrain.tex` | probe/random, FT/scratch |
@@ -90,6 +90,13 @@ record; post-E2b/E2c number changes and the claims they affect are listed under
   related-work findings). 14 review items (3 major: the CD sentence; contradictory inferential
   criteria in Limitations vs Setup; head/LoRA results present in `tab_main.tex` but never reported in
   the paper; 11 minor). Editing `paper/main.tex` was NOT authorized this session — user decision.
+- RESOLVED 2026-12-01: paper pass v5 (`55d1ee3` + follow-up commit) fixed r2 wrong facts 1–3 and
+  review items 1–9, 13; fact-check r3 (`experiments/reviews/paper_r3.md`): BUILD 4 body pages, 0
+  errors; 14 changed-sentence facts, 0 wrong; its 3 minor new issues (appendix float order, "all arms"
+  wording, MantisV2 scratch direction) fixed in the follow-up commit (not re-checked).
+- STILL OPEN (r2 items 10–12, 14): MR-Hydra citation vs exact variant run; "published defaults" has no
+  record (baseline configs not in provenance); related-work findings attributions unverified (read
+  the two papers); `paper-assets_fix3.md` §4 stale ranks (agent to add one record line).
 - `paper/refs.bib` contains editorial notes that print in the PDF; MultiRocket-Hydra separate entry to delete.
 - r1 items: per r2, fixed except the residues noted above; `paper-assets_fix3.md` §4 rank correction
   is stale after the E2c rerun (r2 review item 14 — one record line to add when authorized).

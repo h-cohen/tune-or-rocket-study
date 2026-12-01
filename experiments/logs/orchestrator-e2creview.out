@@ -1,0 +1,2116 @@
+[0m
+> build · mimo-v2.6-pro
+[0m$ [0mgit log --oneline -n 15 phase1-pilot
+da299e1 signal2: E2b failed-cell retry path and E2c full seed-0 recovery plan
+6e5cdfc specs: add E2c addendum (ft_tabpfn seed-0 recovery)
+c13f708 signal2 report regeneration (post-E2b)
+2d1a2d2 E2b chain run records and provenance
+36bdc8d docs: orchestrator resume prompt (post-run, E2c, fact-check)
+66b0740 reviews: signal2 E2b implementation review r7 (rounds 1-2)
+aad84e9 reviews: correct the inverted average ranks in paper-assets fix3 section 4
+55bff36 tests: cover accum-path ft_tabpfn split, restore tuned-cell test, add E2b dry-run test
+64c8e22 signal2: apply the ft_tabpfn derived-arm split on the accumulation-recovery path
+18b1137 paper: unify probe-gain pairing and extend assets for five-model arms
+fad3bad signal2: implement E2b pilot arms and seeds for MOMENT-large and UniShape
+829906d reviews/logs: commit untracked pilot review verdicts and launcher logs
+f4b2ef1 paper: apply v4 text fixes from review r1 (pre-pause state)
+bf848bb runs: E2 UniShape HandOutlines OOM-recovery records (5 runs)
+f5e50fc docs: migrate to research management system
+[0m$ [0mgit status --short | head -n 30
+M experiments/logs/orchestrator.out
+ M paper/generated/fig_cd.pdf
+ M paper/generated/fig_cost.pdf
+ M paper/generated/fig_delta.pdf
+ M paper/generated/numbers.tex
+ M paper/generated/provenance.md
+ M paper/generated/tab_main.tex
+ M paper/generated/tab_oracle.tex
+ M paper/generated/tab_pretrain.tex
+ M paper/generated/tab_stats_bestfm.tex
+ M paper/generated/tab_stats_full.tex
+ M paper/generated/tab_stats_pretrain.tex
+?? experiments/logs/orchestrator-e2cimpl.out
+?? experiments/logs/orchestrator-e2creview.out
+?? experiments/logs/orchestrator-postrun.out
+?? experiments/logs/orchestrator-postrunA.out
+[0m$ [0mgit diff --stat 6e5cdfc..phase1-pilot
+scripts/paper/make_assets.py |  62 ++++++++-
+ tests/test_paper_assets.py   |  64 +++++++++
+ tests/test_signal2_run.py    | 310 +++++++++++++++++++++++++++++++++++++++++++
+ tor/signal/run.py            |   8 +-
+ tor/signal/signal2.py        | 180 +++++++++++++++++++++----
+ 5 files changed, 595 insertions(+), 29 deletions(-)
+> build · mimo-v2.6-pro
+[0m$ [0mgit show da299e1 --stat
+commit da299e1567ebea9a02c1996a4f1f78c19d804050
+Author: Hadar Cohen <hal.nls@gmail.com>
+Date:   Mon Nov 30 23:40:50 2026 +0200
+
+    signal2: E2b failed-cell retry path and E2c full seed-0 recovery plan
+
+ scripts/paper/make_assets.py |  62 ++++++++-
+ tests/test_paper_assets.py   |  64 +++++++++
+ tests/test_signal2_run.py    | 310 +++++++++++++++++++++++++++++++++++++++++++
+ tor/signal/run.py            |   8 +-
+ tor/signal/signal2.py        | 180 +++++++++++++++++++++----
+ 5 files changed, 595 insertions(+), 29 deletions(-)
+[0m$ [0mtail -n 80 experiments/logs/orchestrator-postrunA.out
+print("  recoverable:", r.config["arm"], r.config["dataset"], r.config["budget"], r.config["seed"])
+# also: any oom-latest cells left?
+latest = {}
+for r in s2: latest[_config_key(r.config)] = r
+oom_latest = [r for r in latest.values() if r.status=="oom" and r.config.get("experiment")=="E2b"]
+print("E2b cells whose LATEST record is oom:", len(oom_latest))
+EOF
+error records: 33 | hash also has a done (oom) record: 33 | hash NOT done: 0
+E2b cells whose LATEST record is oom: 0
+> build · glm-5.3-flash
+Confirmed: all 33 cells are unreachable by any exact-recipe invocation — the exact recipe cannot recover them. Per step 2, I stop rerun attempts and report this. Proceeding to steps 3–5 (commits, report, assets).
+
+**Step 3 — commits:**
+[0m$ [0mcat .git/config | grep -A3 '\[user\]'; git add runs/runlog.jsonl experiments/results.jsonl experiments/configs/e2b.yaml experiments/e2b-chain.sh experiments/logs/e2b-chain.status && git commit -m "E2b chain run records and provenance" && git log --oneline -n 3
+[user]
+	name = Hadar Cohen
+	email = hal.nls@gmail.com
+[phase1-pilot 2d1a2d2] E2b chain run records and provenance
+ 5 files changed, 2030 insertions(+)
+ create mode 100644 experiments/configs/e2b.yaml
+ create mode 100755 experiments/e2b-chain.sh
+ create mode 100644 experiments/logs/e2b-chain.status
+2d1a2d2 E2b chain run records and provenance
+36bdc8d docs: orchestrator resume prompt (post-run, E2c, fact-check)
+66b0740 reviews: signal2 E2b implementation review r7 (rounds 1-2)
+> build · glm-5.3-flash
+**Step 4 — signal2 report:**
+[0m$ [0mexport TOR_CACHE=/mnt5/home/hadar/tor-cache; /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2_report; echo "rc=$?"; git status --short reports/signal2/
+wrote reports/signal2/summary.md
+rc=0
+ M reports/signal2/model_status.json
+ M reports/signal2/summary.md
+> build · glm-5.3-flash
+[0m$ [0mgit add reports/signal2/model_status.json reports/signal2/summary.md && git commit -m "signal2 report regeneration (post-E2b)" && git log --oneline -n 1
+[phase1-pilot c13f708] signal2 report regeneration (post-E2b)
+ 2 files changed, 58 insertions(+), 7 deletions(-)
+c13f708 signal2 report regeneration (post-E2b)
+> build · glm-5.3-flash
+**Step 5 — paper assets:**
+[0m$ [0mexport TOR_CACHE=/mnt5/home/hadar/tor-cache; /mnt5/home/hadar/envs/tor/bin/python scripts/paper/make_assets.py --out paper/generated --strict; echo "EXIT=$?"
+wrote 11 files to paper/generated
+warning: 5 missing data cell(s) behind paper tables (listed in provenance.md); failed attempts are recovered by sibling configs where one succeeded, and nothing is imputed
+error: --strict and missing cells
+EXIT=1
+> build · glm-5.3-flash
+[0m$ [0mgrep -n -i "missing" paper/generated/provenance.md | head; git status --short paper/generated/ | head
+19:- Of those failed attempts, 67 have a successful sibling config (same dataset, budget, model, arm and seed; only the gradient-checkpointing flag differs), so 33 attempt(s) leave a missing data cell. A failed attempt only removes a cell when no sibling succeeds.
+23:  - signal2 / moment-large / oom: 20 (recovered by a sibling config: 20, still missing: 0)
+24:  - signal2 / unishape / error: 33 (recovered by a sibling config: 0, still missing: 33)
+25:  - signal2 / unishape / oom: 47 (recovered by a sibling config: 47, still missing: 0)
+152:### Missing cells
+154:- A data cell is missing only when its failed attempts have no successful sibling config; nothing is imputed. Every missing data cell behind a paper table is listed here; `--strict` exits non-zero while any remains.
+155:  - tab_main: unishape / ft_tabpfn / fraction_1.0 missing 5 dataset(s): HandOutlines, MixedShapesRegularTrain, SemgHandGenderCh2, SemgHandSubjectCh2, UWaveGestureLibraryAll.
+156:  - tab_main: unishape / ft_tabpfn / per_class_5 missing 1 dataset(s): HandOutlines.
+157:  - tab_main: unishape / head / fraction_1.0 missing 1 dataset(s): HandOutlines.
+158:  - tab_main: unishape / lora / fraction_1.0 missing 5 dataset(s): HandOutlines, MixedShapesRegularTrain, SemgHandGenderCh2, SemgHandSubjectCh2, UWaveGestureLibraryAll.
+ M paper/generated/fig_cd.pdf
+ M paper/generated/fig_cost.pdf
+ M paper/generated/fig_delta.pdf
+ M paper/generated/numbers.tex
+ M paper/generated/provenance.md
+ M paper/generated/tab_main.tex
+ M paper/generated/tab_oracle.tex
+ M paper/generated/tab_pretrain.tex
+ M paper/generated/tab_stats_bestfm.tex
+ M paper/generated/tab_stats_full.tex
+> build · glm-5.3-flash
+Per step 5, `--strict` did not fail only because of the known ft_tabpfn seed-0 gap — it also lists head/lora dataset gaps — so I stop there and do **not** commit `paper/generated/`. Final state left as regenerated but uncommitted.
+
+---
+
+## Post-run report (E2b, step A)
+
+- **completeness**: primary **765 → 767**/800 ok (after reruns); derived **148**/160 ok (all derived records present are ok; the 12 missing ones are the failed `full` seeds 1–2). Non-ok cells (35 → 33, all UniShape, all now `error` with `oom_accum k=2`): full seeds 1–2 × {HandOutlines ×2 budgets, SemgHandGenderCh2, SemgHandSubjectCh2, MixedShapesRegularTrain, UWaveGestureLibraryAll} (fraction_1.0), head seeds 0–2 HandOutlines (fraction_1.0), lora seeds 0–2 × same 5 datasets (fraction_1.0). None beyond those **33 non-ok cells** (the known ft_tabpfn seed-0 gap is separate and allowed).
+- **reruns performed**: (1) `--only E2b --oom-retry-accum` (exact chain stage-2 recipe): recovered 2 moment-large lora cells (k=2, grad_ckpt, micro-batch 8); 33 UniShape cells errored. (2) `--only E2b --timeout 7200` (stage-1 recipe): planned 0 cells (all hashes done). **STOP**: the 33 cells are unreachable by any exact-recipe invocation — their latest record is `error` (accum skips non-oom) while their config hash is in the done-set via the older `oom` record (plain run skips). Recovery requires either pruning the 33 `error` records introduced by my mis-launched first rerun, or a code change — orchestrator ruling needed.
+- **anomaly / root cause**: (a) `e2b-chain.sh` stage 1 exits 0 while 35 cells were latest-oom (`run_plan` treats `oom` as done), so recovery stages never ran and status said "ok"; (b) my first rerun launch omitted the chain's `TOR_CACHE=/mnt5/home/hadar/tor-cache` export, so UniShape's checkpoint was not found and 33 `error` records were written — my operator error, now the blocker.
+- **commits**: `2d1a2d2` "E2b chain run records and provenance" (runs/runlog.jsonl, experiments/results.jsonl, configs/e2b.yaml, e2b-chain.sh, logs/e2b-chain.status); `c13f708` "signal2 report regeneration (post-E2b)" (reports/signal2/{model_status.json,summary.md}).
+- **signal2_report**: ran ok (rc=0); 2 files committed as above.
+- **make_assets --strict**: exit code **1**; **not committed** (`paper/generated/` left modified, uncommitted). Reason: 6 missing dataset-cells behind `tab_main` beyond the known gap — unishape ft_tabpfn fraction_1.0 ×5 datasets, unishape ft_tabpfn per_class_5 ×1 (HandOutlines), unishape head fraction_1.0 ×1 (HandOutlines), unishape lora fraction_1.0 ×5 datasets — all traceable to the 33 blocked cells plus older superseded-unrecoverable UniShape ooms. No code touched.
+- **context for plan C (E2c)**: latest E2 seed-0 records for unishape show 6 non-ok `full` identities (5 datasets, both budgets incl. HandOutlines) and 2 `error` probe identities (ElectricDevices); `reused_cell_identities` still counts 468 ok identities, so E2c planning may diverge from the "80 full seed-0 cells" assumption — worth checking before launching E2c.
+[0m$ [0msed -n '1,120p' experiments/specs/phase1-signal2.md | head -n 20; grep -n "E2c" experiments/specs/phase1-signal2.md | head
+# Spec: phase1-signal2 — early signal experiments E1–E3
+
+Status: approved by the user 2026-11-25 (thresholds and UniShape use). Exploratory. Gates below are
+fixed before any E1–E3 number exists and must not be changed after.
+
+## Purpose
+Answer three reviewer pushbacks on the Phase 1 pilot cheaply before any confirmatory study:
+P1 undertrained foundation models (E1), P3 weak model choice (E2), P2 novelty (E3).
+
+## Common setting (identical to `experiments/specs/phase1-pilot.md` unless stated)
+- Datasets: the 20 pilot datasets, `splits/pilot/` unchanged. Budgets `per_class_5`, `fraction_1.0`.
+- Score: accuracy on the held-out 30% of TRAIN only. The official test split is never read.
+- Reference arms: reuse the pilot's `mr_hydra` and `rocketpfn` records (same splits, same seeds);
+  do not rerun them.
+- Records: `kind: "signal2"`, run ids prefixed `signal2-`, written via `tor.runlog`, plus one line in
+  `experiments/results.jsonl`. Cost logged as in the pilot (wall_s, peak GPU MiB, device).
+- Reuse the pilot runner (`tor/signal/pilot.py`, `run_plan`, isolated runner, retries, timeouts,
+  `--dry-run`, `--oom-retry`). Extend, do not fork.
+- Compute caps and GPU eligibility as in CLAUDE.md (Geoffrey: 6 GPUs / 36 cores).
+
+105:## Addendum 2026-11-30 — E2c: ft_tabpfn seed-0 recovery (user authorization 2026-11-30)
+116:- After E2c every arm of every model in the paper has 3 seeds, including derived `ft_tabpfn` for
+118:- `kind: "signal2"`, `--only E2c`. Accumulation OOM recovery applies; every invocation carries
+119:  `--only E2c`; no cell may be missing.
+> build · mimo-v2.6-pro
+[0m$ [0msed -n '95,140p' experiments/specs/phase1-signal2.md
+Exploratory; for the paper's completeness (review `experiments/reviews/paper_r1.md` items 3-4).
+- New cells for moment-large and unishape, both budgets, 20 datasets, pilot recipe and pilot cell
+  semantics (`tor/signal/pilot.py` run_cell): arms head, lora, full (+ derived ft_tabpfn) for seeds
+  0, 1, 2, and probe for seeds 1, 2. Reuse existing seed-0 probe/full records where the config is
+  identical; never rerun an existing ok cell.
+- After E2b every arm of every model in the paper has 3 seeds. The oracle grid stays seed 0 (selection
+  over 6 configs on one seed biases the oracle upward, i.e. in the foundation models' favour; stated
+  in the paper).
+- `kind: "signal2"`, `--only E2b`. Accumulation OOM recovery applies; no cell may be missing.
+
+## Addendum 2026-11-30 — E2c: ft_tabpfn seed-0 recovery (user authorization 2026-11-30)
+Exploratory; closes the one known E2b gap: the derived `ft_tabpfn` seed-0 cells for moment-large and
+unishape are missing because the older E2 full seed-0 run did not persist fine-tuned weights, and
+`ft_tabpfn` is derived from the persisted `full` weights (no post-hoc derivation).
+- Rerun the full fine-tune seed 0 for moment-large and unishape, both budgets, 20 datasets (80 full
+  primary cells), with the identical recipe and config as E2b's `full` cells (pilot cell semantics,
+  `tor/signal/pilot.py` run_cell), so the derived `ft_tabpfn` seed-0 cells (80) are produced exactly as
+  for seeds 1-2.
+- By the `_config_key` latest-record rule, the new full seed-0 record supersedes the older E2 full
+  seed-0 record; the supersession must be listed in `paper/generated/provenance.md` (generated, never
+  hand-typed). No other arm changes: probe, head, lora, grid and tuned cells are not rerun.
+- After E2c every arm of every model in the paper has 3 seeds, including derived `ft_tabpfn` for
+  moment-large and unishape; `make_assets.py --strict` must exit 0.
+- `kind: "signal2"`, `--only E2c`. Accumulation OOM recovery applies; every invocation carries
+  `--only E2c`; no cell may be missing.
+[0m$ [0mgit show da299e1 -- tor/signal/signal2.py | head -n 300
+commit da299e1567ebea9a02c1996a4f1f78c19d804050
+Author: Hadar Cohen <hal.nls@gmail.com>
+Date:   Mon Nov 30 23:40:50 2026 +0200
+
+    signal2: E2b failed-cell retry path and E2c full seed-0 recovery plan
+
+diff --git a/tor/signal/signal2.py b/tor/signal/signal2.py
+index 9dec42a..04b62ee 100644
+--- a/tor/signal/signal2.py
++++ b/tor/signal/signal2.py
+@@ -19,6 +19,14 @@ Cells:
+   seeds 0-2 and the probe at seeds 1-2, both budgets. Seed-0 probe/full cells already exist as E2
+   records with the same recipe and are reused, never rerun. `full` also emits the derived
+   fine-tuned TabPFN arm as its own record, exactly as the pilot does.
++- E2c (spec addendum 2026-11-30): the E2 models' `full` seed-0 cells (both budgets, 20 datasets)
++  rerun with the identical E2b cell, so the derived `ft_tabpfn` seed-0 cells exist. The cells keep
++  the E2 config, so the new record supersedes the older E2 record by the latest-record rule
++  instead of adding a second cell identity; the pass therefore force-reruns all of them.
++- `--retry-failed` (modifier): the latest `error`/`oom` cell of each selected experiment rerun with
++  the second-stage accumulation ladder on its original config. Needed because a cell whose latest
++  record is `error` is unreachable otherwise: the plain plan skips it (its config hash has an
++  earlier `oom` record, which counts as done) and `--oom-retry-accum` targets latest-`oom` cells.
+ Records are kind "signal2"; one compact line per record also goes to experiments/results.jsonl.
+ """
+ from __future__ import annotations
+@@ -73,7 +81,8 @@ EXPERIMENTS = ("E1", "E2", "E3")
+ E1B = "E1b"
+ E1C = "E1c"
+ E2B = "E2b"
+-ALL_EXPERIMENTS = (*EXPERIMENTS, E1B, E1C, E2B)
++E2C = "E2c"
++ALL_EXPERIMENTS = (*EXPERIMENTS, E1B, E1C, E2B, E2C)
+ MODELS_E1 = ("mantisv2", "moment-base")
+ MODELS_E2 = ("moment-large", "unishape")
+ MODELS_E2B = MODELS_E2
+@@ -90,7 +99,6 @@ E1B_BUDGETS = {
+ GRID_LRS = (3e-5, 1e-4, 3e-4)
+ GRID_MULTIPLIERS = (1, 3)
+ INNER_VAL_FRAC = 0.2
+-FULL_LR = 1e-4  # pilot `full` recipe learning rate
+ E3_SEEDS = (0, 1, 2)
+ S2_SEEDS = (0,)
+ # E2b: the pilot arms (head, LoRA, full) for three seeds and the probe for seeds 1-2; the
+@@ -98,6 +106,15 @@ S2_SEEDS = (0,)
+ E2B_SEEDS = (0, 1, 2)
+ E2B_PROBE_SEEDS = (1, 2)
+ E2B_FT_ARMS = ("head", "lora", "full")
++# E2c: the E2 models' `full` seed-0 cells rerun with the E2b cell semantics so the derived
++# `ft_tabpfn` seed-0 arm exists. The cells keep the E2 config (experiment "E2"): the rerun
++# supersedes the older E2 record under the latest-record rule instead of adding a new identity.
++E2C_SEEDS = (0,)
++E2C_ARM = "full"
++E2C_CONFIG_EXPERIMENT = "E2"
++# `--retry-failed`: latest records that a rerun can still resolve (a `diverged` cell is a result,
++# not a failure, and already counts as done).
++RETRY_STATUSES = ("error", "oom")
+ ARMS = ("grid", "tuned", "probe", "head", "lora", "full", "probe_random")
+ # Micro-batch divisors tried by the second OOM recovery, in order. Measured on
+ # unishape/HandOutlines fraction_1.0 (512-row logical batch, 677+1 tokens, RTX 2080 Ti
+@@ -537,13 +554,14 @@ def _run_tuned(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress
+ 
+ 
+ def _run_full(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress, oom_accum=None):
+-    batch_size = int(adapter.default_recipe().batch_size)
+-    epochs = floor_epochs(len(ytr), batch_size)
+-    pred, status, _inner, _result = _train_and_score(
+-        cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress,
+-        lr=FULL_LR, epochs=epochs, oom_accum=oom_accum,
+-    )
+-    return pred, status
++    """E2 `full` cells (and so E2c): exactly the E2b `full` cell, including the derived arm.
++
++    Identical to `_run_e2b` for arm `full` — the pilot `full` recipe and its nested fine-tuned
++    TabPFN evaluation, which the split hook turns into the derived `ft_tabpfn` record. E2c
++    deliberately runs the same cell as E2b so the derived seed-0 arm matches seeds 1-2.
++    """
++    return _run_e2b(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress,
++                    oom_accum=oom_accum)
+ 
+ 
+ def _run_e2b(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress, oom_accum=None):
+@@ -731,6 +749,28 @@ def oom_accum_retry_cells(runlog: Path) -> list[dict]:
+     adding a second cell. Factors already attempted (recorded in `extra.oom_accum.k`)
+     are not repeated.
+     """
++    latest, original = _original_configs(runlog)
++    tasks = []
++    for key, rec in latest.items():
++        if rec.status != "oom":
++            continue
++        if rec.config.get("arm") not in ARMS:  # derived ft_tabpfn is not a cell of its own
++            continue
++        info = rec.extra.get("oom_accum")
++        tried = int(info.get("k", 0)) if isinstance(info, dict) else 0
++        ks = [k for k in ACCUM_KS if k > tried]
++        if not ks:
++            continue
++        tasks.append({"config": dict(original[key].config), "ks": ks})
++    return tasks
++
++
++def _original_configs(runlog: Path) -> tuple[dict[str, RunRecord], dict[str, RunRecord]]:
++    """Per config key (grad checkpointing ignored): the latest record and the original one.
++
++    The original is the earliest record that ran without gradient checkpointing (the planned
++    first-pass config); a lone checkpointed record is used when no plain one exists.
++    """
+     latest: dict[str, RunRecord] = {}
+     original: dict[str, RunRecord] = {}
+     for rec in read_all(Path(runlog)):
+@@ -742,15 +782,36 @@ def oom_accum_retry_cells(runlog: Path) -> list[dict]:
+         if seen is None or (seen.config.get("grad_ckpt", False)
+                             and not rec.config.get("grad_ckpt", False)):
+             original[key] = rec
++    return latest, original
++
++
++def retry_failed_tasks(runlog: Path, only) -> list[dict]:
++    """`--retry-failed`: latest `error`/`oom` cell of each selected experiment, original config.
++
++    Same task shape as `oom_accum_retry_cells` (the second-stage accumulation recovery: the
++    exact chain-stage-2 recipe with gradient checkpointing where supported), but a cell whose
++    latest record is `error` is retried from the ladder's first factor with the cell's ORIGINAL
++    config. Such a cell is otherwise unreachable: a plain plan skips it when an earlier `oom`
++    record of the same config exists (an `oom` record counts as done) and
++    `--oom-retry-accum` only targets latest-`oom` cells. The earlier records are left in the
++    runlog untouched; the recovery record has the same `config_hash`, so the report's per-config
++    dedup uses it and the cell stops being missing.
++    """
++    only = tuple(only)
++    latest, original = _original_configs(runlog)
+     tasks = []
+     for key, rec in latest.items():
+-        if rec.status != "oom":
++        cfg = rec.config or {}
++        if rec.status not in RETRY_STATUSES:
+             continue
+-        if rec.config.get("arm") not in ARMS:  # derived ft_tabpfn is not a cell of its own
++        if cfg.get("arm") not in ARMS:  # derived ft_tabpfn is not a cell of its own
++            continue
++        if cfg.get("experiment") not in only:
+             continue
+         info = rec.extra.get("oom_accum")
+         tried = int(info.get("k", 0)) if isinstance(info, dict) else 0
+-        ks = [k for k in ACCUM_KS if k > tried]
++        # An `oom` latest record escalates past the factor that failed; an `error` restarts.
++        ks = [k for k in ACCUM_KS if k > tried] if rec.status == "oom" else list(ACCUM_KS)
+         if not ks:
+             continue
+         tasks.append({"config": dict(original[key].config), "ks": ks})
+@@ -917,6 +978,29 @@ def e2b_cells(datasets: list[str], status: dict, records: list[RunRecord]) -> li
+     return cells
+ 
+ 
++def e2c_cells(datasets: list[str], status: dict) -> list[dict]:
++    """E2c: the E2 models' `full` seed-0 cells, rerun with the identical E2b cell.
++
++    Both budgets, every dataset, seed 0, for the E2 models that can be loaded. The config is
++    exactly the E2 `full` seed-0 config (`experiment="E2"`, `grad_ckpt=False`), i.e. the same
++    cell identity E2b reused for seeds 0 — never a new one — so the rerun's record supersedes
++    the older E2 record under the latest-record rule and no cell is counted twice. Because
++    every identity already has a record (an `ok` one, or an `oom` recovered by a checkpointed
++    sibling), the plan is run with `force=True`; the caller must not rely on the resume filter.
++    """
++    cells = [
++        signal2_config(model, dataset, budget, E2C_ARM, seed, E2C_CONFIG_EXPERIMENT)
++        for model in loaded_e2_models(status)
++        for dataset in datasets
++        for budget in (("fraction", 1.0), ("per_class", 5))
++        for seed in E2C_SEEDS
++    ]
++    keys = [_config_key(cell) for cell in cells]
++    if len(set(keys)) != len(keys):
++        raise ValueError("E2c plan contains duplicate config keys")
++    return cells
++
++
+ def dependent_cells(datasets: list[str], only, runlog: Path, status: dict) -> list[dict]:
+     """Cells built after the grid pass: tuned retrains and E2 probe/full arms."""
+     records = [rec for rec in read_all(Path(runlog)) if rec.kind == KIND]
+@@ -949,21 +1033,36 @@ def probe_random_cells(datasets: list[str], only, status: dict,
+     ]
+ 
+ 
++def print_plan(cells: list[dict], label: str, derived: int = 0) -> None:
++    """Print a plan without running it (the `--dry-run` form of E2c and `--retry-failed`)."""
++    print(f"plan ({label}): {len(cells)} primary cell(s), "
++          f"{derived} derived ft_tabpfn record(s)")
++    for cell in sorted(cells, key=lambda one: json.dumps(one, sort_keys=True)):
++        print(f"  {json.dumps(cell, sort_keys=True)}")
++
++
+ def main(argv: list[str] | None = None) -> int:
+     settings = get_settings()
+     limit_threads(settings.max_cores)
+     ap = argparse.ArgumentParser(description=__doc__)
+     run_mode = ap.add_mutually_exclusive_group()
+     run_mode.add_argument("--dry-run", action="store_true",
+-                          help="largest-pool dataset, seed 0, every E1-E3 cell incl. selection/retrain")
++                          help="largest-pool dataset, seed 0, every E1-E3 cell incl. selection/retrain; "
++                               "with --only E2c or --retry-failed: print the plan only, run nothing")
+     run_mode.add_argument("--oom-retry", action="store_true",
+                           help="one grad_ckpt=True retry per latest uncheckpointed OOM cell")
+     run_mode.add_argument("--oom-retry-accum", action="store_true",
+                           help="second OOM recovery: latest-OOM cells rerun with exact "
+                                "stage-split micro-batching (k=2,4,8,16,32,64) plus grad_ckpt "
+                                "where supported, same config")
++    ap.add_argument("--retry-failed", action="store_true",
++                    help="rerun the latest error/OOM cell of each --only experiment with the "
++                         "second-stage accumulation recovery on its original config (an "
++                         "accumulation factor already tried is not repeated for an OOM cell; "
++                         "an `error` cell restarts the ladder at k=2)")
+     ap.add_argument("--only", action="append", choices=ALL_EXPERIMENTS, default=None,
+-                    help="repeatable experiment filter; default all of E1, E2, E3 (E1b/E1c opt-in)")
++                    help="repeatable experiment filter; default all of E1, E2, E3 (E1b/E1c/E2b/"
++                         "E2c opt-in)")
+     ap.add_argument("--jobs", type=int, default=1,
+                     help="concurrent children (clamped to [1, TOR_MAX_GPUS])")
+     ap.add_argument("--timeout", type=float, default=7200, help="per-cell seconds")
+@@ -972,6 +1071,9 @@ def main(argv: list[str] | None = None) -> int:
+     ap.add_argument("--status", type=Path, default=STATUS_PATH)
+     args = ap.parse_args(argv)
+     only = tuple(args.only or EXPERIMENTS)
++    if args.retry_failed and (args.oom_retry or args.oom_retry_accum):
++        ap.error("--retry-failed is a modifier; it cannot be combined with --oom-retry or "
++                 "--oom-retry-accum")
+ 
+     datasets = json.loads((PILOT_SPLIT_DIR / "datasets.json").read_text())["datasets"]
+     status = e2_status()
+@@ -980,30 +1082,58 @@ def main(argv: list[str] | None = None) -> int:
+     jobs = max(1, min(args.jobs, settings.max_gpus))
+     threads = max(1, settings.max_cores // jobs)
+     gpu = isolated_runner(args.timeout, threads=threads, run_cfg=run_cell, kind=KIND)
+-    post = partial(split_ft_tabpfn, kind=KIND) if E2B in only else None
++    post = partial(split_ft_tabpfn, kind=KIND) if (E2B in only or E2C in only) else None
+ 
+-    def run(cells: list[dict]) -> list[RunRecord]:
++    def run(cells: list[dict], *, force: bool = False) -> list[RunRecord]:
+         return run_plan(
+             cells, lambda _arm: gpu, args.runlog, jobs=jobs, kind=KIND,
+-            post=post,
++            post=post, force=force,
+             on_append=lambda rec: append_result(rec, args.results),
+         )
+ 
+-    records: list[RunRecord] = []
+-    if args.oom_retry:
+-        records += run(oom_retry_cells(args.runlog))
+-    elif args.oom_retry_accum:
+-        tasks = oom_accum_retry_cells(args.runlog)
++    def run_tasks(tasks: list[dict]) -> list[RunRecord]:
+         runners = {
+             k: isolated_runner(args.timeout, threads=threads,
+                                run_cfg=partial(run_cell, oom_accum={"k": k}), kind=KIND)
+             for k in ACCUM_KS
+         }
+-        records += run_oom_accum(
++        return run_oom_accum(
+             tasks, lambda k: runners[k], args.runlog, jobs=jobs, kind=KIND,
+             post=post,
+             on_append=lambda rec: append_result(rec, args.results),
+         )
++
++    records: list[RunRecord] = []
++    if args.dry_run and args.retry_failed:
++        tasks = retry_failed_tasks(args.runlog, only)
++        print_plan([task["config"] for task in tasks], "retry-failed",
++                   derived=sum(1 for task in tasks if task["config"]["arm"] == "full"))
++        for task in tasks:
++            print(f"  ladder k={task['ks']} for {json.dumps(task['config'], sort_keys=True)}")
++        return 0
++    if args.dry_run and E2C in only:
++        # Plan only: E2c force-reruns existing ok cells, so executing a "dry" pass here would
++        # spend the very GPU cells the plan exists to reproduce.
++        cells = e2c_cells(list(datasets), status)
++        existing = set()
++        for rec in read_all(Path(args.runlog)):
++            if rec.kind != KIND or rec.status != "ok":
++                continue
++            try:
++                existing.add(_cell_identity(rec.config))
++            except KeyError:
++                continue
++        superseded = sum(1 for cell in cells if _cell_identity(cell) in existing)
++        print(f"superseded: {superseded} of {len(cells)} planned cell(s) have an existing ok "
++              f"record; the rerun's record is the one the report uses")
++        print_plan(cells, "E2c", derived=len(cells))
++        return 0
++    if args.retry_failed:
++        records += run_tasks(retry_failed_tasks(args.runlog, only))
++    elif args.oom_retry:
++        records += run(oom_retry_cells(args.runlog))
++    elif args.oom_retry_accum:
++        records += run_tasks(oom_accum_retry_cells(args.runlog))
+     elif args.dry_run:
+         dataset = _largest_pool_dataset(list(datasets), PILOT_SPLIT_DIR)
+         dry = [dataset]
+@@ -1014,6 +1144,10 @@ def main(argv: list[str] | None = None) -> int:
+         records += run(first_pass_cells(list(datasets), only, status))
+         records += run(dependent_cells(list(datasets), only, args.runlog, status))
+> build · mimo-v2.6-pro
+[0m$ [0mgit show da299e1 -- tor/signal/signal2.py | sed -n '300,400p'
+records += run(dependent_cells(list(datasets), only, args.runlog, status))
+         records += run(probe_random_cells(list(datasets), only, status))
++        if E2C in only:
++            # Deliberate supersession: every identity already has a record, so this pass forces
++            # the rerun. A repeated --only E2c invocation reruns all of them again.
++            records += run(e2c_cells(list(datasets), status), force=True)
+     print(dict(Counter(rec.status for rec in records)))
+     return 0
+[0m$ [0mgit show da299e1 -- tor/signal/run.py
+commit da299e1567ebea9a02c1996a4f1f78c19d804050
+Author: Hadar Cohen <hal.nls@gmail.com>
+Date:   Mon Nov 30 23:40:50 2026 +0200
+
+    signal2: E2b failed-cell retry path and E2c full seed-0 recovery plan
+
+diff --git a/tor/signal/run.py b/tor/signal/run.py
+index 9dcde33..ad9ca63 100644
+--- a/tor/signal/run.py
++++ b/tor/signal/run.py
+@@ -187,18 +187,20 @@ def _done(rec: RunRecord) -> bool:
+ def run_plan(cells: list[dict], runner_for: Callable[[str], Runner], runlog: Path | None = None,
+              jobs: int = 1, kind: str = "signal",
+              post: Callable[[RunRecord], list[RunRecord]] | None = None,
+-             on_append: Callable[[RunRecord], None] | None = None) -> list[RunRecord]:
++             on_append: Callable[[RunRecord], None] | None = None,
++             force: bool = False) -> list[RunRecord]:
+     """Run cells not yet done (ok/oom/diverged/class-limit record of the same hash); timeouts,
+     errors and other not_run records are retried. runner_for(arm) picks the runner.
+ 
+     `kind` scopes resume filtering. `post` can expand a cell into records before they are
+     appended; `on_append`, when supplied, runs after each record is written to the run log.
+-    Defaults preserve the signal driver's behavior.
++    `force` runs every planned cell even when its config already has a done record (a deliberate
++    supersession, e.g. E2c). Defaults preserve the signal driver's behavior.
+     """
+     jobs = max(1, min(jobs, get_settings().max_gpus))
+     runlog = Path(runlog) if runlog is not None else get_settings().runlog_path
+     done = {r.config_hash for r in read_all(runlog) if r.kind == kind and _done(r)}
+-    todo = [c for c in cells if config_hash(c) not in done]
++    todo = list(cells) if force else [c for c in cells if config_hash(c) not in done]
+     new: list[RunRecord] = []
+ 
+     def one(cfg):
+> build · mimo-v2.6-pro
+[0m$ [0mgit show da299e1 -- scripts/paper/make_assets.py
+commit da299e1567ebea9a02c1996a4f1f78c19d804050
+Author: Hadar Cohen <hal.nls@gmail.com>
+Date:   Mon Nov 30 23:40:50 2026 +0200
+
+    signal2: E2b failed-cell retry path and E2c full seed-0 recovery plan
+
+diff --git a/scripts/paper/make_assets.py b/scripts/paper/make_assets.py
+index 455e58b..1af47ad 100644
+--- a/scripts/paper/make_assets.py
++++ b/scripts/paper/make_assets.py
+@@ -197,15 +197,20 @@ def cells_frame(records: list[dict]) -> tuple[pd.DataFrame, dict]:
+     Rule (same as `tor/signal/signal2_report.py`): records sharing a config collapse to the last
+     `ok` record, preferring non-grad-checkpoint retries.  A failed config is dropped; it leaves a
+     missing cell only when no sibling config (identical apart from gradient checkpointing) has an
+-    `ok` record, and no value is ever imputed.
++    `ok` record, and no value is ever imputed. A checkpointed sibling that also succeeded is the
++    same cell, so only its non-checkpointed record becomes a row. Every `ok` record of a config
++    that is not the one used is reported as superseded (`summary["superseded"]`), so a deliberate
++    rerun of an existing cell (E2c) is listed in provenance.md instead of being counted twice.
+     """
+     grouped: dict[tuple, list[dict]] = defaultdict(list)
+     for record in records:
+         grouped[(record.get("kind"), _config_key(record.get("config") or {}))].append(record)
+ 
+-    rows, dropped = [], Counter()
++    used_rows: list[tuple[str, dict]] = []
++    dropped = Counter()
+     failed_detail: Counter = Counter()
+     failed_recovered: Counter = Counter()
++    superseded: list[dict] = []
+     ok_raw = 0
+     for (kind, _key), group in sorted(grouped.items()):
+         ok = [record for record in group if record.get("status") == "ok"]
+@@ -224,10 +229,36 @@ def cells_frame(records: list[dict]) -> tuple[pd.DataFrame, dict]:
+             continue
+         ok_raw += 1
+         plain = [record for record in ok if not (record.get("config") or {}).get("grad_ckpt", False)]
+-        rows.append(_row(kind, (plain or ok)[-1]))
++        used = (plain or ok)[-1]
++        used_rows.append((kind, used))
++        if len(ok) > 1:
++            config = used.get("config") or {}
++            superseded.append({
++                "kind": kind, "model": config.get("model"), "dataset": config.get("dataset"),
++                "budget": config.get("budget"), "arm": config.get("arm"),
++                "seed": config.get("seed"), "n_ok": len(ok), "used": used.get("run_id"),
++                "superseded": [record.get("run_id") for record in ok
++                               if record.get("run_id") != used.get("run_id")],
++            })
++
++    # One row per cell: a checkpointed run whose non-checkpointed sibling also succeeded is the
++    # same cell (the sibling-failure branch above uses the same rule), never a second row.
++    plain_cells = {(kind, _config_key({**(used.get("config") or {}), "grad_ckpt": False}))
++                   for kind, used in used_rows
++                   if not (used.get("config") or {}).get("grad_ckpt", False)}
++    rows, duplicate_siblings = [], 0
++    for kind, used in used_rows:
++        config = used.get("config") or {}
++        if config.get("grad_ckpt", False) and (kind, _config_key(
++                {**config, "grad_ckpt": False})) in plain_cells:
++            duplicate_siblings += 1
++            continue
++        rows.append(_row(kind, used))
+ 
+     cells = pd.DataFrame(rows)
+     cells = cells[np.isfinite(cells["accuracy"].astype(float))].reset_index(drop=True)
++    superseded.sort(key=lambda item: tuple(str(item[field]) for field in
++                                           ("kind", "model", "arm", "budget", "dataset", "seed")))
+     summary = {
+         "records_raw": len(records),
+         "config_keys": len(grouped),
+@@ -235,6 +266,8 @@ def cells_frame(records: list[dict]) -> tuple[pd.DataFrame, dict]:
+         "failed_cells": dict(sorted(dropped.items())),
+         "failed_detail": dict(sorted(failed_detail.items(), key=lambda item: str(item[0]))),
+         "failed_recovered": dict(sorted(failed_recovered.items(), key=lambda item: str(item[0]))),
++        "superseded": superseded,
++        "duplicate_siblings": duplicate_siblings,
+         "cells_used": len(cells),
+     }
+     return cells, summary
+@@ -1515,6 +1548,9 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
+         f"so {unrecovered_total} attempt(s) leave a missing data cell. A failed attempt only "
+         "removes a cell when no sibling succeeds.",
+         f"- Cells with status `ok` and a finite accuracy: {summary['cells_used']}.",
++        f"- Gradient-checkpointed runs dropped as a second copy of a cell whose non-checkpointed "
++        f"record also succeeded: {summary.get('duplicate_siblings', 0)} "
++        f"(one row per cell, the non-checkpointed record).",
+         f"- Registered number macros: {len(book.items)}; macros without data (`--`): "
+         f"{len(book.missing)}.",
+         "- Failed attempts after the same dedup (configs with no `ok` record), recovered by a "
+@@ -1526,6 +1562,26 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
+         lines.append(f"  - {kind} / {model} / {status}: {count} "
+                      f"(recovered by a sibling config: {recovered}, "
+                      f"still missing: {count - recovered})")
++    superseded = summary.get("superseded", [])
++    lines += [
++        "",
++        "### Superseded `ok` records",
++        "",
++        "- A config with more than one `ok` record keeps the last `ok` record (preferring "
++        "non-gradient-checkpoint runs); every earlier `ok` record of that config is superseded "
++        "by it, never counted as a second cell. A deliberate rerun of an existing cell appears "
++        "here, not as an extra cell (E2c reruns the `full` seed-0 cells of moment-large and "
++        "unishape with the identical config).",
++        f"- Cells with a superseded `ok` record: {len(superseded)}.",
++    ]
++    for entry in superseded:
++        lines.append(
++            f"  - {entry['kind']} / {entry['model']} / {entry['arm']} / {entry['budget']} / "
++            f"{entry['dataset']} / seed {entry['seed']}: {entry['n_ok']} `ok` record(s); used "
++            f"`{entry['used']}`; superseded "
++            + ", ".join(f"`{run_id}`" for run_id in entry["superseded"]) + ".")
++    if not superseded:
++        lines.append("  - None.")
+     lines += [
+         "",
+         "## Coverage",
+> build · mimo-v2.6-pro
+Now let me read the current state of the key modules to verify semantics.
+[0m$ [0mgrep -n "def _config_key\|def _cell_identity\|def signal2_config\|def run_cell\|def run_oom_accum\|def _done\|status\s*=\|\"timeout\"\|'timeout'\|timeout" tor/signal/run.py | head -n 40
+144:def run_cell(cfg: dict, device: str, gpu_index: int | None = None, progress=None) -> RunRecord:
+163:    status = "ok"
+166:            pred, status = _fit_predict(cfg, dev, X[tr], yi[tr], X[held], len(classes), extra,
+170:            status = "oom" if _is_oom(e) else "error"
+172:            if status == "error":
+183:def _done(rec: RunRecord) -> bool:
+184:    return rec.status in DONE_STATUSES or rec.status == CLASS_LIMIT_STATUS
+192:    """Run cells not yet done (ok/oom/diverged/class-limit record of the same hash); timeouts,
+232:    ap.add_argument("--timeout", type=float, default=7200, help="per-cell seconds")
+239:    gpu = isolated_runner(args.timeout, threads=threads, run_cfg=run_cell, kind="signal")
+240:    cpu = isolated_runner(args.timeout, device="cpu", threads=threads, run_cfg=run_cell,
+[0m$ [0mgrep -n "def _config_key\|def _cell_identity\|def signal2_config\|def run_cell\|def split_ft_tabpfn\|grad_ckpt\|FULL_LR\|lr=\|def floor_epochs\|def loaded_e2_models" tor/signal/signal2.py | head -n 50
+136:    "model", "dataset", "budget", "arm", "seed", "grad_ckpt", "heldout_frac", "experiment",
+192:def signal2_config(model: str, dataset: str, budget, arm: str, seed: int, experiment: str,
+193:                   *, grad_ckpt: bool = False, lr: float | None = None,
+238:        "grad_ckpt": bool(grad_ckpt),
+259:                       lr=lr, epoch_multiplier=multiplier)
+329:                    selected_lr=selection["lr"], selected_epochs=selection["best_epoch"],
+360:def loaded_e2_models(status: dict[str, dict]) -> tuple[str, ...]:
+396:        cfg["experiment"], grad_ckpt=cfg["grad_ckpt"],
+397:        lr=cfg.get("lr"), epoch_multiplier=cfg.get("epoch_multiplier"),
+398:        selected_lr=cfg.get("selected_lr"), selected_epochs=cfg.get("selected_epochs"),
+471:    ckpt = bool(cfg["grad_ckpt"]) or (oom_accum is not None
+472:                                      and bool(getattr(adapter, "supports_grad_ckpt", False)))
+476:                              "eval_batch": eval_batch, "grad_ckpt": ckpt,
+478:    recipe = Recipe(lr=float(lr), weight_decay=PILOT_WD, epochs=epochs, batch_size=batch_size,
+481:                               grad_ckpt=ckpt, seed=cfg["seed"])
+535:        lr=cfg["lr"], epochs=epochs, val_rows=val_rows, oom_accum=oom_accum,
+551:        lr=cfg["selected_lr"], epochs=cfg["selected_epochs"], oom_accum=oom_accum,
+578:        lr=recipe.lr, epochs=epochs, oom_accum=oom_accum, mode=arm,
+596:                              "grad_ckpt": False}
+621:def run_cell(cfg: dict, device: str, gpu_index: int | None = None, progress=None,
+676:                                              "eval_batch": eval_batch, "grad_ckpt": False}
+691:                                          "grad_ckpt": False}
+719:def _config_key(config: dict) -> str:
+720:    return json.dumps({k: v for k, v in config.items() if k != "grad_ckpt"},
+733:        if rec.status != "oom" or rec.config.get("grad_ckpt", False):
+737:        retries.append({**rec.config, "grad_ckpt": True})
+782:        if seen is None or (seen.config.get("grad_ckpt", False)
+783:                            and not rec.config.get("grad_ckpt", False)):
+932:def _cell_identity(config: dict) -> tuple:
+985:    exactly the E2 `full` seed-0 config (`experiment="E2"`, `grad_ckpt=False`), i.e. the same
+1053:                          help="one grad_ckpt=True retry per latest uncheckpointed OOM cell")
+1056:                               "stage-split micro-batching (k=2,4,8,16,32,64) plus grad_ckpt "
+> build · mimo-v2.6-pro
+[0m$ [0msed -n '440,540p' tor/signal/signal2.py
+raise ValueError(f"{dataset}: random-init embedding is constant")
+        chunks.append(feats.cpu())
+    return torch.cat(chunks).numpy()
+
+
+def _train_and_score(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress, *,
+                     lr: float, epochs: int, val_rows=None, oom_accum=None,
+                     mode: str = "full", derive_ft: bool = False):
+    """Full fine-tune (pilot recipe shape) then score the held-out 30%.
+
+    With `val_rows=(fit_idx, val_idx)` the model trains on the inner 80% and its inner-val
+    accuracy is recorded every epoch; otherwise it trains on every support row.
+    `oom_accum` (second OOM recovery) keeps the logical batch and schedule but runs the
+    model's exact `accum_stages()` split in `k` micro-batches (batch-coupled stages and
+    the head stay full-batch; one optimizer step per logical batch), switches the
+    adapter's gradient checkpointing on when it supports it (chunking only otherwise),
+    and shrinks the eval/embedding batch as well.
+    """
+    dataset = cfg["dataset"]
+    adapter.load("pretrained")
+    Xtr_t = _check_preprocessed(adapter, Xtr, len(ytr), dataset)
+    Xho_t = _check_preprocessed(adapter, Xho, len(yho), dataset)
+    if Xtr_t.shape[1:] != Xho_t.shape[1:]:
+        raise ValueError(f"{dataset}: support/held-out preprocessed shapes differ")
+    batch_size = int(adapter.default_recipe().batch_size)
+    epochs = int(epochs)
+    if epochs <= 0:
+        raise ValueError(f"{dataset}: epochs must be positive, got {epochs}")
+    k, micro_batch, eval_batch = _accum_batches(oom_accum, batch_size)
+    # Runtime override only: the recovery never changes the cell's config. Checkpointing is
+    # switched on when the adapter supports it; models without support recover by chunking.
+    ckpt = bool(cfg["grad_ckpt"]) or (oom_accum is not None
+                                      and bool(getattr(adapter, "supports_grad_ckpt", False)))
+    if oom_accum is not None:
+        # Recorded before training so a repeated OOM escalates k instead of restarting at 2.
+        extra["oom_accum"] = {"k": k, "batch_size": batch_size, "micro_batch": micro_batch,
+                              "eval_batch": eval_batch, "grad_ckpt": ckpt,
+                              "method": OOM_ACCUM_METHOD, "note": OOM_ACCUM_NOTE}
+    recipe = Recipe(lr=float(lr), weight_decay=PILOT_WD, epochs=epochs, batch_size=batch_size,
+                    warmup_frac=PILOT_WARMUP, schedule="warmup_cosine")
+    model = adapter.classifier(n_classes, mode, 1, int(Xtr_t.shape[-1]),
+                               grad_ckpt=ckpt, seed=cfg["seed"])
+    inner: list[float] = []
+    callback = None
+    if val_rows is not None:
+        fit_idx, val_idx = val_rows
+        Xval = Xtr_t[val_idx].to(dev)
+        yval = torch.as_tensor(ytr[val_idx], dtype=torch.long)
+        Xfit = Xtr_t[fit_idx]
+        yfit = ytr[fit_idx]
+
+        def callback(res):
+            inner.append(_inner_accuracy(model, Xval, yval, dev, batch=eval_batch))
+            _restore_train(model)
+            if progress is not None:
+                progress({"epoch_times_s": list(res.epoch_times_s),
+                          "inner_val_accuracy": list(inner)})
+    else:
+        Xfit, yfit = Xtr_t, ytr
+    result = train_epochs(model, Xfit, torch.as_tensor(yfit, dtype=torch.long), recipe, epochs,
+                          str(dev), on_epoch=callback, seed=cfg["seed"], accum_steps=k,
+                          micro_batch=micro_batch)
+    extra["recipe"] = {"lr": recipe.lr, "wd": recipe.weight_decay, "warmup": recipe.warmup_frac,
+                       "schedule": recipe.schedule, "batch_size": batch_size, "epochs": epochs}
+    extra["epochs"] = epochs
+    extra["losses"] = [float(value) for value in result.losses]
+    extra["epoch_times_s"] = [float(value) for value in result.epoch_times_s]
+    extra["initial_loss"] = float(result.losses[0]) if result.losses else None
+    # The last epoch's callback fires before diverged is recorded: keep completed epochs only.
+    if result.diverged:
+        inner = inner[: max(0, len(result.losses) - 1)]
+    if result.diverged:
+        return None, "diverged", inner, result
+    pred = _predict(model, Xho_t, dev, batch=eval_batch)
+    if np.asarray(pred).shape != (len(yho),):
+        raise ValueError(f"{dataset}: classifier predictions have invalid shape")
+    if derive_ft:
+        # Same nested arm as the pilot `full` cell; a TabPFN failure never erases the full result.
+        _run_ft_tabpfn(adapter, model, Xtr_t, ytr, Xho_t, yho, n_classes, dev, extra,
+                       batch=eval_batch)
+    return pred, "ok", inner, result
+
+
+def _run_grid(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress, oom_accum=None):
+    batch_size = int(adapter.default_recipe().batch_size)
+    epochs = int(cfg["epoch_multiplier"]) * floor_epochs(len(ytr), batch_size)
+    val_rows = None
+    # E1b/E1c are grid-only (no selection): they never hold out an inner validation split.
+    if cfg["budget"] == "fraction_1.0" and cfg["experiment"] not in (E1B, E1C):
+        fit_idx, val_idx = inner_split(ytr, cfg["dataset"])
+        val_rows = (fit_idx, val_idx)
+        extra["inner_val"] = {"frac": INNER_VAL_FRAC, "seed": inner_seed(cfg["dataset"]),
+                              "n_train": int(len(fit_idx)), "n_val": int(len(val_idx))}
+    pred, status, inner, _result = _train_and_score(
+        cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress,
+        lr=cfg["lr"], epochs=epochs, val_rows=val_rows, oom_accum=oom_accum,
+    )
+    if inner:
+        extra["inner_val_accuracy"] = [float(value) for value in inner]
+        best = int(np.argmax(inner))
+        extra["best_inner_val_accuracy"] = float(inner[best])
+[0m$ [0msed -n '540,730p' tor/signal/signal2.py
+extra["best_inner_val_accuracy"] = float(inner[best])
+        extra["best_epoch"] = best + 1
+    return pred, status
+
+
+def _run_tuned(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress, oom_accum=None):
+    extra["selection"] = {"lr": float(cfg["selected_lr"]),
+                          "epochs": int(cfg["selected_epochs"]),
+                          "source_budget": "fraction_1.0"}
+    pred, status, _inner, _result = _train_and_score(
+        cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress,
+        lr=cfg["selected_lr"], epochs=cfg["selected_epochs"], oom_accum=oom_accum,
+    )
+    return pred, status
+
+
+def _run_full(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress, oom_accum=None):
+    """E2 `full` cells (and so E2c): exactly the E2b `full` cell, including the derived arm.
+
+    Identical to `_run_e2b` for arm `full` — the pilot `full` recipe and its nested fine-tuned
+    TabPFN evaluation, which the split hook turns into the derived `ft_tabpfn` record. E2c
+    deliberately runs the same cell as E2b so the derived seed-0 arm matches seeds 1-2.
+    """
+    return _run_e2b(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress,
+                    oom_accum=oom_accum)
+
+
+def _run_e2b(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress, oom_accum=None):
+    """E2b pilot semantics: the arm's own pilot learning rate and the pilot epoch floor.
+
+    Identical to `tor/signal/pilot.py` `_run_finetune` for head/LoRA/full (including the nested
+    fine-tuned TabPFN arm of `full`), plus the second OOM recovery.
+    """
+    arm = cfg["arm"]
+    batch_size = int(adapter.default_recipe().batch_size)
+    recipe, epochs = pilot_recipe(arm, len(ytr), batch_size)
+    pred, status, _inner, _result = _train_and_score(
+        cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress,
+        lr=recipe.lr, epochs=epochs, oom_accum=oom_accum, mode=arm,
+        derive_ft=(arm == "full"),
+    )
+    return pred, status
+
+
+def _run_probe_random(cfg, adapter, Xtr, ytr, Xho, yho, dev, extra, oom_accum=None):
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.preprocessing import StandardScaler
+
+    seed = random_init_seed(cfg["seed"])
+    adapter.load(("random", seed))
+    extra["random_init_seed"] = seed
+    _, _, eval_batch = _accum_batches(oom_accum, EVAL_BATCH)
+    if oom_accum is not None:
+        # This arm builds no classifier, so nothing is checkpointed; only the embedding
+        # batch shrinks. Written before the embeddings so a repeated OOM escalates k.
+        extra["oom_accum"] = {"k": int(oom_accum["k"]), "eval_batch": eval_batch,
+                              "grad_ckpt": False}
+    Xtr_t = _check_preprocessed(adapter, Xtr, len(ytr), cfg["dataset"])
+    Xho_t = _check_preprocessed(adapter, Xho, len(yho), cfg["dataset"])
+    Ftr = _embed_checked(adapter, Xtr_t, dev, cfg["dataset"], batch=eval_batch)
+    Fho = _embed_checked(adapter, Xho_t, dev, cfg["dataset"], batch=eval_batch)
+    if (Ftr.ndim != 2 or Fho.ndim != 2 or len(Ftr) != len(ytr)
+            or len(Fho) != len(yho) or Ftr.shape[1] != Fho.shape[1]):
+        raise ValueError(f"{cfg['dataset']}: random-init probe embeddings have invalid shapes")
+    scaler = StandardScaler().fit(Ftr)
+    clf = LogisticRegression(max_iter=1000, random_state=cfg["seed"])
+    clf.fit(scaler.transform(Ftr), ytr)
+    extra["probe"] = PROBE_TEXT
+    return clf.predict(scaler.transform(Fho)), "ok"
+
+
+def _run_id(cfg: dict) -> str:
+    tag = cfg["arm"]
+    if tag == "grid":
+        tag = f"grid-lr{cfg['lr']:g}-x{cfg['epoch_multiplier']}"
+    elif tag == "tuned":
+        tag = f"tuned-lr{cfg['selected_lr']:g}-e{cfg['selected_epochs']}"
+    return (f"signal2-{cfg['dataset']}-{cfg['budget']}-{tag}-{cfg['seed']}-"
+            f"{int(time.time() * 1000)}")
+
+
+def run_cell(cfg: dict, device: str, gpu_index: int | None = None, progress=None,
+             oom_accum: dict | None = None) -> RunRecord:
+    """Run one signal2 cell on its frozen support rows and score its held-out TRAIN rows.
+
+    `oom_accum={"k": k}` is the second OOM recovery: same config (same hash/key) and the
+    same effective recipe — training runs the model's exact `accum_stages()` split at `k`
+    micro-batches per logical batch (batch-coupled stages and the head stay full-batch;
+    one optimizer step per logical batch), with the adapter's gradient checkpointing on
+    when it supports it.
+    """
+    _validate_cfg(cfg)
+    dataset, arm = cfg["dataset"], cfg["arm"]
+    budget = _budget_from_key(cfg["budget"])
+
+    X, y = load_train(dataset)
+    pool, held = _load_split(dataset)
+    X, y, pool, held = _validate_data(X, y, pool, held, dataset)
+    if X.shape[1] != 1:
+        raise ValueError(f"{dataset}: signal2 adapters require univariate TRAIN data, "
+                         f"got {X.shape[1]} channels")
+    if not np.isfinite(X).all():
+        raise ValueError(f"{dataset}: TRAIN data contains non-finite values")
+    classes = np.unique(y)
+    yi = np.searchsorted(classes, y)
+    if len(classes) == 0 or not np.array_equal(classes[yi], y):
+        raise ValueError(f"{dataset}: labels cannot be mapped to sorted class indices")
+    tr = pool[support_draw(y[pool], budget, cfg["seed"], dataset)]
+    ytr, yho = yi[tr], yi[held]
+    extra = {
+        "n_train": int(len(tr)),
+        "n_heldout": int(len(held)),
+        "n_classes": int(len(classes)),
+        "device": str(device),
+        "support_draw": cfg["seed"],
+    }
+    if oom_accum is not None:
+        k = int(oom_accum["k"])
+        if k < 2:
+            raise ValueError(f"oom accumulation factor must be >= 2, got {k!r}")
+        # Recorded before training so a repeated OOM escalates k instead of restarting at 2.
+        # Claims only what is known here: each arm overwrites it with its accurate fields
+        # (training arms in _train_and_score, probe arms below), so no arm records
+        # checkpointing it did not build.
+        extra["oom_accum"] = {"k": k}
+    dev = torch.device(device)
+    status = "ok"
+    with measure(gpu_index if dev.type == "cuda" else None) as cost:
+        try:
+            adapter = make_adapter(cfg["model"])
+            if cfg["experiment"] == E2B:
+                if arm == "probe":
+                    _, _, eval_batch = _accum_batches(oom_accum, EVAL_BATCH)
+                    if oom_accum is not None:
+                        # This arm builds no module, so nothing is checkpointed.
+                        extra["oom_accum"] = {"k": int(oom_accum["k"]),
+                                              "eval_batch": eval_batch, "grad_ckpt": False}
+                    pred, status = _run_probe(cfg, adapter, X[tr], ytr, X[held], dev, extra,
+                                              batch=eval_batch)
+                else:
+                    pred, status = _run_e2b(cfg, adapter, X[tr], ytr, X[held], yho, len(classes),
+                                            dev, extra, progress, oom_accum=oom_accum)
+            elif arm in ("grid", "tuned", "full"):
+                runner = {"grid": _run_grid, "tuned": _run_tuned, "full": _run_full}[arm]
+                pred, status = runner(cfg, adapter, X[tr], ytr, X[held], yho, len(classes),
+                                      dev, extra, progress, oom_accum=oom_accum)
+            elif arm == "probe":
+                _, _, eval_batch = _accum_batches(oom_accum, EVAL_BATCH)
+                if oom_accum is not None:
+                    # This arm builds no module, so nothing is checkpointed.
+                    extra["oom_accum"] = {"k": int(oom_accum["k"]), "eval_batch": eval_batch,
+                                          "grad_ckpt": False}
+                pred, status = _run_probe(cfg, adapter, X[tr], ytr, X[held], dev, extra,
+                                          batch=eval_batch)
+            else:
+                pred, status = _run_probe_random(cfg, adapter, X[tr], ytr, X[held], yho, dev,
+                                                 extra, oom_accum=oom_accum)
+            if pred is not None:
+                pred = np.asarray(pred)
+                if pred.shape != (len(yho),):
+                    raise ValueError(f"{dataset}: arm returned predictions with shape {pred.shape}")
+                if (not np.issubdtype(pred.dtype, np.integer) or np.any(pred < 0)
+                        or np.any(pred >= len(classes))):
+                    raise ValueError(f"{dataset}: arm returned invalid class indices")
+            extra["accuracy"] = None if pred is None else float((pred == yho).mean())
+        except Exception as e:  # noqa: BLE001 - every failure becomes a record
+            status = "oom" if _is_oom(e) else "error"
+            extra["error"] = f"{type(e).__name__}: {str(e)[:1000]}"
+            if status == "error":
+                extra["traceback_tail"] = traceback.format_exc()[-1500:]
+        finally:
+            gc.collect()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+    return new_record(_run_id(cfg), KIND, cfg, status, cost=cost.to_dict(), extra=extra)
+
+
+# ---------------------------------------------------------------- driver
+
+def _config_key(config: dict) -> str:
+    return json.dumps({k: v for k, v in config.items() if k != "grad_ckpt"},
+                      sort_keys=True, separators=(",", ":"))
+
+
+def oom_retry_cells(runlog: Path) -> list[dict]:
+    """One grad-checkpoint retry per latest uncheckpointed OOM signal2 cell."""
+    latest: dict[str, RunRecord] = {}
+    for rec in read_all(Path(runlog)):
+        if rec.kind != KIND:
+            continue
+        latest[_config_key(rec.config)] = rec
+> build · mimo-v2.6-pro
+[0m$ [0mgrep -n "def run_oom_accum\|def append_result\|def split_ft_tabpfn\|def pilot_recipe\|def _accum_batches\|def first_pass_cells\|def dependent_cells\|def e2b_cells" tor/signal/signal2.py tor/signal/run.py
+tor/signal/signal2.py:408:def _accum_batches(oom_accum: dict | None, batch_size: int,
+tor/signal/signal2.py:821:def run_oom_accum(tasks: list[dict], runner_for_k, runlog: Path, jobs: int = 1,
+tor/signal/signal2.py:850:def append_result(rec: RunRecord, path: Path) -> None:
+tor/signal/signal2.py:883:def first_pass_cells(datasets: list[str], only, status: dict) -> list[dict]:
+tor/signal/signal2.py:954:def e2b_cells(datasets: list[str], status: dict, records: list[RunRecord]) -> list[dict]:
+tor/signal/signal2.py:1004:def dependent_cells(datasets: list[str], only, runlog: Path, status: dict) -> list[dict]:
+[0m$ [0mgrep -n "_config_key\|def _row\|def cells_frame\|grad_ckpt" scripts/paper/make_assets.py | head -n 30
+145:def _config_key(config: dict) -> str:
+162:def _row(kind: str, record: dict) -> dict:
+194:def cells_frame(records: list[dict]) -> tuple[pd.DataFrame, dict]:
+207:        grouped[(record.get("kind"), _config_key(record.get("config") or {}))].append(record)
+225:            sibling["grad_ckpt"] = not bool(sibling.get("grad_ckpt", False))
+227:                   for record in grouped.get((kind, _config_key(sibling)), [])):
+231:        plain = [record for record in ok if not (record.get("config") or {}).get("grad_ckpt", False)]
+246:    plain_cells = {(kind, _config_key({**(used.get("config") or {}), "grad_ckpt": False}))
+248:                   if not (used.get("config") or {}).get("grad_ckpt", False)}
+252:        if config.get("grad_ckpt", False) and (kind, _config_key(
+253:                {**config, "grad_ckpt": False})) in plain_cells:
+> build · mimo-v2.6-pro
+[0m$ [0msed -n '140,200p' scripts/paper/make_assets.py
+}
+
+
+# ---------------------------------------------------------------- loading
+
+def _config_key(config: dict) -> str:
+    return json.dumps(config, sort_keys=True, separators=(",", ":"), default=str)
+
+
+def read_records(path: Path) -> list[dict]:
+    """Parse the JSONL run log (never reads any dataset file)."""
+    records = []
+    with Path(path).open(encoding="utf-8") as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            record = json.loads(line)
+            if record.get("kind") in KINDS:
+                records.append(record)
+    return records
+
+
+def _row(kind: str, record: dict) -> dict:
+    config = record.get("config") or {}
+    extra = record.get("extra") or {}
+    cost = record.get("cost") or {}
+    accuracy = extra.get("accuracy")
+    try:
+        accuracy = float(accuracy) if accuracy is not None else float("nan")
+    except (TypeError, ValueError):
+        accuracy = float("nan")
+    return {
+        "kind": kind,
+        "dataset": config.get("dataset"),
+        "budget": config.get("budget"),
+        "model": config.get("model"),
+        "arm": config.get("arm"),
+        "seed": config.get("seed"),
+        "lr": config.get("lr"),
+        "epoch_multiplier": config.get("epoch_multiplier"),
+        "experiment": config.get("experiment"),
+        "status": record.get("status"),
+        "accuracy": accuracy,
+        "wall_s": (cost.get("wall_s") if isinstance(cost.get("wall_s"), (int, float)) else None),
+        "cpu_cores": (cost.get("cpu_cores")
+                      if isinstance(cost.get("cpu_cores"), (int, float)) else None),
+        "hosted": cost.get("hosted"),
+        "gpu_model": cost.get("gpu_model"),
+        "device": extra.get("device"),
+        "from_full_run_id": extra.get("from_full_run_id"),
+        "run_id": record.get("run_id"),
+    }
+
+
+def cells_frame(records: list[dict]) -> tuple[pd.DataFrame, dict]:
+    """Deduplicate to one cell per (kind, config) and drop every failed attempt.
+
+    Rule (same as `tor/signal/signal2_report.py`): records sharing a config collapse to the last
+    `ok` record, preferring non-grad-checkpoint retries.  A failed config is dropped; it leaves a
+    missing cell only when no sibling config (identical apart from gradient checkpointing) has an
+    `ok` record, and no value is ever imputed. A checkpointed sibling that also succeeded is the
+[0m$ [0mgrep -n "def pilot_recipe\|def split_ft_tabpfn\|def floor_epochs\|PILOT_LR\|ARM_LR\|lr=" tor/signal/pilot.py | head -n 20
+317:def split_ft_tabpfn(rec: RunRecord, kind: str = "pilot") -> list[RunRecord]:
+[0m$ [0msed -n '795,900p' tor/signal/signal2.py
+record of the same config exists (an `oom` record counts as done) and
+    `--oom-retry-accum` only targets latest-`oom` cells. The earlier records are left in the
+    runlog untouched; the recovery record has the same `config_hash`, so the report's per-config
+    dedup uses it and the cell stops being missing.
+    """
+    only = tuple(only)
+    latest, original = _original_configs(runlog)
+    tasks = []
+    for key, rec in latest.items():
+        cfg = rec.config or {}
+        if rec.status not in RETRY_STATUSES:
+            continue
+        if cfg.get("arm") not in ARMS:  # derived ft_tabpfn is not a cell of its own
+            continue
+        if cfg.get("experiment") not in only:
+            continue
+        info = rec.extra.get("oom_accum")
+        tried = int(info.get("k", 0)) if isinstance(info, dict) else 0
+        # An `oom` latest record escalates past the factor that failed; an `error` restarts.
+        ks = [k for k in ACCUM_KS if k > tried] if rec.status == "oom" else list(ACCUM_KS)
+        if not ks:
+            continue
+        tasks.append({"config": dict(original[key].config), "ks": ks})
+    return tasks
+
+
+def run_oom_accum(tasks: list[dict], runner_for_k, runlog: Path, jobs: int = 1,
+                  kind: str = KIND, post=None, on_append=None) -> list[RunRecord]:
+    """Run each task's cell with its ks (ascending k ladder) until a non-OOM record; append every attempt.
+
+    `post` expands a recovered record into sibling records before they are appended, exactly as
+    `run_plan` does, so an accumulation-recovered `full` cell still yields its derived
+    `arm: "ft_tabpfn"` record.
+    """
+    jobs = max(1, min(jobs, get_settings().max_gpus))
+    runlog = Path(runlog)
+    new: list[RunRecord] = []
+
+    def one(task):
+        for k in task["ks"]:
+            rec = runner_for_k(k)(task["config"])
+            records = post(rec) if post is not None else [rec]
+            for item in records:
+                append(item, runlog)
+                new.append(item)
+                if on_append is not None:
+                    on_append(item)
+            if rec.status != "oom":
+                break
+
+    with ThreadPoolExecutor(jobs) as ex:
+        list(ex.map(one, tasks))
+    return new
+
+
+def append_result(rec: RunRecord, path: Path) -> None:
+    """Append the compact project-level result line, serialized under an exclusive flock."""
+    status = rec.status if rec.status in ("ok", "oom", "error") else "error"
+    notes = f"runlog run_id={rec.run_id}"
+    if status != rec.status:
+        notes += f"; original_status={rec.status}"
+    gpu = rec.cost.get("gpu_model")
+    if gpu is None and rec.extra.get("device") not in (None, "cpu"):
+        gpu = rec.extra.get("device")
+    line = {
+        "run_id": rec.run_id,
+        "exp_id": "phase1-signal2",
+        "timestamp": rec.started,
+        "gpu": gpu,
+        "models": {"impl": RES_IMPL, "review": RES_REVIEW},
+        "params": rec.config,
+        "metrics": {"accuracy": rec.extra.get("accuracy")},
+        "duration_sec": rec.cost.get("wall_s"),
+        "status": status,
+        "notes": notes,
+    }
+    payload = (json.dumps(line, sort_keys=True, default=str) + "\n").encode("utf-8")
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        os.write(fd, payload)
+        fcntl.flock(fd, fcntl.LOCK_UN)
+    finally:
+        os.close(fd)
+
+
+def first_pass_cells(datasets: list[str], only, status: dict) -> list[dict]:
+    """Grid cells: E1/E2 fraction_1.0 (selection) and E1 per_class_5 (scored, no inner val)."""
+    cells: list[dict] = []
+    if "E1" in only:
+        cells += grid_cells(MODELS_E1, datasets, ("fraction", 1.0), "E1")
+        cells += grid_cells(MODELS_E1, datasets, ("per_class", 5), "E1")
+    if "E2" in only:
+        cells += grid_cells(loaded_e2_models(status), datasets, ("fraction", 1.0), "E2")
+    if E1B in only:
+        cells += e1b_cells(datasets, status)
+    if E1C in only:
+        cells += e1c_cells(datasets, status)
+    return cells
+
+
+def e1b_cells(datasets: list[str], status: dict) -> list[dict]:
+    """E1b grid-only sweep: chronos-bolt-base at both budgets, loaded E2 models at per_class_5.
+> build · mimo-v2.6-pro
+[0m$ [0mgrep -rn "def pilot_recipe\|def floor_epochs\|def split_ft_tabpfn" tor/ | head
+tor/signal/pilot.py:317:def split_ft_tabpfn(rec: RunRecord, kind: str = "pilot") -> list[RunRecord]:
+tor/signal/recipe.py:22:def floor_epochs(n_train: int, batch_size: int) -> int:
+tor/signal/recipe.py:32:def pilot_recipe(mode: str, n_train: int, batch_size: int) -> tuple[Recipe, int]:
+[0m$ [0mgrep -n "pilot_recipe\|floor_epochs\|split_ft_tabpfn\|PILOT_LR\|ARM_LR" tor/signal/signal2.py | head -n 20
+66:    split_ft_tabpfn,
+68:from tor.signal.recipe import PILOT_WARMUP, PILOT_WD, floor_epochs, pilot_recipe
+525:    epochs = int(cfg["epoch_multiplier"]) * floor_epochs(len(ytr), batch_size)
+575:    recipe, epochs = pilot_recipe(arm, len(ytr), batch_size)
+1085:    post = partial(split_ft_tabpfn, kind=KIND) if (E2B in only or E2C in only) else None
+> build · mimo-v2.6-pro
+[0m$ [0msed -n '1,60p' tor/signal/recipe.py
+"""Training recipes for the exploratory phase-one pilot."""
+
+from __future__ import annotations
+
+import math
+
+from tor.models.base import Recipe
+
+PILOT_LR = {
+    "head": 1e-3,
+    "lora": 5e-4,
+    "full": 1e-4,
+    "scratch": 1e-4,
+}
+PILOT_WD = 0.01
+PILOT_WARMUP = 0.1
+MIN_STEPS = 500
+MIN_EPOCHS = 10
+MAX_EPOCHS = 100
+
+
+def floor_epochs(n_train: int, batch_size: int) -> int:
+    """Pilot epoch floor: min(100, max(10, ceil(500 / steps_per_epoch)))."""
+    if n_train <= 0:
+        raise ValueError("n_train must be positive")
+    if batch_size <= 0:
+        raise ValueError("batch_size must be positive")
+    steps_per_epoch = math.ceil(n_train / batch_size)
+    return min(MAX_EPOCHS, max(MIN_EPOCHS, math.ceil(MIN_STEPS / steps_per_epoch)))
+
+
+def pilot_recipe(mode: str, n_train: int, batch_size: int) -> tuple[Recipe, int]:
+    """Return the pilot optimizer recipe and epoch count for a fine-tuning mode."""
+    try:
+        lr = PILOT_LR[mode]
+    except KeyError:
+        raise ValueError(f"unknown pilot training mode: {mode!r}") from None
+    epochs = floor_epochs(n_train, batch_size)
+    recipe = Recipe(
+        lr=lr,
+        weight_decay=PILOT_WD,
+        epochs=epochs,
+        batch_size=batch_size,
+        warmup_frac=PILOT_WARMUP,
+        schedule="warmup_cosine",
+    )
+    return recipe, epochs
+[0m$ [0msed -n '300,360p' tor/signal/pilot.py
+if pred.shape != (len(yho),):
+                    raise ValueError(f"{dataset}: arm returned predictions with shape {pred.shape}")
+                if not np.issubdtype(pred.dtype, np.integer) or np.any(pred < 0) or np.any(pred >= len(classes)):
+                    raise ValueError(f"{dataset}: arm returned invalid class indices")
+            extra["accuracy"] = None if pred is None else float((np.asarray(pred) == yho).mean())
+        except Exception as e:  # noqa: BLE001 - every failure becomes a record
+            status = "oom" if _is_oom(e) else "error"
+            extra["error"] = f"{type(e).__name__}: {str(e)[:1000]}"
+            if status == "error":
+                extra["traceback_tail"] = traceback.format_exc()[-1500:]
+        finally:
+            gc.collect()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+    return new_record(run_id, "pilot", cfg, status, cost=cost.to_dict(), extra=extra)
+
+
+def split_ft_tabpfn(rec: RunRecord, kind: str = "pilot") -> list[RunRecord]:
+    """Split a successful full cell's nested fine-tuned TabPFN result into its own record."""
+    if rec.config.get("arm") != "full" or rec.status != "ok":
+        return [rec]
+    result = rec.extra.get("ft_tabpfn")
+    if not isinstance(result, dict) or "status" not in result:
+        return [rec]
+    config = {**rec.config, "arm": "ft_tabpfn"}
+    extra = {"from_full_run_id": rec.run_id}
+    if result.get("accuracy") is not None:
+        extra["accuracy"] = result["accuracy"]
+    if result.get("error"):
+        extra["error"] = result["error"]
+    ft = new_record(
+        f"{rec.run_id}-ft_tabpfn",
+        kind,
+        config,
+        result["status"],
+        cost={"wall_s": float(result.get("wall_s", 0.0))},
+        extra=extra,
+    )
+    return [rec, ft]
+
+
+def all_cells(datasets: list[str], models=MODELS, seeds=SEEDS) -> list[dict]:
+    """Build the pilot grid; model-free arms occur once per dataset/budget/seed."""
+    cells = []
+    for dataset in datasets:
+        for budget in BUDGETS:
+            for seed in seeds:
+                cells.extend(
+                    pilot_config(model, dataset, budget, arm, seed)
+                    for model in models
+                    for arm in (*FT_MODES, "probe")
+                )
+                cells.extend(
+                    pilot_config("none", dataset, budget, arm, seed)
+                    for arm in FREE_ARMS
+                )
+    return cells
+
+
+def _pilot_key(config: dict) -> str:
+    key = dict(config)
+> build · mimo-v2.6-pro
+[0m$ [0msed -n '125,270p' tor/signal/signal2.py
+# (micro 64) still OOMs on the 898 MiB attention softmax; k=16 peaks at 8921 MiB,
+# k=32 at 8195 MiB, k=64 at 7651 MiB. The ladder therefore extends to 64.
+ACCUM_KS = (2, 4, 8, 16, 32, 64)
+PROBE_TEXT = "StandardScaler + LogisticRegression(max_iter=1000)"
+# Provenance of the second OOM recovery: training runs the model's exact stage split at k
+# micro-batches per logical batch (batch-coupled stages and the head stay full-batch; one
+# optimizer step per logical batch).
+OOM_ACCUM_METHOD = "stage_split"
+OOM_ACCUM_NOTE = ("micro-batched per-row stages; full-batch BatchNorm head; "
+                  "chunked stages redraw dropout masks")
+BASE_KEYS = frozenset({
+    "model", "dataset", "budget", "arm", "seed", "grad_ckpt", "heldout_frac", "experiment",
+})
+RES_IMPL = "opencode-go/deepseek-v4.1-flash"
+RES_REVIEW = "opencode-go/mimo-v2.6-pro"
+RESULTS_PATH = Path(__file__).resolve().parents[2] / "experiments" / "results.jsonl"
+STATUS_PATH = Path(__file__).resolve().parents[2] / "reports" / "signal2" / "model_status.json"
+
+
+# ---------------------------------------------------------------- seeds / splits
+
+def derive_seed(*parts) -> int:
+    """Seed in the `tor/splits.py` format: sha256 of '|'.join(parts), first 8 bytes, big-endian."""
+    text = "|".join(str(part) for part in parts)
+    return int.from_bytes(hashlib.sha256(text.encode()).digest()[:8], "big")
+
+
+def inner_seed(dataset: str, frac: float = INNER_VAL_FRAC) -> int:
+    """Seed of the inner 80/20 split of one dataset's training portion (format of tor/splits.py)."""
+    return derive_seed(dataset, "signal2-inner-val", frac)
+
+
+def random_init_seed(cell_seed: int) -> int:
+    """Seed of the E3 random re-initialisation, derived from the cell seed only."""
+    return derive_seed("signal2-probe-random", cell_seed)
+
+
+def inner_split(y, dataset: str, frac: float = INNER_VAL_FRAC) -> tuple[np.ndarray, np.ndarray]:
+    """Sorted (fit_idx, val_idx): stratified per class over the training portion only.
+
+    Val size per class is max(1, round(frac * n)) capped at n - 1 so every class keeps a
+    fitting row. The draw uses one `numpy.random.default_rng` per dataset, classes in sorted
+    label order (the ordering convention of `tor/splits.py`).
+    """
+    y = np.asarray(y)
+    if not 0.0 < frac < 1.0:
+        raise ValueError(f"inner validation fraction must be in (0, 1), got {frac!r}")
+    rng = np.random.default_rng(inner_seed(dataset, frac))
+    fit_parts, val_parts = [], []
+    for label in sorted(np.unique(y).tolist()):
+        members = np.flatnonzero(y == label)
+        n = len(members)
+        if n < 2:
+            raise ValueError(f"{dataset}: class {label!r} has {n} row(s), need >= 2 for inner split")
+        n_val = min(n - 1, max(1, round(frac * n)))
+        val = rng.choice(members, size=n_val, replace=False)
+        val_parts.append(val)
+        fit_parts.append(np.setdiff1d(members, val))
+    fit = np.sort(np.concatenate(fit_parts))
+    val = np.sort(np.concatenate(val_parts))
+    if len(np.intersect1d(fit, val)) or len(fit) + len(val) != len(y):
+        raise ValueError(f"{dataset}: inner split is not a disjoint partition of the training portion")
+    return fit, val
+
+
+# ---------------------------------------------------------------- configs
+
+def signal2_config(model: str, dataset: str, budget, arm: str, seed: int, experiment: str,
+                   *, grad_ckpt: bool = False, lr: float | None = None,
+                   epoch_multiplier: int | None = None, selected_lr: float | None = None,
+                   selected_epochs: int | None = None) -> dict:
+    """Stable config shape of one signal2 cell (the config hash is the resume key)."""
+    if experiment not in ALL_EXPERIMENTS:
+        raise ValueError(f"unknown experiment {experiment!r}")
+    if arm not in ARMS:
+        raise ValueError(f"unknown signal2 arm {arm!r}")
+    if experiment == "E1" and (arm not in ("grid", "tuned") or model not in MODELS_E1):
+        raise ValueError(f"E1 supports grid/tuned on {MODELS_E1}, got {arm!r} on {model!r}")
+    if experiment == "E2" and (arm not in ("grid", "tuned", "probe", "full")
+                               or model not in MODELS_E2):
+        raise ValueError(f"E2 supports grid/tuned/probe/full on {MODELS_E2}, got {arm!r} on {model!r}")
+    if experiment == "E3" and (arm != "probe_random" or model not in (*MODELS_E3, *MODELS_E2)):
+        raise ValueError(f"E3 supports probe_random on {MODELS_E3 + MODELS_E2}, "
+                         f"got {arm!r} on {model!r}")
+    if experiment == E1B:
+        if arm != "grid" or model not in E1B_BUDGETS:
+            raise ValueError(f"E1b supports grid only on {MODELS_E1B}, got {arm!r} on {model!r}")
+        if budget_key(budget) not in E1B_BUDGETS[model]:
+            raise ValueError(f"E1b {model} supports budgets {E1B_BUDGETS[model]}, "
+                             f"got {budget_key(budget)!r}")
+    if experiment == E1C:
+        if arm != "grid" or model not in MODELS_E1C:
+            raise ValueError(f"E1c supports grid only on {MODELS_E1C}, got {arm!r} on {model!r}")
+        if budget_key(budget) != "fraction_1.0":
+            raise ValueError(f"E1c supports fraction_1.0 only, got {budget_key(budget)!r}")
+    if experiment == E2B:
+        if arm not in (*E2B_FT_ARMS, "probe") or model not in MODELS_E2B:
+            raise ValueError(f"E2b supports head/lora/full/probe on {MODELS_E2B}, "
+                             f"got {arm!r} on {model!r}")
+    if experiment == "E3":
+        seeds = E3_SEEDS
+    elif experiment == E2B:
+        seeds = E2B_PROBE_SEEDS if arm == "probe" else E2B_SEEDS
+    else:
+        seeds = S2_SEEDS
+    if seed not in seeds:
+        raise ValueError(f"{experiment} seed must be one of {seeds}, got {seed!r}")
+    cfg = {
+        "model": model,
+        "dataset": dataset,
+        "budget": budget_key(budget),
+        "arm": arm,
+        "seed": seed,
+        "grad_ckpt": bool(grad_ckpt),
+        "heldout_frac": HELDOUT_FRAC,
+        "experiment": experiment,
+    }
+    if arm == "grid":
+        if lr is None or epoch_multiplier is None:
+            raise ValueError("grid cells need lr and epoch_multiplier")
+        cfg["lr"] = float(lr)
+        cfg["epoch_multiplier"] = int(epoch_multiplier)
+    elif arm == "tuned":
+        if selected_lr is None or selected_epochs is None:
+            raise ValueError("tuned cells need selected_lr and selected_epochs")
+        cfg["selected_lr"] = float(selected_lr)
+        cfg["selected_epochs"] = int(selected_epochs)
+    return cfg
+
+
+def grid_cells(models, datasets, budget, experiment: str) -> list[dict]:
+    """The 6-config E1-style grid (3 lrs x 2 epoch multiples) per model and dataset."""
+    return [
+        signal2_config(model, dataset, budget, "grid", 0, experiment,
+                       lr=lr, epoch_multiplier=multiplier)
+        for model in models
+        for dataset in datasets
+        for lr in GRID_LRS
+        for multiplier in GRID_MULTIPLIERS
+    ]
+
+
+def select_config(candidates: list[dict]) -> dict:
+    """Highest best-epoch inner-val accuracy; ties: smaller lr, then fewer epochs."""
+    usable = []
+    for candidate in candidates:
+> build · mimo-v2.6-pro
+[0m$ [0msed -n '900,1045p' tor/signal/signal2.py
+The E2 models' fraction_1.0 grid already exists as E2 records and is reused, never rerun,
+    so no E1b cell duplicates an E1/E2 config key. Seed 0, same 6-config grid as E1.
+    """
+    cells = grid_cells(("chronos-bolt-base",), datasets, ("fraction", 1.0), E1B)
+    cells += grid_cells(("chronos-bolt-base",), datasets, ("per_class", 5), E1B)
+    for model in loaded_e2_models(status):
+        cells += grid_cells((model,), datasets, ("per_class", 5), E1B)
+    keys = {_config_key(cell) for cell in cells}
+    if len(keys) != len(cells):
+        raise ValueError("E1b plan contains duplicate config keys")
+    return cells
+
+
+def e1c_cells(datasets: list[str], status: dict) -> list[dict]:
+    """E1c full-data grid: the 6-config grid at fraction_1.0 with no inner split.
+
+    Covers the two E1 models plus the E2 models that can actually be loaded (an unavailable
+    adapter cannot yield a cell, exactly as in E1b/E2). Chronos-bolt-base full-data grid cells
+    already exist as E1b records. The `experiment` field keeps every key distinct from the
+    inner-80% E1/E2 grid cells, which share model, dataset, budget, arm, seed and lr.
+    """
+    models = (*MODELS_E1, *loaded_e2_models(status))
+    cells = grid_cells(models, datasets, ("fraction", 1.0), E1C)
+    keys = {_config_key(cell) for cell in cells}
+    if len(keys) != len(cells):
+        raise ValueError("E1c plan contains duplicate config keys")
+    return cells
+
+
+# ---------------------------------------------------------------- E2b (pilot arms / seeds)
+
+def _cell_identity(config: dict) -> tuple:
+    """Scientific identity of a cell, ignoring the experiment label and gradient checkpointing."""
+    return (config["model"], config["dataset"], config["budget"], config["arm"],
+            int(config["seed"]), config["heldout_frac"])
+
+
+def reused_cell_identities(records: list[RunRecord]) -> set[tuple]:
+    """Identities of existing ok signal2 probe/full cells (E2 seed 0), reused by E2b."""
+    reused = set()
+    for rec in records:
+        cfg = rec.config or {}
+        if rec.kind != KIND or rec.status != "ok":
+            continue
+        if cfg.get("arm") not in ("probe", "full"):
+            continue
+        try:
+            reused.add(_cell_identity(cfg))
+        except KeyError:
+            continue
+    return reused
+
+
+def e2b_cells(datasets: list[str], status: dict, records: list[RunRecord]) -> list[dict]:
+    """E2b: pilot arms for MOMENT-large and UniShape, reusing every identical ok cell.
+
+    head/LoRA/full for seeds 0-2 and probe for seeds 1-2, both budgets. Seed-0 probe/full
+    cells already exist as E2 records with the same model, dataset, budget, arm, seed and
+    held-out fraction (the pilot recipe is identical), so they are skipped here and only a
+    missing or failed seed-0 cell is planned. `experiment="E2b"` keeps every key distinct
+    from the E2 records, which are never rewritten.
+    """
+    reused = reused_cell_identities(records)
+    cells: list[dict] = []
+    for model in loaded_e2_models(status):
+        for dataset in datasets:
+            for budget in (("fraction", 1.0), ("per_class", 5)):
+                for arm in (*E2B_FT_ARMS, "probe"):
+                    seeds = E2B_PROBE_SEEDS if arm == "probe" else E2B_SEEDS
+                    for seed in seeds:
+                        cfg = signal2_config(model, dataset, budget, arm, seed, E2B)
+                        if _cell_identity(cfg) in reused:
+                            continue
+                        cells.append(cfg)
+    keys = [_config_key(cell) for cell in cells]
+    if len(set(keys)) != len(keys):
+        raise ValueError("E2b plan contains duplicate config keys")
+    return cells
+
+
+def e2c_cells(datasets: list[str], status: dict) -> list[dict]:
+    """E2c: the E2 models' `full` seed-0 cells, rerun with the identical E2b cell.
+
+    Both budgets, every dataset, seed 0, for the E2 models that can be loaded. The config is
+    exactly the E2 `full` seed-0 config (`experiment="E2"`, `grad_ckpt=False`), i.e. the same
+    cell identity E2b reused for seeds 0 — never a new one — so the rerun's record supersedes
+    the older E2 record under the latest-record rule and no cell is counted twice. Because
+    every identity already has a record (an `ok` one, or an `oom` recovered by a checkpointed
+    sibling), the plan is run with `force=True`; the caller must not rely on the resume filter.
+    """
+    cells = [
+        signal2_config(model, dataset, budget, E2C_ARM, seed, E2C_CONFIG_EXPERIMENT)
+        for model in loaded_e2_models(status)
+        for dataset in datasets
+        for budget in (("fraction", 1.0), ("per_class", 5))
+        for seed in E2C_SEEDS
+    ]
+    keys = [_config_key(cell) for cell in cells]
+    if len(set(keys)) != len(keys):
+        raise ValueError("E2c plan contains duplicate config keys")
+    return cells
+
+
+def dependent_cells(datasets: list[str], only, runlog: Path, status: dict) -> list[dict]:
+    """Cells built after the grid pass: tuned retrains and E2 probe/full arms."""
+    records = [rec for rec in read_all(Path(runlog)) if rec.kind == KIND]
+    cells: list[dict] = []
+    if "E1" in only:
+        cells += tuned_cells(MODELS_E1, datasets, "E1", records)
+    if "E2" in only:
+        models = loaded_e2_models(status)
+        for model in models:
+            for dataset in datasets:
+                for budget in (("fraction", 1.0), ("per_class", 5)):
+                    cells.append(signal2_config(model, dataset, budget, "probe", 0, "E2"))
+                    cells.append(signal2_config(model, dataset, budget, "full", 0, "E2"))
+        cells += tuned_cells(models, datasets, "E2", records)
+    if E2B in only:
+        cells += e2b_cells(datasets, status, records)
+    return cells
+
+
+def probe_random_cells(datasets: list[str], only, status: dict,
+                       seeds=E3_SEEDS) -> list[dict]:
+    if "E3" not in only:
+        return []
+    return [
+        signal2_config(model, dataset, budget, "probe_random", seed, "E3")
+        for model in e3_models(status)
+        for dataset in datasets
+        for budget in (("fraction", 1.0), ("per_class", 5))
+        for seed in seeds
+    ]
+
+
+def print_plan(cells: list[dict], label: str, derived: int = 0) -> None:
+    """Print a plan without running it (the `--dry-run` form of E2c and `--retry-failed`)."""
+    print(f"plan ({label}): {len(cells)} primary cell(s), "
+          f"{derived} derived ft_tabpfn record(s)")
+    for cell in sorted(cells, key=lambda one: json.dumps(one, sort_keys=True)):
+        print(f"  {json.dumps(cell, sort_keys=True)}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    settings = get_settings()
+> build · mimo-v2.6-pro
+Let me check review r7 for the r7 item-1 residue and the known flake, then run the tests.
+[0m$ [0mls experiments/reviews/ && grep -n -i "flake\|item 1\|only E2b\|residue" experiments/reviews/phase1-signal2_r7.md | head -n 20
+oom-accum_impl.md
+paper-assets_fix3.md
+paper-assets_r1.md
+paper-assets_r2.md
+paper-assets_r3.md
+paper_r1.md
+phase1-pilot_final_fix1.md
+phase1-pilot_final_r1.md
+phase1-pilot_final_r2.md
+phase1-pilot_r1.md
+phase1-pilot_r2.md
+phase1-pilot_r3.md
+phase1-pilot_r4.md
+phase1-pilot_r5.md
+phase1-pilot_r6.md
+phase1-pilot_r7.md
+phase1-pilot_task1_impl.md
+phase1-pilot_task2_impl.md
+phase1-pilot_task3_impl.md
+phase1-pilot_task4_impl.md
+phase1-pilot_task5_impl.md
+phase1-signal2_diag1.md
+phase1-signal2_diag2.md
+phase1-signal2_fix1.md
+phase1-signal2_fix3.md
+phase1-signal2_fix4.md
+phase1-signal2_impl.md
+phase1-signal2_r1.md
+phase1-signal2_r2.md
+phase1-signal2_r3.md
+phase1-signal2_r4.md
+phase1-signal2_r5.md
+phase1-signal2_r6.md
+phase1-signal2_r7.md
+52:    `--only E2b` end-to-end (the two `test_dry_run_*` tests cover the default and `--only E1b`).
+111:- Item 17 (bibliography editorial notes) — FIXED. All `note = {...}` reviewer notes stripped from
+148:  append. I did not execute `--dry-run --only E2b` (it runs real training on the largest-pool
+169:- Flake check for `test_timeout_includes_partial_progress` (the test imports only
+176:  the hard-coded 8 s timeout). **Flake confirmed: yes — not a regression from these commits.**
+239:   `--only E2b --timeout 7200` -> `--oom-retry-accum` -> `--timeout 21600`, and
+306:- Flake `tests/test_probes.py::test_timeout_includes_partial_progress` standalone on identical
+309:  `64c8e22`/`55bff36`/`aad84e9` touch. **Flake confirmed — host-load dependent, not a regression**
+325:   require `--only E2b` on every recovery invocation in the step-3 ops prompt and workflow docs
+332:identical to the non-accum path with no accumulation-state leakage (item 1's code part, pinned by
+337:no gate in `phase1-signal2.md` can be affected by E2b (item 7). If item 1 is resolved by the
+339:launch of the addendum recipe (`--only E2b`, then recovery strictly as
+340:`--oom-retry-accum --only E2b [--timeout 21600]`) is safe, accum-recovered cells included.
+[0m$ [0mgrep -n "def test_" tests/test_signal2_run.py tests/test_paper_assets.py | head -n 60
+tests/test_signal2_run.py:92:def test_inner_split_is_deterministic_and_disjoint_from_heldout_30():
+tests/test_signal2_run.py:119:def test_random_init_seed_is_derived_from_cell_seed():
+tests/test_signal2_run.py:129:def test_select_config_tie_breaks_smaller_lr_then_fewer_epochs():
+tests/test_signal2_run.py:149:def test_grid_cells_have_six_configs_per_model_and_dataset():
+tests/test_signal2_run.py:160:def test_config_rejects_wrong_arm_or_seed():
+tests/test_signal2_run.py:173:def test_e1b_config_accepts_only_the_missing_grid_combinations():
+tests/test_signal2_run.py:193:def test_e1b_plan_has_exact_cells_and_no_e1_e2_collisions(tmp_path):
+tests/test_signal2_run.py:226:def test_e1c_config_accepts_only_full_data_grid():
+tests/test_signal2_run.py:241:def test_e1c_plan_is_full_data_grid_without_key_collisions(tmp_path):
+tests/test_signal2_run.py:296:def test_e2b_plan_has_exact_cells_and_reuses_seed0_probe_full():
+tests/test_signal2_run.py:327:def test_e2b_plan_never_collides_with_other_experiments(tmp_path):
+tests/test_signal2_run.py:347:def test_e2b_config_requires_pilot_arms_and_seeds():
+tests/test_signal2_run.py:365:def test_grid_cell_records_inner_val_every_epoch(monkeypatch):
+tests/test_signal2_run.py:384:def test_per_class_grid_cell_has_no_inner_validation(monkeypatch):
+tests/test_signal2_run.py:397:def test_e1b_fraction_grid_cell_skips_inner_validation(monkeypatch):
+tests/test_signal2_run.py:411:def test_e1c_fraction_grid_cell_skips_inner_validation(monkeypatch):
+tests/test_signal2_run.py:425:def test_e2b_head_and_lora_cells_use_the_pilot_recipe(monkeypatch):
+tests/test_signal2_run.py:445:def test_e2b_full_cell_derives_signal2_ft_tabpfn(monkeypatch):
+tests/test_signal2_run.py:472:def test_e2b_probe_cell_uses_the_seed_matched_probe(monkeypatch):
+tests/test_signal2_run.py:484:def test_tuned_cell_uses_selected_lr_and_epochs(monkeypatch):
+tests/test_signal2_run.py:498:def test_oom_accum_cell_keeps_config_and_uses_micro_batches(monkeypatch):
+tests/test_signal2_run.py:522:def test_oom_accum_without_grad_ckpt_support_uses_chunking_only(monkeypatch):
+tests/test_signal2_run.py:537:def test_oom_accum_probe_arm_records_true_fields(monkeypatch):
+tests/test_signal2_run.py:548:def test_oom_accum_probe_random_records_true_fields(monkeypatch):
+tests/test_signal2_run.py:559:def test_oom_accum_batches_shrink_training_and_eval_batches(monkeypatch):
+tests/test_signal2_run.py:577:def test_probe_random_cell_reinitialises_and_records_seed(monkeypatch):
+tests/test_signal2_run.py:590:def test_embed_checked_rejects_constant_and_non_finite(monkeypatch):
+tests/test_signal2_run.py:625:def test_random_reinit_changes_weights_and_is_seed_deterministic():
+tests/test_signal2_run.py:638:def test_oom_retry_cells_are_scoped_to_signal2(tmp_path):
+tests/test_signal2_run.py:660:def test_oom_accum_retry_cells_only_latest_oom(tmp_path):
+tests/test_signal2_run.py:702:def test_oom_accum_retry_supersedes_the_original_oom_cell_in_report_dedup(tmp_path):
+tests/test_signal2_run.py:734:def test_run_oom_accum_escalates_until_success_and_keeps_key(tmp_path):
+tests/test_signal2_run.py:758:def test_run_oom_accum_derives_ft_tabpfn_sibling(tmp_path):
+tests/test_signal2_run.py:789:def test_main_oom_retry_accum_reruns_latest_oom_cells(monkeypatch, tmp_path):
+tests/test_signal2_run.py:837:def test_main_oom_retry_accum_derives_ft_tabpfn_for_e2b_full(monkeypatch, tmp_path):
+tests/test_signal2_run.py:887:def test_append_result_schema(tmp_path):
+tests/test_signal2_run.py:909:def test_dry_run_plans_all_experiments_and_builds_tuned_cells(monkeypatch, tmp_path):
+tests/test_signal2_run.py:963:def test_dry_run_only_e1b_plans_grid_cells_without_retrain(monkeypatch, tmp_path):
+tests/test_signal2_run.py:1003:def test_dry_run_only_e2b_plans_pilot_arms_and_splits_ft_tabpfn(monkeypatch, tmp_path):
+tests/test_signal2_run.py:1091:def test_retry_failed_targets_latest_error_and_oom_cells_with_the_original_config(tmp_path):
+tests/test_signal2_run.py:1127:def test_main_retry_failed_reruns_through_the_accumulation_ladder(monkeypatch, tmp_path):
+tests/test_signal2_run.py:1181:def test_retry_failed_dry_run_prints_the_plan_and_runs_nothing(monkeypatch, tmp_path, capsys):
+tests/test_signal2_run.py:1219:def test_retry_failed_and_oom_retry_accum_are_exclusive(tmp_path):
+tests/test_signal2_run.py:1227:def test_run_plan_force_reruns_done_cells(tmp_path):
+tests/test_signal2_run.py:1248:def test_e2c_plan_is_exactly_the_e2_full_seed0_configs():
+tests/test_signal2_run.py:1276:def test_e2c_plan_never_collides_with_probe_or_tuned_cells(tmp_path):
+tests/test_signal2_run.py:1300:def test_dry_run_only_e2c_prints_the_plan_and_runs_nothing(monkeypatch, tmp_path, capsys):
+tests/test_signal2_run.py:1336:def test_e2c_forced_pass_reruns_ok_cells_and_derives_ft_tabpfn(monkeypatch, tmp_path):
+tests/test_paper_assets.py:52:def test_seeds_averaged_first_then_datasets():
+tests/test_paper_assets.py:74:def test_full_delta_and_full_stat_share_one_seed_mean_definition():
+tests/test_paper_assets.py:107:def test_tab_main_full_row_matches_full_stat_definition():
+tests/test_paper_assets.py:131:def test_wtl_thresholds_are_inclusive():
+tests/test_paper_assets.py:156:def test_best_fm_scores_seed_means_before_taking_maximum():
+tests/test_paper_assets.py:200:def test_small_deltas_print_unsigned_zero():
+tests/test_paper_assets.py:221:def test_p_value_labels_never_render_double_equals():
+tests/test_paper_assets.py:229:def test_coverage_lines_are_derived_from_cells():
+tests/test_paper_assets.py:246:def test_oracle_table_covers_all_models_and_budgets():
+tests/test_paper_assets.py:273:def test_inner_80_grid_cells_are_excluded_from_the_full_data_oracle():
+tests/test_paper_assets.py:306:def test_failed_cells_excluded_and_not_imputed():
+tests/test_paper_assets.py:324:def test_duplicate_configs_collapse_to_last_ok():
+> build · mimo-v2.6-pro
+[0m$ [0mgrep -n "def test_" tests/test_paper_assets.py | sed -n '12,40p'
+324:def test_duplicate_configs_collapse_to_last_ok():
+337:def test_formatting_and_macro_names():
+366:def test_cd_ranks_put_most_accurate_method_first():
+390:def test_cd_ranks_average_ties():
+406:def test_probe_gain_has_one_seed_mean_definition_and_table_matches_macro():
+439:def test_random_probe_minus_mrhydra_has_per_model_budget_macros():
+460:def test_spearman_pvalues_are_registered_for_both_budgets():
+479:def test_tab_main_has_head_and_lora_for_every_model_present():
+506:def test_table_captions_avoid_internal_experiment_codes():
+531:def test_deterministic_outputs(tmp_path):
+569:def test_strict_fails_on_missing_paper_cell(tmp_path):
+594:def test_superseded_ok_records_are_listed_not_double_counted(tmp_path):
+642:def test_checkpointed_sibling_is_never_a_second_row():
+[0m$ [0mexport TOR_CACHE=/mnt5/home/hadar/tor-cache; /mnt5/home/hadar/envs/tor/bin/python -m pytest tests/ -q 2>&1 | tail -n 15
+Command moved to the background (shell ID: sh_22e83e3c0001kLcXeOmnFOt5IW).
+PID: 2844271
+Output is streaming to: /home/hadar/.local/share/opencode/shell/cba7766c240d3da86ce9058e793d8c7a654aa959/sh_22e83e3c0001kLcXeOmnFOt5IW.out
+
+The command did not finish within its timeout of 900 seconds and was moved to the background. Do not start another copy while it is running.
+> build · mimo-v2.6-pro
+While the suite runs, let me execute the two dry-run checks (both plan-only, no training):
+[0m$ [0mexport TOR_CACHE=/mnt5/home/hadar/tor-cache; /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2 --only E2b --retry-failed --dry-run 2>&1 | head -n 8; echo "---"; /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2 --only E2b --retry-failed --dry-run 2>&1 | grep -c '"model"'; echo "---tail---"; /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2 --only E2b --retry-failed --dry-run 2>&1 | tail -n 4
+plan (retry-failed): 33 primary cell(s), 12 derived ft_tabpfn record(s)
+  {"arm": "full", "budget": "fraction_1.0", "dataset": "HandOutlines", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 1}
+  {"arm": "full", "budget": "fraction_1.0", "dataset": "HandOutlines", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 2}
+  {"arm": "full", "budget": "fraction_1.0", "dataset": "MixedShapesRegularTrain", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 1}
+  {"arm": "full", "budget": "fraction_1.0", "dataset": "MixedShapesRegularTrain", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 2}
+  {"arm": "full", "budget": "fraction_1.0", "dataset": "SemgHandGenderCh2", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 1}
+  {"arm": "full", "budget": "fraction_1.0", "dataset": "SemgHandGenderCh2", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 2}
+  {"arm": "full", "budget": "fraction_1.0", "dataset": "SemgHandSubjectCh2", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 1}
+---
+66
+---tail---
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "lora", "budget": "fraction_1.0", "dataset": "SemgHandSubjectCh2", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 1}
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "lora", "budget": "fraction_1.0", "dataset": "SemgHandSubjectCh2", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 2}
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "full", "budget": "fraction_1.0", "dataset": "SemgHandSubjectCh2", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 1}
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "full", "budget": "fraction_1.0", "dataset": "SemgHandSubjectCh2", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 2}
+> build · mimo-v2.6-pro
+The retry plan is 33 cells (66 lines = 33 plan + 33 ladder lines). Let me tally its composition and run the E2c dry-run:
+[0m$ [0mexport TOR_CACHE=/mnt5/home/hadar/tor-cache; /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2 --only E2b --retry-failed --dry-run 2>&1 | grep '^  {' | /mnt5/home/hadar/envs/tor/bin/python -c "
+import sys, json, collections
+rows=[json.loads(l) for l in sys.stdin]
+print('total', len(rows))
+print(collections.Counter((r['arm'], r['budget']) for r in rows))
+print('experiments:', set(r['experiment'] for r in rows), 'models:', set(r['model'] for r in rows), 'seeds:', sorted(set(r['seed'] for r in rows)))
+print('datasets:', sorted(set(r['dataset'] for r in rows)))
+"
+total 33
+Counter({('lora', 'fraction_1.0'): 15, ('full', 'fraction_1.0'): 10, ('head', 'fraction_1.0'): 3, ('lora', 'per_class_5'): 3, ('full', 'per_class_5'): 2})
+experiments: {'E2b'} models: {'unishape'} seeds: [0, 1, 2]
+datasets: ['HandOutlines', 'MixedShapesRegularTrain', 'SemgHandGenderCh2', 'SemgHandSubjectCh2', 'UWaveGestureLibraryAll']
+[0m$ [0mexport TOR_CACHE=/mnt5/home/hadar/tor-cache; /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2 --only E2c --dry-run 2>&1 | head -n 4; echo ---; /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2 --only E2c --dry-run 2>&1 | grep -c '^  {'; /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2 --only E2c --dry-run 2>&1 | grep '^  {' | /mnt5/home/hadar/envs/tor/bin/python -c "
+import sys, json, collections
+rows=[json.loads(l) for l in sys.stdin]
+print('total', len(rows))
+print(collections.Counter((r['model'], r['arm'], r['budget']) for r in rows))
+print('experiments:', set(r['experiment'] for r in rows), 'seeds:', sorted(set(r['seed'] for r in rows)), 'datasets:', len(set(r['dataset'] for r in rows)))
+"
+superseded: 80 of 80 planned cell(s) have an existing ok record; the rerun's record is the one the report uses
+plan (E2c): 80 primary cell(s), 80 derived ft_tabpfn record(s)
+  {"arm": "full", "budget": "fraction_1.0", "dataset": "Car", "experiment": "E2", "grad_ckpt": false, "heldout_frac": 0.3, "model": "moment-large", "seed": 0}
+  {"arm": "full", "budget": "fraction_1.0", "dataset": "Car", "experiment": "E2", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 0}
+---
+80
+total 80
+Counter({('moment-large', 'full', 'fraction_1.0'): 20, ('unishape', 'full', 'fraction_1.0'): 20, ('moment-large', 'full', 'per_class_5'): 20, ('unishape', 'full', 'per_class_5'): 20})
+experiments: {'E2'} seeds: [0] datasets: 20
+> build · mimo-v2.6-pro
+Both dry-run counts match the spec exactly. Now let me verify implementer risk (1) — tables byte-identical under old vs new `make_assets.py` on the current runlog — and that `paper/generated/` contains no hand-edits:
+[0m$ [0mmkdir -p /tmp/opencode/r8/assets_old /tmp/opencode/r8/assets_new /tmp/opencode/r8/assets_wt && git show da299e1^:scripts/paper/make_assets.py > /tmp/opencode/r8/make_assets_old.py && export TOR_CACHE=/mnt5/home/hadar/tor-cache && /mnt5/home/hadar/envs/tor/bin/python /tmp/opencode/r8/make_assets_old.py --out /tmp/opencode/r8/assets_old >/dev/null 2>&1; echo "old rc=$?"; /mnt5/home/hadar/envs/tor/bin/python scripts/paper/make_assets.py --out /tmp/opencode/r8/assets_new >/dev/null 2>&1; echo "new rc=$?"
+old rc=0
+new rc=0
+> build · mimo-v2.6-pro
+[0m$ [0mdiff -rq /tmp/opencode/r8/assets_old /tmp/opencode/r8/assets_new; echo "diff rc=$?"; diff /tmp/opencode/r8/assets_old/provenance.md /tmp/opencode/r8/assets_new/provenance.md | head -n 40
+Files /tmp/opencode/r8/assets_old/provenance.md and /tmp/opencode/r8/assets_new/provenance.md differ
+diff rc=1
+20a21
+> - Gradient-checkpointed runs dropped as a second copy of a cell whose non-checkpointed record also succeeded: 0 (one row per cell, the non-checkpointed record).
+25a27,32
+> 
+> ### Superseded `ok` records
+> 
+> - A config with more than one `ok` record keeps the last `ok` record (preferring non-gradient-checkpoint runs); every earlier `ok` record of that config is superseded by it, never counted as a second cell. A deliberate rerun of an existing cell appears here, not as an extra cell (E2c reruns the `full` seed-0 cells of moment-large and unishape with the identical config).
+> - Cells with a superseded `ok` record: 0.
+>   - None.
+[0m$ [0mexport TOR_CACHE=/mnt5/home/hadar/tor-cache; /mnt5/home/hadar/envs/tor/bin/python scripts/paper/make_assets.py --out /tmp/opencode/r8/assets_wt >/dev/null 2>&1; echo "rc=$?"; diff -rq /tmp/opencode/r8/assets_wt paper/generated; echo "wt diff rc=$?"
+rc=0
+Files /tmp/opencode/r8/assets_wt/provenance.md and paper/generated/provenance.md differ
+wt diff rc=1
+> build · mimo-v2.6-pro
+Risk (1) confirmed: all 10 other generated files (tables, `numbers.tex`, figures) are byte-identical; only `provenance.md` gains the two intended sections. Now let me confirm the working-tree `paper/generated/provenance.md` diff is just generator-version drift, not hand-edits:
+[0m$ [0mdiff /tmp/opencode/r8/assets_wt/provenance.md paper/generated/provenance.md | head -n 30; echo ===; diff /tmp/opencode/r8/assets_wt/provenance.md paper/generated/provenance.md | wc -l
+21d20
+< - Gradient-checkpointed runs dropped as a second copy of a cell whose non-checkpointed record also succeeded: 0 (one row per cell, the non-checkpointed record).
+27,32d25
+< 
+< ### Superseded `ok` records
+< 
+< - A config with more than one `ok` record keeps the last `ok` record (preferring non-gradient-checkpoint runs); every earlier `ok` record of that config is superseded by it, never counted as a second cell. A deliberate rerun of an existing cell appears here, not as an extra cell (E2c reruns the `full` seed-0 cells of moment-large and unishape with the identical config).
+< - Cells with a superseded `ok` record: 0.
+<   - None.
+===
+9
+[0m$ [0mgit diff --stat -- paper/generated/ | tail -n 3; git log --oneline -n 2 -- paper/generated/
+paper/generated/tab_stats_full.tex     |  20 +--
+ paper/generated/tab_stats_pretrain.tex |  10 +-
+ 11 files changed, 213 insertions(+), 201 deletions(-)
+fa1e74e paper: regenerate assets after E1c
+34d6bcf paper assets: rank 1 = most accurate in CD; split stats table; add rank/Friedman/CD macros
+> build · mimo-v2.6-pro
+Working tree `paper/generated/` is exactly old-generator output (stale but not hand-edited). Now the remaining behavioral probes: what `--retry-failed` does without/with other `--only` values, and what status a timed-out cell gets:
+[0m$ [0mgrep -rn "timeout\|status" tor/runlog.py | grep -i "timeout\|not_run\|status ==" | head; grep -rn "def isolated_runner" tor/
+19:# Hardware-independent not_run statuses written by the probe/smoke planners.
+46:        if self.status not in STATUSES and not self.status.startswith(NOT_RUN_PREFIX):
+48:                f"invalid status {self.status!r}; expected {STATUSES} or '{NOT_RUN_PREFIX}...'"
+tor/probes/memtime.py:255:def isolated_runner(timeout_s: float = 1800, device: str | None = None,
+[0m$ [0mexport TOR_CACHE=/mnt5/home/hadar/tor-cache; echo "== --only E2 --only E2c --retry-failed --dry-run =="; /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2 --only E2 --only E2c --retry-failed --dry-run 2>&1 | head -n 2; /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2 --only E2 --only E2c --retry-failed --dry-run 2>&1 | grep '^  {' | /mnt5/home/hadar/envs/tor/bin/python -c "
+import sys, json, collections
+rows=[json.loads(l) for l in sys.stdin if l.startswith('  {')]
+print(collections.Counter((r['arm'], r['experiment']) for r in rows))
+"
+== --only E2 --only E2c --retry-failed --dry-run ==
+plan (retry-failed): 0 primary cell(s), 0 derived ft_tabpfn record(s)
+Counter()
+[0m$ [0mexport TOR_CACHE=/mnt5/home/hadar/tor-cache; echo "== retry-failed WITHOUT --only =="; /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2 --retry-failed --dry-run 2>&1 | head -n 2; /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2 --retry-failed --dry-run 2>&1 | grep '^  {' | grep -c '"experiment": "E2b"' ; echo "== --only E2c --retry-failed --dry-run =="; /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2 --only E2c --retry-failed --dry-run 2>&1 | head -n 2
+== retry-failed WITHOUT --only ==
+plan (retry-failed): 0 primary cell(s), 0 derived ft_tabpfn record(s)
+0
+== --only E2c --retry-failed --dry-run ==
+plan (retry-failed): 0 primary cell(s), 0 derived ft_tabpfn record(s)
+> build · mimo-v2.6-pro
+The full suite passes: **404 passed** (19:15), no failures — so the known flake `tests/test_probes.py::test_timeout_includes_partial_progress` did not even fire this run. Two dry-run probes returned 0 where I expected tasks; let me inspect the runlog directly to understand why:
+[0m$ [0mexport TOR_CACHE=/mnt5/home/hadar/tor-cache; /mnt5/home/hadar/envs/tor/bin/python - <<'EOF'
+import json, collections
+from pathlib import Path
+recs=[json.loads(l) for l in Path("runs/runlog.jsonl").open() if l.strip()]
+recs=[r for r in recs if r.get("kind")=="signal2"]
+key=lambda c: json.dumps({k:v for k,v in c.items() if k!="grad_ckpt"}, sort_keys=True, separators=(",",":"))
+latest={}
+for r in recs: latest[key(r["config"])]=r
+nonok=[r for r in latest.values() if r["status"] not in ("ok","diverged","class-limit")]
+print("latest non-ok signal2 keys:", len(nonok))
+for r in sorted(nonok, key=lambda r: json.dumps(r["config"], sort_keys=True)):
+    c=r["config"]; e=(r.get("extra") or {}).get("oom_accum")
+    print(r["status"], c["experiment"], c["model"], c["dataset"], c["budget"], c["arm"], "seed", c["seed"], "oom_accum:", e)
+EOF
+latest non-ok signal2 keys: 33
+error E2b unishape HandOutlines fraction_1.0 full seed 1 oom_accum: {'k': 2}
+error E2b unishape HandOutlines fraction_1.0 full seed 2 oom_accum: {'k': 2}
+error E2b unishape MixedShapesRegularTrain fraction_1.0 full seed 1 oom_accum: {'k': 2}
+error E2b unishape MixedShapesRegularTrain fraction_1.0 full seed 2 oom_accum: {'k': 2}
+error E2b unishape SemgHandGenderCh2 fraction_1.0 full seed 1 oom_accum: {'k': 2}
+error E2b unishape SemgHandGenderCh2 fraction_1.0 full seed 2 oom_accum: {'k': 2}
+error E2b unishape SemgHandSubjectCh2 fraction_1.0 full seed 1 oom_accum: {'k': 2}
+error E2b unishape SemgHandSubjectCh2 fraction_1.0 full seed 2 oom_accum: {'k': 2}
+error E2b unishape UWaveGestureLibraryAll fraction_1.0 full seed 1 oom_accum: {'k': 2}
+error E2b unishape UWaveGestureLibraryAll fraction_1.0 full seed 2 oom_accum: {'k': 2}
+error E2b unishape HandOutlines per_class_5 full seed 1 oom_accum: {'k': 2}
+error E2b unishape HandOutlines per_class_5 full seed 2 oom_accum: {'k': 2}
+error E2b unishape HandOutlines fraction_1.0 head seed 0 oom_accum: {'k': 2}
+error E2b unishape HandOutlines fraction_1.0 head seed 1 oom_accum: {'k': 2}
+error E2b unishape HandOutlines fraction_1.0 head seed 2 oom_accum: {'k': 2}
+error E2b unishape HandOutlines fraction_1.0 lora seed 0 oom_accum: {'k': 2}
+error E2b unishape HandOutlines fraction_1.0 lora seed 1 oom_accum: {'k': 2}
+error E2b unishape HandOutlines fraction_1.0 lora seed 2 oom_accum: {'k': 2}
+error E2b unishape MixedShapesRegularTrain fraction_1.0 lora seed 0 oom_accum: {'k': 2}
+error E2b unishape MixedShapesRegularTrain fraction_1.0 lora seed 1 oom_accum: {'k': 2}
+error E2b unishape MixedShapesRegularTrain fraction_1.0 lora seed 2 oom_accum: {'k': 2}
+error E2b unishape SemgHandGenderCh2 fraction_1.0 lora seed 0 oom_accum: {'k': 2}
+error E2b unishape SemgHandGenderCh2 fraction_1.0 lora seed 1 oom_accum: {'k': 2}
+error E2b unishape SemgHandGenderCh2 fraction_1.0 lora seed 2 oom_accum: {'k': 2}
+error E2b unishape SemgHandSubjectCh2 fraction_1.0 lora seed 0 oom_accum: {'k': 2}
+error E2b unishape SemgHandSubjectCh2 fraction_1.0 lora seed 1 oom_accum: {'k': 2}
+error E2b unishape SemgHandSubjectCh2 fraction_1.0 lora seed 2 oom_accum: {'k': 2}
+error E2b unishape UWaveGestureLibraryAll fraction_1.0 lora seed 0 oom_accum: {'k': 2}
+error E2b unishape UWaveGestureLibraryAll fraction_1.0 lora seed 1 oom_accum: {'k': 2}
+error E2b unishape UWaveGestureLibraryAll fraction_1.0 lora seed 2 oom_accum: {'k': 2}
+error E2b unishape HandOutlines per_class_5 lora seed 0 oom_accum: {'k': 2}
+error E2b unishape HandOutlines per_class_5 lora seed 1 oom_accum: {'k': 2}
+error E2b unishape HandOutlines per_class_5 lora seed 2 oom_accum: {'k': 2}
+> build · mimo-v2.6-pro
+Exactly 33 latest-non-ok keys, all E2b — the postrun's "6 non-ok E2 full identities" concern does not materialize at config-key level (all E2 keys are done; E2c plans exactly 80). Let me check what status a timed-out cell records:
+[0m$ [0msed -n '240,300p' tor/probes/memtime.py
+except NoGpuAvailable as e:
+                rec = _not_run(cfg, f"no idle GPU ({e})", {"gpu_model": node_gpu_model()}, kind)
+                Path(out_path).write_text(json.dumps(asdict(rec), default=str))
+                return
+            Path(marker_path).write_text(_lease_gpu_model() or "")  # GPU held: the timeout clock starts now
+            rec = run_cfg(cfg, "cuda", lease.index, _progress_writer(out_path))
+        else:
+            Path(marker_path).touch()
+            rec = run_cfg(cfg, device, None, _progress_writer(out_path))
+        Path(out_path).write_text(json.dumps(asdict(rec), default=str))
+    finally:
+        if lease is not None:
+            lease.release()
+
+
+def isolated_runner(timeout_s: float = 1800, device: str | None = None,
+                    threads: int = 16, run_cfg=None, kind: str = "probe") -> Runner:
+    """Runner executing each cell in a spawned child, killed after timeout_s of run time
+    (time waiting for a GPU lease does not count). device None = child leases a GPU.
+    `run_cfg(cfg, device, gpu_index, progress)` (module-level, picklable; default the probe
+    cell) and `kind` let other runners (smoke) reuse the isolation machinery."""
+
+    def run(cfg: dict) -> RunRecord:
+        tmp = Path(tempfile.mkdtemp(prefix="tor-probe-"))
+        out, marker = tmp / "out.json", tmp / "started"
+        p = mp.get_context("spawn").Process(
+            target=_child_main, args=(cfg, str(out), str(marker), device, threads, run_cfg, kind))
+        p.start()
+        t_start = None
+        try:
+            while p.is_alive():
+                p.join(0.2)
+                if t_start is None and marker.exists():
+                    t_start = time.monotonic()
+                if t_start is not None and time.monotonic() - t_start > timeout_s:
+                    p.kill()
+                    p.join()
+                    partial = {}
+                    try:
+                        partial = json.loads(Path(str(out) + ".progress").read_text())
+                    except (OSError, ValueError):
+                        pass
+                    return _not_run(cfg, f"timeout ({timeout_s:g} s)", {
+                        "partial": partial, "epoch_times_s": partial.get("epoch_times_s", []),
+                        "gpu_model": _marker_gpu_model(marker)}, kind)
+            if out.exists():
+                return RunRecord(**json.loads(out.read_text()))
+            return new_record(_rid(cfg, kind), kind, cfg, "error",
+                              extra={"error": f"child exited with code {p.exitcode} without a result",
+                                     "gpu_model": _marker_gpu_model(marker)})
+        finally:
+            if p.is_alive():
+                p.kill()
+                p.join()
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    return run
+
+
+# ---------------------------------------------------------------- orchestration
+[0m$ [0mgrep -n "STATUSES\|NOT_RUN_PREFIX\|DONE_STATUSES\|CLASS_LIMIT" tor/runlog.py | head
+17:STATUSES = ("ok", "oom", "diverged", "error")
+18:NOT_RUN_PREFIX = "not_run: "
+46:        if self.status not in STATUSES and not self.status.startswith(NOT_RUN_PREFIX):
+48:                f"invalid status {self.status!r}; expected {STATUSES} or '{NOT_RUN_PREFIX}...'"
+> build · mimo-v2.6-pro
+Let me verify the `signal2_report` dedup rule consistency claim and check the new tests briefly:
+[0m$ [0mgrep -n "grad_ckpt\|def _config_key\|sibling\|dedup\|last ok\|\[-1\]" tor/signal/signal2_report.py | head -n 15
+44:def _config_key(config: dict) -> str:
+55:        rec = (ok or group)[-1]
+64:            "grad_ckpt": bool(config.get("grad_ckpt", False)),
+75:    columns = ["experiment", "model", "dataset", "budget", "arm", "seed", "grad_ckpt",
+82:    """(signal2 cells, pilot cells); duplicate configs collapse to the last ok record."""
+108:        plain = [row for row in group if not row["grad_ckpt"]]
+109:        out[key] = float((plain or group)[-1]["accuracy"])
+131:        plain = [row for row in group if not row["grad_ckpt"]]
+132:        out[key] = float((plain or group)[-1]["accuracy"])
+432:        f"- signal2 cells (deduplicated): {counts['records']}",
+[0m$ [0msed -n '1091,1135p' tests/test_signal2_run.py; sed -n '1248,1275p' tests/test_signal2_run.py
+def test_retry_failed_targets_latest_error_and_oom_cells_with_the_original_config(tmp_path):
+    from tor.signal import signal2
+
+    runlog = tmp_path / "runlog.jsonl"
+    # A cell whose latest record is `error` after an earlier `oom`: unreachable by both the
+    # plain plan (the `oom` record's hash counts as done) and `--oom-retry-accum`.
+    errored = _retry_cfg(arm="head", seed=0)
+    append(new_record("a1", "signal2", errored, "oom"), runlog)
+    append(new_record("a2", "signal2", errored, "error",
+                      extra={"oom_accum": {"k": 2}}), runlog)
+    # Latest `oom` at k=4: the ladder continues, it does not restart.
+    oomed = _retry_cfg(arm="lora", seed=2)
+    append(new_record("b1", "signal2", oomed, "oom",
+                      extra={"oom_accum": {"k": 4}}), runlog)
+    # Finished and non-retryable states stay out.
+    append(new_record("c1", "signal2", _retry_cfg(arm="full", seed=1), "ok"), runlog)
+    append(new_record("d1", "signal2", _retry_cfg(arm="probe", seed=1), "diverged"), runlog)
+    # A derived arm is not a cell of its own, and another experiment is out of scope.
+    full = _retry_cfg(arm="full", seed=2)
+    append(new_record("e1", "signal2", {**full, "arm": "ft_tabpfn"}, "error",
+                      extra={"from_full_run_id": "x"}), runlog)
+    append(new_record("f1", "signal2", _retry_cfg(arm="probe", seed=0, experiment="E2"),
+                      "error"), runlog)
+
+    tasks = signal2.retry_failed_tasks(runlog, ("E2b",))
+
+    by_arm = {task["config"]["arm"]: task for task in tasks}
+    assert len(tasks) == 2 and set(by_arm) == {"head", "lora"}
+    # The original (planned, non-checkpointed) config is retried, never the failed retry's.
+    assert by_arm["head"]["config"] == errored and not by_arm["head"]["config"]["grad_ckpt"]
+    assert by_arm["head"]["ks"] == list(signal2.ACCUM_KS)  # `error`: restart the ladder
+    assert by_arm["lora"]["config"] == oomed
+    assert by_arm["lora"]["ks"] == [k for k in signal2.ACCUM_KS if k > 4]  # `oom`: escalate
+    assert all(task["config"]["experiment"] == "E2b" for task in tasks)
+
+
+def test_main_retry_failed_reruns_through_the_accumulation_ladder(monkeypatch, tmp_path):
+    from tor.config import Settings
+    from tor.signal import signal2
+
+    split_dir = tmp_path / "splits"
+    split_dir.mkdir()
+    (split_dir / "datasets.json").write_text(json.dumps({"datasets": ["D"]}))
+    monkeypatch.setattr(signal2, "PILOT_SPLIT_DIR", split_dir)
+    monkeypatch.setattr(signal2, "get_settings", lambda: Settings(
+def test_e2c_plan_is_exactly_the_e2_full_seed0_configs():
+    from tor.signal import signal2
+
+    status = {"moment-large": {"available": True, "reason": ""},
+              "unishape": {"available": True, "reason": ""}}
+    datasets = ["A", "B"]
+
+    cells = signal2.e2c_cells(datasets, status)
+
+    # 2 models x 2 datasets x 2 budgets x seed 0, full arm only.
+    assert len(cells) == 8
+    assert {(cell["arm"], cell["seed"], cell["experiment"], cell["grad_ckpt"])
+            for cell in cells} == {("full", 0, "E2", False)}
+    assert len({signal2._config_key(cell) for cell in cells}) == len(cells)
+    # Identical to the E2 full seed-0 cell, so the rerun supersedes it instead of adding a cell.
+    for cell in cells:
+        budget = ("fraction", 1.0) if cell["budget"] == "fraction_1.0" else ("per_class", 5)
+        assert cell == signal2.signal2_config(cell["model"], cell["dataset"], budget, "full", 0,
+                                              "E2")
+    # The derived arm is a new identity (no seed-0 ft_tabpfn record exists), never a collision.
+    assert not any(cell["arm"] == "ft_tabpfn" for cell in cells)
+    # Only the loaded E2 models are planned, as in E1b/E1c/E2.
+    assert signal2.e2c_cells(datasets, {"moment-large": {"available": False, "reason": "x"},
+                                        "unishape": {"available": True,
+                                                     "reason": ""}}) == [
+        cell for cell in cells if cell["model"] == "unishape"]
+> build · mimo-v2.6-pro
+Let me validate the between-stage completeness check I'll prescribe (baseline today must be 80/80 full, 0/80 derived):
+[0m$ [0mexport TOR_CACHE=/mnt5/home/hadar/tor-cache; /mnt5/home/hadar/envs/tor/bin/python - <<'EOF'
+import json
+from pathlib import Path
+recs=[json.loads(l) for l in Path("runs/runlog.jsonl").open() if l.strip()]
+recs=[r for r in recs if r.get("kind")=="signal2"]
+key=lambda c: json.dumps({k:v for k,v in c.items() if k!="grad_ckpt"},sort_keys=True,separators=(",",":"))
+latest={}
+for r in recs: latest[key(r["config"])]=r
+e2c=[r for r in latest.values() if r["config"].get("experiment")=="E2" and r["config"].get("arm")=="full"
+     and r["config"].get("seed")==0 and r["config"].get("model") in ("moment-large","unishape")]
+ft=[r for r in recs if r["config"].get("experiment")=="E2" and r["config"].get("arm")=="ft_tabpfn"
+    and r["config"].get("seed")==0 and r["config"].get("model") in ("moment-large","unishape")]
+print("E2 full seed-0 latest-ok:", sum(r["status"]=="ok" for r in e2c), "/", len(e2c))
+print("E2 ft_tabpfn seed-0 distinct keys:", len({key(r["config"]) for r in ft}), "(statuses:", {r['status'] for r in ft}, ")")
+EOF
+E2 full seed-0 latest-ok: 80 / 80
+E2 ft_tabpfn seed-0 distinct keys: 0 (statuses: set() )
+> build · mimo-v2.6-pro
+All checks complete. Let me pin exact line references for the verdict, then write it:
+[0m$ [0mgrep -n "def _run_full\|def _run_e2b\|def _original_configs\|def retry_failed_tasks\|def run_oom_accum\|def e2c_cells\|def print_plan\|post = partial\|records += run(e2c_cells\|if args.dry_run and args.retry_failed\|if args.dry_run and E2C in only\|if args.retry_failed:\|RETRY_STATUSES =\|E2C_CONFIG_EXPERIMENT =\|def _config_key" tor/signal/signal2.py
+114:E2C_CONFIG_EXPERIMENT = "E2"
+117:RETRY_STATUSES = ("error", "oom")
+556:def _run_full(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress, oom_accum=None):
+567:def _run_e2b(cfg, adapter, Xtr, ytr, Xho, yho, n_classes, dev, extra, progress, oom_accum=None):
+719:def _config_key(config: dict) -> str:
+768:def _original_configs(runlog: Path) -> tuple[dict[str, RunRecord], dict[str, RunRecord]]:
+788:def retry_failed_tasks(runlog: Path, only) -> list[dict]:
+821:def run_oom_accum(tasks: list[dict], runner_for_k, runlog: Path, jobs: int = 1,
+981:def e2c_cells(datasets: list[str], status: dict) -> list[dict]:
+1036:def print_plan(cells: list[dict], label: str, derived: int = 0) -> None:
+1085:    post = partial(split_ft_tabpfn, kind=KIND) if (E2B in only or E2C in only) else None
+1107:    if args.dry_run and args.retry_failed:
+1114:    if args.dry_run and E2C in only:
+1131:    if args.retry_failed:
+1150:            records += run(e2c_cells(list(datasets), status), force=True)
+[0m$ [0mgrep -n "force: bool = False\|todo = list(cells) if force\|def run_plan" tor/signal/run.py; grep -n "Superseded .ok. records\|duplicate_siblings\|plain_cells =\|used_rows.append\|def _config_key" scripts/paper/make_assets.py
+187:def run_plan(cells: list[dict], runner_for: Callable[[str], Runner], runlog: Path | None = None,
+191:             force: bool = False) -> list[RunRecord]:
+203:    todo = list(cells) if force else [c for c in cells if config_hash(c) not in done]
+145:def _config_key(config: dict) -> str:
+233:        used_rows.append((kind, used))
+246:    plain_cells = {(kind, _config_key({**(used.get("config") or {}), "grad_ckpt": False}))
+249:    rows, duplicate_siblings = [], 0
+254:            duplicate_siblings += 1
+270:        "duplicate_siblings": duplicate_siblings,
+1552:        f"record also succeeded: {summary.get('duplicate_siblings', 0)} "
+1568:        "### Superseded `ok` records",
+> build · mimo-v2.6-pro
+All evidence gathered. Writing the verdict:
+[0m← [0mWrite experiments/reviews/phase1-signal2_r8.md
+Created file successfully: experiments/reviews/phase1-signal2_r8.md
+> build · mimo-v2.6-pro
+**Review report (r8)**
+
+1. Verdict: **APPROVE** — `experiments/reviews/phase1-signal2_r8.md`
+2. 1 Recipe integrity: PASS — `pilot.py` untouched; `_run_full`≡`_run_e2b` full recipe (lr 1e-4, floor_epochs, wd/warmup/schedule identical), only adds the spec-required derived arm; accum recovery = chain stage-2 verbatim.
+3. 2 Runlog integrity: PASS — append-only everywhere (`append`, `O_APPEND`+flock); no rewrite/delete path in the diff.
+4. 3 Retry path: PASS — only latest `error`/`oom` cells under `--only E2b`; ok cells unreachable; without `--only E2b` it plans 0 (r7 item-1 residue clean).
+5. 4 E2c plan: PASS — exactly 80 full seed-0 + 80 derived, config identical to E2 (`experiment="E2"`) so supersession holds; `force=True` reruns all 80 incl. the non-ok identities; no probe/head/lora/grid/tuned cells.
+6. 5 Provenance: PASS — supersession section generated (incl. per-cell run ids); no hand-edits under `paper/generated/` (working tree verified generator output).
+7. 6 Tests: PASS — 404 passed / 0 failed (19m15s); the known flake `test_probes.py::test_timeout_includes_partial_progress` (same one r7 confirmed) did not fire.
+8. 7 Dry runs: PASS — `--only E2b --retry-failed --dry-run` = 33 primary + 12 derived (composition matches the post-run report exactly); `--only E2c --dry-run` = 80 + 80.
+9. 8 Flagged risks: (1) verified byte-identical tables today (`duplicate_siblings: 0`) — and the change is *needed* post-retry to prevent sibling double-count; (2) future E2 full reruns pay nested FT-TabPFN time and need `--only E2b/E2c` to split derived records; (3) `--retry-failed` with `--only E2c` plans 0 (records carry `experiment="E2"`) — safe form is `--only E2 --only E2c --retry-failed`; never stage-3 with plain `--only E2c` (re-forces all 80); timed-out cells (`not_run:`) have no targeted form — start with `--timeout 21600`; (4) between-stage checks: retry dry-run must print 0, and the read-only runlog query must show "80/80 full latest-ok + 80 ok E2 ft_tabpfn seed-0" (baseline today 80/80 + 0); the dry-run "superseded: 80 of 80" line is NOT a completion check (already 80/80 pre-run).
+10. Residual concerns: silent no-op of `--only E2c --retry-failed` (follow-up candidate); `--oom-retry-accum` selector ignores `--only` (pre-existing); ladder stops at first non-OOM record; dirty working tree of post-run regeneration artifacts to commit/discard deliberately.

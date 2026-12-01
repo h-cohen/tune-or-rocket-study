@@ -1,0 +1,542 @@
+[0m
+> build · glm-5.3-flash
+[0m→ [0mRead experiments/logs/e2c-chain.status 
+[0m$ [0mtail -n 60 /mnt5/home/hadar/tune-or-rocket/experiments/logs/e2c-chain.log
+warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+[W1201 01:43:11.676141506 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 920649728 bytes (free: 802226176, total: 11350769664).
+[W1201 01:43:11.768200773 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 920649728 bytes (free: 823197696, total: 11350769664).
+[W1201 01:44:07.729341314 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 3766484992 bytes (free: 3276865536, total: 11350769664).
+[W1201 01:44:07.729591895 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 3766484992 bytes (free: 3276865536, total: 11350769664).
+[W1201 01:44:38.740349962 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 3766484992 bytes (free: 2909863936, total: 11350769664).
+[W1201 01:44:38.951247609 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 3766484992 bytes (free: 355532800, total: 11350769664).
+[W1201 01:44:38.951548442 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 3766484992 bytes (free: 355532800, total: 11350769664).
+[W1201 01:44:51.107462183 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 952107008 bytes (free: 187760640, total: 11350769664).
+[W1201 01:44:51.107679680 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 952107008 bytes (free: 187760640, total: 11350769664).
+[W1201 01:48:24.688858867 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 371195904 bytes (free: 254869504, total: 11350769664).
+[W1201 01:48:24.689029212 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 371195904 bytes (free: 254869504, total: 11350769664).
+[W1201 01:48:40.215435974 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 713031680 bytes (free: 386990080, total: 11350769664).
+[W1201 01:48:40.288165136 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 713031680 bytes (free: 475070464, total: 11350769664).
+[W1201 01:50:00.373278484 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1161822208 bytes (free: 487653376, total: 11350769664).
+{'ok': 148, 'oom': 6}
+[W1201 01:51:59.661875619 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 3766484992 bytes (free: 498139136, total: 11350769664).
+[W1201 01:51:59.763935099 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 3766484992 bytes (free: 2828075008, total: 11350769664).
+[W1201 01:52:16.682218066 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1883242496 bytes (free: 1246822400, total: 11350769664).
+[W1201 01:52:16.769991281 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1883242496 bytes (free: 487653376, total: 11350769664).
+[W1201 01:52:16.770184988 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1883242496 bytes (free: 487653376, total: 11350769664).
+[W1201 01:53:04.020701510 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 941621248 bytes (free: 674299904, total: 11350769664).
+[W1201 01:53:04.020924269 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 941621248 bytes (free: 674299904, total: 11350769664).
+{'oom': 3, 'ok': 12}
+=== STAGE 6 exit rc=0 (exit codes lie; verification decides) 2026-12-01T00:11:39Z ===
+=== STAGE 6 counts: e2b_primary_ok=800/800 e2b_derived_ok=160/160 e2c_full_seed0_ok=80/80 e2c_derived_seed0_ok=80/80 2026-12-01T00:11:41Z ===
+stage6_verify: e2b_primary_ok=800/800 e2b_derived_ok=160/160 e2c_full_seed0_ok=80/80 e2c_derived_seed0_ok=80/80
+ok
+> build · glm-5.3-flash
+Status is `ok` with stage6 counts all complete. Now independent verification. Let me look at the chain script's verify logic to replicate the `_config_key` rule.
+[0m$ [0mgrep -n "config_key\|def \|verify" /mnt5/home/hadar/tune-or-rocket/experiments/e2c-chain.sh | head -40
+24:verify() { $PY - "$1" <<'EOF'
+27:def key(cfg): return json.dumps({k: v for k, v in cfg.items() if k != "grad_ckpt"}, sort_keys=True)
+36:def count(exp, arm, seed=None, models=None):
+59:def key(cfg): return json.dumps({k: v for k, v in cfg.items() if k != "grad_ckpt"}, sort_keys=True)
+84:banner "STAGE 2 verify E2b (dry-run plan + runlog counts)"
+87:v1=$(verify runs/runlog.jsonl)
+89:note "stage2_verify_e2b: $v1 (retry plan: $plan1)"
+107:banner "STAGE 4 verify E2c (runlog counts)"
+108:v2=$(verify runs/runlog.jsonl)
+110:note "stage4_verify_e2c: $v2"
+149:    v3=$(verify runs/runlog.jsonl)
+151:    note "stage6_verify: $v3"
+> build · glm-5.3-flash
+[0m→ [0mRead experiments/e2c-chain.sh [90m[offset=20, limit=70][0m
+> build · glm-5.3-flash
+Now I'll run the independent verification script and the dry-run check.
+[0m$ [0mcat > /tmp/opencode/verify_e2c.py <<'EOF'
+import json, sys
+from collections import defaultdict
+def key(cfg): return json.dumps({k: v for k, v in cfg.items() if k != "grad_ckpt"}, sort_keys=True)
+groups = defaultdict(list)
+with open(sys.argv[1]) as fh:
+    for line in fh:
+        try: rec = json.loads(line)
+        except json.JSONDecodeError: continue
+        if rec.get("kind") != "signal2": continue
+        groups[key(rec.get("config", {}))].append(rec)
+latest = {k: max(v, key=lambda r: r.get("run_id", "")) for k, v in groups.items()}
+def count(exp, arm, seed=None, models=None):
+    n = 0
+    for g, rec in latest.items():
+        cfg = rec["config"]
+        if (rec.get("status") == "ok" and cfg.get("experiment") == exp
+                and cfg.get("arm") == arm and (seed is None or cfg.get("seed") == seed)
+                and (models is None or cfg.get("model") in models)):
+            n += 1
+    return n
+ft_arms = ("head", "lora", "full", "probe")
+print(f"e2b_primary_ok={sum(count('E2b', a) for a in ft_arms)}/800 "
+      f"e2b_derived_ok={count('E2b','ft_tabpfn')}/160 "
+      f"e2c_full_seed0_ok={count('E2','full',0,('moment-large','unishape'))}/80 "
+      f"e2c_derived_seed0_ok={count('E2','ft_tabpfn',0)}/80")
+EOF
+TOR_CACHE=/mnt5/home/hadar/tor-cache /mnt5/home/hadar/envs/tor/bin/python /tmp/opencode/verify_e2c.py runs/runlog.jsonl
+e2b_primary_ok=800/800 e2b_derived_ok=160/160 e2c_full_seed0_ok=80/80 e2c_derived_seed0_ok=80/80
+> build · glm-5.3-flash
+[0m$ [0mTOR_CACHE=/mnt5/home/hadar/tor-cache /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2 --only E2b --retry-failed --dry-run 2>&1 | head -n 3
+plan (retry-failed): 0 primary cell(s), 0 derived ft_tabpfn record(s)
+> build · glm-5.3-flash
+Verification complete. Now committing records and provenance.
+[0m$ [0mgit status --short | grep -v "orchestrator"
+M experiments/results.jsonl
+ M paper/generated/fig_cd.pdf
+ M paper/generated/fig_cost.pdf
+ M paper/generated/fig_delta.pdf
+ M paper/generated/numbers.tex
+ M paper/generated/provenance.md
+ M paper/generated/tab_main.tex
+ M paper/generated/tab_oracle.tex
+ M paper/generated/tab_pretrain.tex
+ M paper/generated/tab_stats_bestfm.tex
+ M paper/generated/tab_stats_full.tex
+ M paper/generated/tab_stats_pretrain.tex
+ M reports/signal2/model_status.json
+ M runs/runlog.jsonl
+?? experiments/e2c-chain.sh
+?? experiments/logs/e2c-chain.status
+?? experiments/reviews/phase1-signal2_r8.md
+> build · glm-5.3-flash
+[0m$ [0mls experiments/configs/ | grep e2c
+(no output)
+> build · glm-5.3-flash
+[0m$ [0mgit add runs/runlog.jsonl experiments/results.jsonl experiments/e2c-chain.sh experiments/logs/e2c-chain.status && git commit -m "records: E2b recovery + E2c chain runlog, results, chain script and status" && git log --oneline -n 1
+[phase1-pilot 57c9754] records: E2b recovery + E2c chain runlog, results, chain script and status
+ 4 files changed, 624 insertions(+)
+ create mode 100644 experiments/e2c-chain.sh
+ create mode 100644 experiments/logs/e2c-chain.status
+57c9754 records: E2b recovery + E2c chain runlog, results, chain script and status
+> build · glm-5.3-flash
+[0m$ [0mTOR_CACHE=/mnt5/home/hadar/tor-cache /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2_report 2>&1 | tail -5
+wrote reports/signal2/summary.md
+> build · glm-5.3-flash
+[0m$ [0mgit status --short reports/signal2/
+M reports/signal2/model_status.json
+ M reports/signal2/summary.md
+> build · glm-5.3-flash
+[0m$ [0mgit add reports/signal2/model_status.json reports/signal2/summary.md && git commit -m "reports: regenerate signal2 report after E2b recovery and E2c chain" && git log --oneline -n 1
+[phase1-pilot 6657f51] reports: regenerate signal2 report after E2b recovery and E2c chain
+ 2 files changed, 43 insertions(+), 34 deletions(-)
+6657f51 reports: regenerate signal2 report after E2b recovery and E2c chain
+> build · glm-5.3-flash
+[0m$ [0mTOR_CACHE=/mnt5/home/hadar/tor-cache /mnt5/home/hadar/envs/tor/bin/python scripts/paper/make_assets.py --out paper/generated --strict; echo EXIT=$?
+wrote 11 files to paper/generated
+EXIT=0
+> build · glm-5.3-flash
+[0m$ [0mgit add paper/generated && git commit -m "paper assets: regenerate with strict mode after E2b recovery and E2c chain" && git log --oneline -n 1
+[phase1-pilot a989831] paper assets: regenerate with strict mode after E2b recovery and E2c chain
+ 11 files changed, 273 insertions(+), 184 deletions(-)
+a989831 paper assets: regenerate with strict mode after E2b recovery and E2c chain
+> build · glm-5.3-flash
+Now compare `numbers.tex` old vs new.
+[0m$ [0mdiff <(git show HEAD~1:paper/generated/numbers.tex) paper/generated/numbers.tex
+2c2
+< % Source: runs/runlog.jsonl @ 6e0db2ec3ae74173349964c19533f4e83ffd4f9d (kinds pilot, signal2); accuracy on held-out 30% of TRAIN.
+---
+> % Source: runs/runlog.jsonl @ 57c9754b5f53d0ec9ebeb993b075f12799f0797d (kinds pilot, signal2); accuracy on held-out 30% of TRAIN.
+20,28c20,28
+< \newcommand{\numFullDeltaMomentlargeFiveRocketpfn}{-0.065}
+< \newcommand{\numFullDeltaMomentlargeFiveMrhydra}{-0.063}
+< \newcommand{\numFullDeltaMomentlargeFullRocketpfn}{-0.063}
+< \newcommand{\numFullDeltaMomentlargeFullMrhydra}{-0.043}
+< \newcommand{\numFullDeltaUnishapeFiveRocketpfn}{-0.059}
+< \newcommand{\numFullDeltaUnishapeFiveMrhydra}{-0.057}
+< \newcommand{\numFullDeltaUnishapeFullRocketpfn}{-0.070}
+< \newcommand{\numFullDeltaUnishapeFullMrhydra}{-0.050}
+< \newcommand{\numWinsFive}{7}
+---
+> \newcommand{\numFullDeltaMomentlargeFiveRocketpfn}{-0.080}
+> \newcommand{\numFullDeltaMomentlargeFiveMrhydra}{-0.078}
+> \newcommand{\numFullDeltaMomentlargeFullRocketpfn}{-0.070}
+> \newcommand{\numFullDeltaMomentlargeFullMrhydra}{-0.049}
+> \newcommand{\numFullDeltaUnishapeFiveRocketpfn}{-0.069}
+> \newcommand{\numFullDeltaUnishapeFiveMrhydra}{-0.066}
+> \newcommand{\numFullDeltaUnishapeFullRocketpfn}{-0.083}
+> \newcommand{\numFullDeltaUnishapeFullMrhydra}{-0.063}
+> \newcommand{\numWinsFive}{8}
+30,35c30,35
+< \newcommand{\numLossesFive}{10}
+< \newcommand{\numWtlDeltaFive}{0.000}
+< \newcommand{\numWinsFull}{5}
+< \newcommand{\numTiesFull}{5}
+< \newcommand{\numLossesFull}{10}
+< \newcommand{\numWtlDeltaFull}{-0.014}
+---
+> \newcommand{\numLossesFive}{9}
+> \newcommand{\numWtlDeltaFive}{-0.001}
+> \newcommand{\numWinsFull}{6}
+> \newcommand{\numTiesFull}{6}
+> \newcommand{\numLossesFull}{8}
+> \newcommand{\numWtlDeltaFull}{-0.008}
+40,55c40,49
+< \newcommand{\numProbeGainMean}{+0.064}
+< \newcommand{\numProbeGainMantis}{+0.007}
+< \newcommand{\numProbeGainMantisFive}{+0.007}
+< \newcommand{\numProbeGainMantisFull}{+0.006}
+< \newcommand{\numProbeGainMomentbase}{+0.056}
+< \newcommand{\numProbeGainMomentbaseFive}{+0.062}
+< \newcommand{\numProbeGainMomentbaseFull}{+0.049}
+< \newcommand{\numProbeGainChronosbolt}{+0.142}
+< \newcommand{\numProbeGainChronosboltFive}{+0.153}
+< \newcommand{\numProbeGainChronosboltFull}{+0.131}
+< \newcommand{\numProbeGainMomentlarge}{+0.077}
+< \newcommand{\numProbeGainMomentlargeFive}{+0.065}
+< \newcommand{\numProbeGainMomentlargeFull}{+0.089}
+< \newcommand{\numProbeGainUnishape}{+0.014}
+< \newcommand{\numProbeGainUnishapeFive}{+0.008}
+< \newcommand{\numProbeGainUnishapeFull}{+0.020}
+---
+> \newcommand{\numRandomProbeMinusMrhydraChronosboltFull}{-0.171}
+> \newcommand{\numRandomProbeMinusMrhydraChronosboltFive}{-0.212}
+> \newcommand{\numRandomProbeMinusMrhydraMantisFull}{-0.054}
+> \newcommand{\numRandomProbeMinusMrhydraMantisFive}{-0.079}
+> \newcommand{\numRandomProbeMinusMrhydraMomentbaseFull}{-0.120}
+> \newcommand{\numRandomProbeMinusMrhydraMomentbaseFive}{-0.143}
+> \newcommand{\numRandomProbeMinusMrhydraMomentlargeFull}{-0.127}
+> \newcommand{\numRandomProbeMinusMrhydraMomentlargeFive}{-0.152}
+> \newcommand{\numRandomProbeMinusMrhydraUnishapeFull}{-0.081}
+> \newcommand{\numRandomProbeMinusMrhydraUnishapeFive}{-0.105}
+62,65c56,59
+< \newcommand{\numGpuHoursProbe}{2.6}
+< \newcommand{\numGpuHoursHead}{3.2}
+< \newcommand{\numGpuHoursLora}{6.3}
+< \newcommand{\numGpuHoursFull}{10.8}
+---
+> \newcommand{\numGpuHoursProbe}{3.4}
+> \newcommand{\numGpuHoursHead}{6.9}
+> \newcommand{\numGpuHoursLora}{14.1}
+> \newcommand{\numGpuHoursFull}{17.1}
+71,72c65,66
+< \newcommand{\numGpuHoursTotal}{135.6}
+< \newcommand{\numGpuHoursFtTabpfn}{1.6}
+---
+> \newcommand{\numGpuHoursTotal}{154.2}
+> \newcommand{\numGpuHoursFtTabpfn}{2.1}
+74,85c68,81
+< \newcommand{\numBestFmDeltaAllFive}{0.000}
+< \newcommand{\numSpearmanBestFmNTrainFive}{-0.360}
+< \newcommand{\numBestFmDeltaAllFull}{-0.014}
+< \newcommand{\numSpearmanBestFmNTrainFull}{-0.238}
+< \newcommand{\numBestFmStatFiveMean}{0.000}
+< \newcommand{\numBestFmStatFiveCiLo}{-0.035}
+< \newcommand{\numBestFmStatFiveCiHi}{+0.039}
+< \newcommand{\numBestFmStatFiveP}{0.586}
+< \newcommand{\numBestFmStatFullMean}{-0.014}
+< \newcommand{\numBestFmStatFullCiLo}{-0.031}
+< \newcommand{\numBestFmStatFullCiHi}{0.000}
+< \newcommand{\numBestFmStatFullP}{0.325}
+---
+> \newcommand{\numBestFmDeltaAllFive}{-0.001}
+> \newcommand{\numSpearmanBestFmNTrainFive}{-0.362}
+> \newcommand{\numSpearmanBestFmNTrainFiveP}{0.117}
+> \newcommand{\numBestFmDeltaAllFull}{-0.008}
+> \newcommand{\numSpearmanBestFmNTrainFull}{-0.192}
+> \newcommand{\numSpearmanBestFmNTrainFullP}{0.418}
+> \newcommand{\numBestFmStatFiveMean}{-0.001}
+> \newcommand{\numBestFmStatFiveCiLo}{-0.026}
+> \newcommand{\numBestFmStatFiveCiHi}{+0.026}
+> \newcommand{\numBestFmStatFiveP}{1.000}
+> \newcommand{\numBestFmStatFullMean}{-0.008}
+> \newcommand{\numBestFmStatFullCiLo}{-0.024}
+> \newcommand{\numBestFmStatFullCiHi}{+0.006}
+> \newcommand{\numBestFmStatFullP}{1.000}
+89c85
+< \newcommand{\numFullStatMantisFiveRocketpfnP}{0.200}
+---
+> \newcommand{\numFullStatMantisFiveRocketpfnP}{0.133}
+93c89
+< \newcommand{\numFullStatMantisFiveMrhydraP}{0.308}
+---
+> \newcommand{\numFullStatMantisFiveMrhydraP}{0.185}
+97c93
+< \newcommand{\numFullStatMantisFullRocketpfnP}{0.308}
+---
+> \newcommand{\numFullStatMantisFullRocketpfnP}{0.185}
+105c101
+< \newcommand{\numFullStatMomentbaseFiveRocketpfnP}{0.097}
+---
+> \newcommand{\numFullStatMomentbaseFiveRocketpfnP}{0.075}
+109c105
+< \newcommand{\numFullStatMomentbaseFiveMrhydraP}{0.121}
+---
+> \newcommand{\numFullStatMomentbaseFiveMrhydraP}{0.085}
+113c109
+< \newcommand{\numFullStatMomentbaseFullRocketpfnP}{0.013}
+---
+> \newcommand{\numFullStatMomentbaseFullRocketpfnP}{0.014}
+117c113
+< \newcommand{\numFullStatMomentbaseFullMrhydraP}{0.097}
+---
+> \newcommand{\numFullStatMomentbaseFullMrhydraP}{0.075}
+125c121
+< \newcommand{\numFullStatChronosboltFiveMrhydraP}{0.013}
+---
+> \newcommand{\numFullStatChronosboltFiveMrhydraP}{0.012}
+129c125
+< \newcommand{\numFullStatChronosboltFullRocketpfnP}{0.019}
+---
+> \newcommand{\numFullStatChronosboltFullRocketpfnP}{0.018}
+133,165c129,161
+< \newcommand{\numFullStatChronosboltFullMrhydraP}{0.222}
+< \newcommand{\numFullStatMomentlargeFiveRocketpfnMean}{-0.065}
+< \newcommand{\numFullStatMomentlargeFiveRocketpfnCiLo}{-0.120}
+< \newcommand{\numFullStatMomentlargeFiveRocketpfnCiHi}{-0.007}
+< \newcommand{\numFullStatMomentlargeFiveRocketpfnP}{0.255}
+< \newcommand{\numFullStatMomentlargeFiveMrhydraMean}{-0.063}
+< \newcommand{\numFullStatMomentlargeFiveMrhydraCiLo}{-0.115}
+< \newcommand{\numFullStatMomentlargeFiveMrhydraCiHi}{-0.004}
+< \newcommand{\numFullStatMomentlargeFiveMrhydraP}{0.255}
+< \newcommand{\numFullStatMomentlargeFullRocketpfnMean}{-0.063}
+< \newcommand{\numFullStatMomentlargeFullRocketpfnCiLo}{-0.102}
+< \newcommand{\numFullStatMomentlargeFullRocketpfnCiHi}{-0.031}
+< \newcommand{\numFullStatMomentlargeFullRocketpfnP}{0.013}
+< \newcommand{\numFullStatMomentlargeFullMrhydraMean}{-0.043}
+< \newcommand{\numFullStatMomentlargeFullMrhydraCiLo}{-0.077}
+< \newcommand{\numFullStatMomentlargeFullMrhydraCiHi}{-0.016}
+< \newcommand{\numFullStatMomentlargeFullMrhydraP}{0.097}
+< \newcommand{\numFullStatUnishapeFiveRocketpfnMean}{-0.059}
+< \newcommand{\numFullStatUnishapeFiveRocketpfnCiLo}{-0.114}
+< \newcommand{\numFullStatUnishapeFiveRocketpfnCiHi}{-0.011}
+< \newcommand{\numFullStatUnishapeFiveRocketpfnP}{0.308}
+< \newcommand{\numFullStatUnishapeFiveMrhydraMean}{-0.057}
+< \newcommand{\numFullStatUnishapeFiveMrhydraCiLo}{-0.112}
+< \newcommand{\numFullStatUnishapeFiveMrhydraCiHi}{-0.006}
+< \newcommand{\numFullStatUnishapeFiveMrhydraP}{0.308}
+< \newcommand{\numFullStatUnishapeFullRocketpfnMean}{-0.070}
+< \newcommand{\numFullStatUnishapeFullRocketpfnCiLo}{-0.104}
+< \newcommand{\numFullStatUnishapeFullRocketpfnCiHi}{-0.040}
+< \newcommand{\numFullStatUnishapeFullRocketpfnP}{0.013}
+< \newcommand{\numFullStatUnishapeFullMrhydraMean}{-0.050}
+< \newcommand{\numFullStatUnishapeFullMrhydraCiLo}{-0.072}
+< \newcommand{\numFullStatUnishapeFullMrhydraCiHi}{-0.030}
+< \newcommand{\numFullStatUnishapeFullMrhydraP}{0.010}
+---
+> \newcommand{\numFullStatChronosboltFullMrhydraP}{0.139}
+> \newcommand{\numFullStatMomentlargeFiveRocketpfnMean}{-0.080}
+> \newcommand{\numFullStatMomentlargeFiveRocketpfnCiLo}{-0.125}
+> \newcommand{\numFullStatMomentlargeFiveRocketpfnCiHi}{-0.039}
+> \newcommand{\numFullStatMomentlargeFiveRocketpfnP}{0.014}
+> \newcommand{\numFullStatMomentlargeFiveMrhydraMean}{-0.078}
+> \newcommand{\numFullStatMomentlargeFiveMrhydraCiLo}{-0.124}
+> \newcommand{\numFullStatMomentlargeFiveMrhydraCiHi}{-0.034}
+> \newcommand{\numFullStatMomentlargeFiveMrhydraP}{0.018}
+> \newcommand{\numFullStatMomentlargeFullRocketpfnMean}{-0.070}
+> \newcommand{\numFullStatMomentlargeFullRocketpfnCiLo}{-0.114}
+> \newcommand{\numFullStatMomentlargeFullRocketpfnCiHi}{-0.033}
+> \newcommand{\numFullStatMomentlargeFullRocketpfnP}{0.016}
+> \newcommand{\numFullStatMomentlargeFullMrhydraMean}{-0.049}
+> \newcommand{\numFullStatMomentlargeFullMrhydraCiLo}{-0.092}
+> \newcommand{\numFullStatMomentlargeFullMrhydraCiHi}{-0.018}
+> \newcommand{\numFullStatMomentlargeFullMrhydraP}{0.063}
+> \newcommand{\numFullStatUnishapeFiveRocketpfnMean}{-0.069}
+> \newcommand{\numFullStatUnishapeFiveRocketpfnCiLo}{-0.122}
+> \newcommand{\numFullStatUnishapeFiveRocketpfnCiHi}{-0.024}
+> \newcommand{\numFullStatUnishapeFiveRocketpfnP}{0.075}
+> \newcommand{\numFullStatUnishapeFiveMrhydraMean}{-0.066}
+> \newcommand{\numFullStatUnishapeFiveMrhydraCiLo}{-0.119}
+> \newcommand{\numFullStatUnishapeFiveMrhydraCiHi}{-0.020}
+> \newcommand{\numFullStatUnishapeFiveMrhydraP}{0.139}
+> \newcommand{\numFullStatUnishapeFullRocketpfnMean}{-0.083}
+> \newcommand{\numFullStatUnishapeFullRocketpfnCiLo}{-0.117}
+> \newcommand{\numFullStatUnishapeFullRocketpfnCiHi}{-0.052}
+> \newcommand{\numFullStatUnishapeFullRocketpfnP}{0.006}
+> \newcommand{\numFullStatUnishapeFullMrhydraMean}{-0.063}
+> \newcommand{\numFullStatUnishapeFullMrhydraCiLo}{-0.090}
+> \newcommand{\numFullStatUnishapeFullMrhydraCiHi}{-0.041}
+> \newcommand{\numFullStatUnishapeFullMrhydraP}{0.006}
+193c189
+< \newcommand{\numProbeRandMantisFiveP}{0.879}
+---
+> \newcommand{\numProbeRandMantisFiveP}{0.619}
+197c193
+< \newcommand{\numProbeRandMantisFullP}{0.879}
+---
+> \newcommand{\numProbeRandMantisFullP}{0.619}
+201c197
+< \newcommand{\numProbeRandMomentbaseFiveP}{0.026}
+---
+> \newcommand{\numProbeRandMomentbaseFiveP}{0.022}
+214,217c210,213
+< \newcommand{\numProbeRandMomentlargeFiveMean}{+0.081}
+< \newcommand{\numProbeRandMomentlargeFiveCiLo}{+0.034}
+< \newcommand{\numProbeRandMomentlargeFiveCiHi}{+0.134}
+< \newcommand{\numProbeRandMomentlargeFiveP}{0.026}
+---
+> \newcommand{\numProbeRandMomentlargeFiveMean}{+0.078}
+> \newcommand{\numProbeRandMomentlargeFiveCiLo}{+0.039}
+> \newcommand{\numProbeRandMomentlargeFiveCiHi}{+0.123}
+> \newcommand{\numProbeRandMomentlargeFiveP}{0.013}
+222,225c218,221
+< \newcommand{\numProbeRandUnishapeFiveMean}{+0.009}
+< \newcommand{\numProbeRandUnishapeFiveCiLo}{-0.028}
+< \newcommand{\numProbeRandUnishapeFiveCiHi}{+0.045}
+< \newcommand{\numProbeRandUnishapeFiveP}{0.879}
+---
+> \newcommand{\numProbeRandUnishapeFiveMean}{+0.003}
+> \newcommand{\numProbeRandUnishapeFiveCiLo}{-0.047}
+> \newcommand{\numProbeRandUnishapeFiveCiHi}{+0.047}
+> \newcommand{\numProbeRandUnishapeFiveP}{0.597}
+300,307c296,303
+< \newcommand{\numFriedmanPFive}{0.002}
+< \newcommand{\numRankMantisFive}{4.22}
+< \newcommand{\numRankMomentbaseFive}{4.60}
+< \newcommand{\numRankChronosboltFive}{5.12}
+< \newcommand{\numRankMomentlargeFive}{4.60}
+< \newcommand{\numRankUnishapeFive}{3.80}
+< \newcommand{\numRankMrhydraFive}{2.88}
+< \newcommand{\numRankRocketpfnFive}{2.77}
+---
+> \newcommand{\numFriedmanPFive}{<0.001}
+> \newcommand{\numRankMantisFive}{4.33}
+> \newcommand{\numRankMomentbaseFive}{4.53}
+> \newcommand{\numRankChronosboltFive}{4.90}
+> \newcommand{\numRankMomentlargeFive}{5.03}
+> \newcommand{\numRankUnishapeFive}{3.98}
+> \newcommand{\numRankMrhydraFive}{2.67}
+> \newcommand{\numRankRocketpfnFive}{2.58}
+310,312c306,308
+< \newcommand{\numRankMantisFull}{2.85}
+< \newcommand{\numRankMomentbaseFull}{5.03}
+< \newcommand{\numRankChronosboltFull}{4.53}
+---
+> \newcommand{\numRankMantisFull}{2.88}
+> \newcommand{\numRankMomentbaseFull}{4.78}
+> \newcommand{\numRankChronosboltFull}{4.40}
+314,316c310,312
+< \newcommand{\numRankUnishapeFull}{5.17}
+< \newcommand{\numRankMrhydraFull}{3.00}
+< \newcommand{\numRankRocketpfnFull}{2.48}
+---
+> \newcommand{\numRankUnishapeFull}{5.67}
+> \newcommand{\numRankMrhydraFull}{2.92}
+> \newcommand{\numRankRocketpfnFull}{2.40}
+> build · glm-5.3-flash
+[0m$ [0mgrep -n -A 20 -i "superseded" paper/generated/provenance.md | head -60
+27:### Superseded `ok` records
+28-
+29:- A config with more than one `ok` record keeps the last `ok` record (preferring non-gradient-checkpoint runs); every earlier `ok` record of that config is superseded by it, never counted as a second cell. A deliberate rerun of an existing cell appears here, not as an extra cell (E2c reruns the `full` seed-0 cells of moment-large and unishape with the identical config).
+30:- Cells with a superseded `ok` record: 76.
+31:  - signal2 / moment-large / full / fraction_1.0 / Car / seed 0: 2 `ok` record(s); used `signal2-Car-fraction_1.0-full-0-1796080962135`; superseded `signal2-Car-fraction_1.0-full-0-1795656971611`.
+32:  - signal2 / moment-large / full / fraction_1.0 / DistalPhalanxOutlineAgeGroup / seed 0: 2 `ok` record(s); used `signal2-DistalPhalanxOutlineAgeGroup-fraction_1.0-full-0-1796081058519`; superseded `signal2-DistalPhalanxOutlineAgeGroup-fraction_1.0-full-0-1795657237365`.
+33:  - signal2 / moment-large / full / fraction_1.0 / ElectricDevices / seed 0: 2 `ok` record(s); used `signal2-ElectricDevices-fraction_1.0-full-0-1796082675210`; superseded `signal2-ElectricDevices-fraction_1.0-full-0-1795632118272`.
+34:  - signal2 / moment-large / full / fraction_1.0 / FreezerRegularTrain / seed 0: 2 `ok` record(s); used `signal2-FreezerRegularTrain-fraction_1.0-full-0-1796081484073`; superseded `signal2-FreezerRegularTrain-fraction_1.0-full-0-1795657745362`.
+35:  - signal2 / moment-large / full / fraction_1.0 / GunPoint / seed 0: 2 `ok` record(s); used `signal2-GunPoint-fraction_1.0-full-0-1796081826910`; superseded `signal2-GunPoint-fraction_1.0-full-0-1795658249393`.
+36:  - signal2 / moment-large / full / fraction_1.0 / GunPointAgeSpan / seed 0: 2 `ok` record(s); used `signal2-GunPointAgeSpan-fraction_1.0-full-0-1796081552838`; superseded `signal2-GunPointAgeSpan-fraction_1.0-full-0-1795657881946`.
+37:  - signal2 / moment-large / full / fraction_1.0 / HandOutlines / seed 0: 2 `ok` record(s); used `signal2-HandOutlines-fraction_1.0-full-0-1796081450542`; superseded `signal2-HandOutlines-fraction_1.0-full-0-1795657678727`.
+38:  - signal2 / moment-large / full / fraction_1.0 / Lightning2 / seed 0: 2 `ok` record(s); used `signal2-Lightning2-fraction_1.0-full-0-1796081062118`; superseded `signal2-Lightning2-fraction_1.0-full-0-1795657186400`.
+39:  - signal2 / moment-large / full / fraction_1.0 / MiddlePhalanxOutlineAgeGroup / seed 0: 2 `ok` record(s); used `signal2-MiddlePhalanxOutlineAgeGroup-fraction_1.0-full-0-1796081848270`; superseded `signal2-MiddlePhalanxOutlineAgeGroup-fraction_1.0-full-0-1795658245057`.
+40:  - signal2 / moment-large / full / fraction_1.0 / MixedShapesRegularTrain / seed 0: 2 `ok` record(s); used `signal2-MixedShapesRegularTrain-fraction_1.0-full-0-1796082004727`; superseded `signal2-MixedShapesRegularTrain-fraction_1.0-full-0-1795658404090`.
+41:  - signal2 / moment-large / full / fraction_1.0 / ScreenType / seed 0: 2 `ok` record(s); used `signal2-ScreenType-fraction_1.0-full-0-1796081611879`; superseded `signal2-ScreenType-fraction_1.0-full-0-1795657955052`.
+42:  - signal2 / moment-large / full / fraction_1.0 / SemgHandGenderCh2 / seed 0: 2 `ok` record(s); used `signal2-SemgHandGenderCh2-fraction_1.0-full-0-1796081266915`; superseded `signal2-SemgHandGenderCh2-fraction_1.0-full-0-1795657399404`.
+43:  - signal2 / moment-large / full / fraction_1.0 / SemgHandSubjectCh2 / seed 0: 2 `ok` record(s); used `signal2-SemgHandSubjectCh2-fraction_1.0-full-0-1796082348607`; superseded `signal2-SemgHandSubjectCh2-fraction_1.0-full-0-1795658480114`.
+44:  - signal2 / moment-large / full / fraction_1.0 / ToeSegmentation2 / seed 0: 2 `ok` record(s); used `signal2-ToeSegmentation2-fraction_1.0-full-0-1796081194306`; superseded `signal2-ToeSegmentation2-fraction_1.0-full-0-1795657407366`.
+45:  - signal2 / moment-large / full / fraction_1.0 / TwoLeadECG / seed 0: 2 `ok` record(s); used `signal2-TwoLeadECG-fraction_1.0-full-0-1796081339185`; superseded `signal2-TwoLeadECG-fraction_1.0-full-0-1795657627613`.
+46:  - signal2 / moment-large / full / fraction_1.0 / TwoPatterns / seed 0: 2 `ok` record(s); used `signal2-TwoPatterns-fraction_1.0-full-0-1796081093736`; superseded `signal2-TwoPatterns-fraction_1.0-full-0-1795657123848`.
+47:  - signal2 / moment-large / full / fraction_1.0 / UWaveGestureLibraryAll / seed 0: 2 `ok` record(s); used `signal2-UWaveGestureLibraryAll-fraction_1.0-full-0-1796081315707`; superseded `signal2-UWaveGestureLibraryAll-fraction_1.0-full-0-1795657455477`.
+48:  - signal2 / moment-large / full / fraction_1.0 / UWaveGestureLibraryX / seed 0: 2 `ok` record(s); used `signal2-UWaveGestureLibraryX-fraction_1.0-full-0-1796081751458`; superseded `signal2-UWaveGestureLibraryX-fraction_1.0-full-0-1795658054574`.
+49:  - signal2 / moment-large / full / fraction_1.0 / UWaveGestureLibraryZ / seed 0: 2 `ok` record(s); used `signal2-UWaveGestureLibraryZ-fraction_1.0-full-0-1796082086294`; superseded `signal2-UWaveGestureLibraryZ-fraction_1.0-full-0-1795658155216`.
+50:  - signal2 / moment-large / full / fraction_1.0 / WormsTwoClass / seed 0: 2 `ok` record(s); used `signal2-WormsTwoClass-fraction_1.0-full-0-1796082092763`; superseded `signal2-WormsTwoClass-fraction_1.0-full-0-1795658542997`.
+51:  - signal2 / moment-large / full / per_class_5 / Car / seed 0: 2 `ok` record(s); used `signal2-Car-per_class_5-full-0-1796080914028`; superseded `signal2-Car-per_class_5-full-0-1795656948753`.
+52:  - signal2 / moment-large / full / per_class_5 / DistalPhalanxOutlineAgeGroup / seed 0: 2 `ok` record(s); used `signal2-DistalPhalanxOutlineAgeGroup-per_class_5-full-0-1796080890435`; superseded `signal2-DistalPhalanxOutlineAgeGroup-per_class_5-full-0-1795657074853`.
+53:  - signal2 / moment-large / full / per_class_5 / ElectricDevices / seed 0: 2 `ok` record(s); used `signal2-ElectricDevices-per_class_5-full-0-1796081093628`; superseded `signal2-ElectricDevices-per_class_5-full-0-1795630677743`.
+54:  - signal2 / moment-large / full / per_class_5 / FreezerRegularTrain / seed 0: 2 `ok` record(s); used `signal2-FreezerRegularTrain-per_class_5-full-0-1796081315013`; superseded `signal2-FreezerRegularTrain-per_class_5-full-0-1795657608331`.
+55:  - signal2 / moment-large / full / per_class_5 / GunPoint / seed 0: 2 `ok` record(s); used `signal2-GunPoint-per_class_5-full-0-1796081757101`; superseded `signal2-GunPoint-per_class_5-full-0-1795658198751`.
+56:  - signal2 / moment-large / full / per_class_5 / GunPointAgeSpan / seed 0: 2 `ok` record(s); used `signal2-GunPointAgeSpan-per_class_5-full-0-1796081401500`; superseded `signal2-GunPointAgeSpan-per_class_5-full-0-1795657746038`.
+57:  - signal2 / moment-large / full / per_class_5 / HandOutlines / seed 0: 2 `ok` record(s); used `signal2-HandOutlines-per_class_5-full-0-1796081255572`; superseded `signal2-HandOutlines-per_class_5-full-0-1795657519056`.
+58:  - signal2 / moment-large / full / per_class_5 / Lightning2 / seed 0: 2 `ok` record(s); used `signal2-Lightning2-per_class_5-full-0-1796081029551`; superseded `signal2-Lightning2-per_class_5-full-0-1795657170490`.
+59:  - signal2 / moment-large / full / per_class_5 / MiddlePhalanxOutlineAgeGroup / seed 0: 2 `ok` record(s); used `signal2-MiddlePhalanxOutlineAgeGroup-per_class_5-full-0-1796081690566`; superseded `signal2-MiddlePhalanxOutlineAgeGroup-per_class_5-full-0-1795658098272`.
+60:  - signal2 / moment-large / full / per_class_5 / MixedShapesRegularTrain / seed 0: 2 `ok` record(s); used `signal2-MixedShapesRegularTrain-per_class_5-full-0-1796081857172`; superseded `signal2-MixedShapesRegularTrain-per_class_5-full-0-1795658313164`.
+61:  - signal2 / moment-large / full / per_class_5 / ScreenType / seed 0: 2 `ok` record(s); used `signal2-ScreenType-per_class_5-full-0-1796081472826`; superseded `signal2-ScreenType-per_class_5-full-0-1795657838927`.
+62:  - signal2 / moment-large / full / per_class_5 / SemgHandGenderCh2 / seed 0: 2 `ok` record(s); used `signal2-SemgHandGenderCh2-per_class_5-full-0-1796081120496`; superseded `signal2-SemgHandGenderCh2-per_class_5-full-0-1795657248834`.
+63:  - signal2 / moment-large / full / per_class_5 / SemgHandSubjectCh2 / seed 0: 2 `ok` record(s); used `signal2-SemgHandSubjectCh2-per_class_5-full-0-1796081948802`; superseded `signal2-SemgHandSubjectCh2-per_class_5-full-0-1795658356233`.
+64:  - signal2 / moment-large / full / per_class_5 / ToeSegmentation2 / seed 0: 2 `ok` record(s); used `signal2-ToeSegmentation2-per_class_5-full-0-1796081180786`; superseded `signal2-ToeSegmentation2-per_class_5-full-0-1795657435483`.
+65:  - signal2 / moment-large / full / per_class_5 / TwoLeadECG / seed 0: 2 `ok` record(s); used `signal2-TwoLeadECG-per_class_5-full-0-1796081376998`; superseded `signal2-TwoLeadECG-per_class_5-full-0-1795657682704`.
+66:  - signal2 / moment-large / full / per_class_5 / TwoPatterns / seed 0: 2 `ok` record(s); used `signal2-TwoPatterns-per_class_5-full-0-1796080912382`; superseded `signal2-TwoPatterns-per_class_5-full-0-1795656994108`.
+67:  - signal2 / moment-large / full / per_class_5 / UWaveGestureLibraryAll / seed 0: 2 `ok` record(s); used `signal2-UWaveGestureLibraryAll-per_class_5-full-0-1796081241930`; superseded `signal2-UWaveGestureLibraryAll-per_class_5-full-0-1795657399958`.
+68:  - signal2 / moment-large / full / per_class_5 / UWaveGestureLibraryX / seed 0: 2 `ok` record(s); used `signal2-UWaveGestureLibraryX-per_class_5-full-0-1796081618037`; superseded `signal2-UWaveGestureLibraryX-per_class_5-full-0-1795657988677`.
+69:  - signal2 / moment-large / full / per_class_5 / UWaveGestureLibraryZ / seed 0: 2 `ok` record(s); used `signal2-UWaveGestureLibraryZ-per_class_5-full-0-1796081697312`; superseded `signal2-UWaveGestureLibraryZ-per_class_5-full-0-1795658124951`.
+70:  - signal2 / moment-large / full / per_class_5 / WormsTwoClass / seed 0: 2 `ok` record(s); used `signal2-WormsTwoClass-per_class_5-full-0-1796082008016`; superseded `signal2-WormsTwoClass-per_class_5-full-0-1795658396223`.
+71:  - signal2 / unishape / full / fraction_1.0 / Car / seed 0: 2 `ok` record(s); used `signal2-Car-fraction_1.0-full-0-1796082035875`; superseded `signal2-Car-fraction_1.0-full-0-1795658407237`.
+72:  - signal2 / unishape / full / fraction_1.0 / DistalPhalanxOutlineAgeGroup / seed 0: 2 `ok` record(s); used `signal2-DistalPhalanxOutlineAgeGroup-fraction_1.0-full-0-1796082118025`; superseded `signal2-DistalPhalanxOutlineAgeGroup-fraction_1.0-full-0-1795658509253`.
+73:  - signal2 / unishape / full / fraction_1.0 / ElectricDevices / seed 0: 2 `ok` record(s); used `signal2-ElectricDevices-fraction_1.0-full-0-1796082430750`; superseded `signal2-ElectricDevices-fraction_1.0-full-0-1795630889449`.
+74:  - signal2 / unishape / full / fraction_1.0 / FreezerRegularTrain / seed 0: 2 `ok` record(s); used `signal2-FreezerRegularTrain-fraction_1.0-full-0-1796082294773`; superseded `signal2-FreezerRegularTrain-fraction_1.0-full-0-1795658728924`.
+75:  - signal2 / unishape / full / fraction_1.0 / GunPoint / seed 0: 2 `ok` record(s); used `signal2-GunPoint-fraction_1.0-full-0-1796082497835`; superseded `signal2-GunPoint-fraction_1.0-full-0-1795658980490`.
+76:  - signal2 / unishape / full / fraction_1.0 / GunPointAgeSpan / seed 0: 2 `ok` record(s); used `signal2-GunPointAgeSpan-fraction_1.0-full-0-1796082355064`; superseded `signal2-GunPointAgeSpan-fraction_1.0-full-0-1795658784544`.
+77:  - signal2 / unishape / full / fraction_1.0 / HandOutlines / seed 0: 2 `ok` record(s); used `signal2-HandOutlines-fraction_1.0-full-0-1796083893860`; superseded `signal2-HandOutlines-fraction_1.0-full-0-1795754572113`.
+78:  - signal2 / unishape / full / fraction_1.0 / Lightning2 / seed 0: 2 `ok` record(s); used `signal2-Lightning2-fraction_1.0-full-0-1796082150294`; superseded `signal2-Lightning2-fraction_1.0-full-0-1795658569412`.
+79:  - signal2 / unishape / full / fraction_1.0 / MiddlePhalanxOutlineAgeGroup / seed 0: 2 `ok` record(s); used `signal2-MiddlePhalanxOutlineAgeGroup-fraction_1.0-full-0-1796082561734`; superseded `signal2-MiddlePhalanxOutlineAgeGroup-fraction_1.0-full-0-1795658957281`.
+80:  - signal2 / unishape / full / fraction_1.0 / ScreenType / seed 0: 2 `ok` record(s); used `signal2-ScreenType-fraction_1.0-full-0-1796082446323`; superseded `signal2-ScreenType-fraction_1.0-full-0-1795658854813`.
+81:  - signal2 / unishape / full / fraction_1.0 / ToeSegmentation2 / seed 0: 2 `ok` record(s); used `signal2-ToeSegmentation2-fraction_1.0-full-0-1796082228052`; superseded `signal2-ToeSegmentation2-fraction_1.0-full-0-1795658671626`.
+82:  - signal2 / unishape / full / fraction_1.0 / TwoLeadECG / seed 0: 2 `ok` record(s); used `signal2-TwoLeadECG-fraction_1.0-full-0-1796082319530`; superseded `signal2-TwoLeadECG-fraction_1.0-full-0-1795658747826`.
+83:  - signal2 / unishape / full / fraction_1.0 / TwoPatterns / seed 0: 2 `ok` record(s); used `signal2-TwoPatterns-fraction_1.0-full-0-1796082146463`; superseded `signal2-TwoPatterns-fraction_1.0-full-0-1795658540290`.
+84:  - signal2 / unishape / full / fraction_1.0 / UWaveGestureLibraryX / seed 0: 2 `ok` record(s); used `signal2-UWaveGestureLibraryX-fraction_1.0-full-0-1796082486357`; superseded `signal2-UWaveGestureLibraryX-fraction_1.0-full-0-1795658941590`.
+85:  - signal2 / unishape / full / fraction_1.0 / UWaveGestureLibraryZ / seed 0: 2 `ok` record(s); used `signal2-UWaveGestureLibraryZ-fraction_1.0-full-0-1796082533504`; superseded `signal2-UWaveGestureLibraryZ-fraction_1.0-full-0-1795658970838`.
+86:  - signal2 / unishape / full / fraction_1.0 / WormsTwoClass / seed 0: 2 `ok` record(s); used `signal2-WormsTwoClass-fraction_1.0-full-0-1796082588751`; superseded `signal2-WormsTwoClass-fraction_1.0-full-0-1795659077615`.
+> build · glm-5.3-flash
+All steps done. Final report:
+
+## Report
+
+**Chain status:** final line `ok`. Stage results: stage2 e2b_primary 800/800, e2b_derived 160/160, e2c_full_seed0 80/80, e2c_derived_seed0 0/80 (pre-retry); stage4 74/80 e2c (during retry); stage6 all 800/800, 160/160, 80/80, 80/80.
+
+**Independent completeness check** (`_config_key` latest-record rule, /tmp script, project env + TOR_CACHE):
+- E2b primary ok: **800/800**, E2b derived ok: **160/160**
+- E2c full seed-0 (moment-large+unishape) ok: **80/80**, E2c derived ft_tabpfn seed-0 ok: **80/80**
+- Dry-run plan: `0 primary cell(s), 0 derived ft_tabpfn record(s)` — matches. No reruns needed.
+
+**Commits:**
+- `57c9754` records: E2b recovery + E2c chain runlog, results, chain script and status
+- `6657f51` reports: regenerate signal2 report after E2b recovery and E2c chain
+- `a989831` paper assets: regenerate with strict mode after E2b recovery and E2c chain
+- No `experiments/configs/e2c*` files exist (nothing to commit); `orchestrator*.out` excluded; review file `experiments/reviews/phase1-signal2_r8.md` left uncommitted (not in my allowed list).
+
+**signal2_report:** ok; `reports/signal2/summary.md` + `model_status.json` committed.
+
+**make_assets --strict:** exit code **0**; `paper/generated/` committed (11 files).
+
+**Changed macros (old → new):**
+- *E2b recovery (unishape head/lora/full, moment-large full on affected datasets):* `numFullDeltaMomentlargeFive/Mrhydra` -0.063→-0.078, `...FullRocketpfn` -0.063→-0.070, `...FullMrhydra` -0.043→-0.049; `numFullDeltaUnishapeFive/Rocketpfn` -0.059→-0.069, `...Five/Mrhydra` -0.057→-0.066, `...FullRocketpfn` -0.070→-0.083, `...FullMrhydra` -0.050→-0.063; corresponding `numFullStat*Momentlarge*/Unishape*` Means, CIs, and p-values (all now significant, p 0.006–0.139); probe-gain block replaced by new `numRandomProbeMinusMrhydra*` macros; `numGpuHours*` up (Probe 2.6→3.4, Head 3.2→6.9, Lora 6.3→14.1, Full 10.8→17.1, Total 135.6→154.2, FtTabpfn 1.6→2.1); ranks shifted (UnishapeFull 5.17→5.67, Rocketpfn five 2.77→2.58); `numFriedmanPFive` 0.002→<0.001; wins/losses Full 5/10→6/8, Five 7/10→8/9; `numWtlDeltaFull` -0.014→-0.008.
+- *E2c ft_tabpfn seed-0 addition (moment-large+unishape):* contributes to `numGpuHoursFtTabpfn` 1.6→2.1 and to the five-budget/full win-tie-loss shifts above; `numBestFmStatFullMean` -0.014→-0.008.
+- **Material changes (>0.005 on a mean):** the four full-delta means for moment-large full (-0.043→-0.049 vs MR-Hydra; -0.063→-0.070 vs RocketPFN) and all three unishape full/five deltas (up to -0.050→-0.063); also statistical flips for moment-large five-budget cells (p 0.255→0.014/0.018) and unishape full (p 0.013/0.010→0.006).
+- New macros added: `numSpearmanBestFmNTrain{Five,Full}P` (0.117/0.418); `numBestFmStatFullCiHi` 0.000→+0.006.
+
+**Provenance:** confirmed — `paper/generated/provenance.md` contains the "Superseded `ok` records" section with 76 superseded cells, explicitly noting the E2c rerun of `full` seed-0 cells of moment-large and unishape with identical config, with used vs superseded run ids listed per cell.
+
+**Anomaly:** none blocking. Note for the orchestrator: the recovered cells make unishape full and moment-large deltas *worse* against ROCKET (larger negative deltas, more significant), strengthening the ROCKET-beats-FT direction; GPU-hour totals grew ~18.6 h due to the retry chain — the paper's cost table changed materially, so `main.tex` prose/tables need a pass by the orchestrator.

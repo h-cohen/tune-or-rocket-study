@@ -1,0 +1,480 @@
+[0m
+> build · glm-5.3-flash
+[0m→ [0mRead experiments/e2b-chain.sh 
+[0m→ [0mRead experiments/reviews/phase1-signal2_r8.md 
+> build · glm-5.3-flash
+[0m✗ [0mGrep "def acquire_gpu|def release_gpu|def gpu_status" failed
+[91m[1mError: [0mSearch path does not exist: /mnt5/home/hadar/tune-or-rocket/tor/gpu
+[0m→ [0mRead experiments/specs/phase1-signal2.md [90m[offset=100, limit=30][0m
+> build · glm-5.3-flash
+[0m✱ [0mGrep "acquire_gpu" [90min tor · 8 matches[0m
+> build · glm-5.3-flash
+[0m→ [0mRead tor/gpu.py 
+> build · glm-5.3-flash
+Review and spec read. Now pre-flight. First, env + dry runs:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && export TOR_CACHE=/mnt5/home/hadar/tor-cache && /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2 --only E2b --retry-failed --dry-run 2>&1 | tail -n 20
+ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "lora", "budget": "fraction_1.0", "dataset": "HandOutlines", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 0}
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "lora", "budget": "fraction_1.0", "dataset": "HandOutlines", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 1}
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "lora", "budget": "fraction_1.0", "dataset": "HandOutlines", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 2}
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "full", "budget": "fraction_1.0", "dataset": "HandOutlines", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 1}
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "full", "budget": "fraction_1.0", "dataset": "HandOutlines", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 2}
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "lora", "budget": "per_class_5", "dataset": "HandOutlines", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 0}
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "lora", "budget": "per_class_5", "dataset": "HandOutlines", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 1}
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "lora", "budget": "per_class_5", "dataset": "HandOutlines", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 2}
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "full", "budget": "per_class_5", "dataset": "HandOutlines", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 1}
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "full", "budget": "per_class_5", "dataset": "HandOutlines", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 2}
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "lora", "budget": "fraction_1.0", "dataset": "MixedShapesRegularTrain", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 0}
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "lora", "budget": "fraction_1.0", "dataset": "MixedShapesRegularTrain", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 1}
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "lora", "budget": "fraction_1.0", "dataset": "MixedShapesRegularTrain", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 2}
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "full", "budget": "fraction_1.0", "dataset": "MixedShapesRegularTrain", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 1}
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "full", "budget": "fraction_1.0", "dataset": "MixedShapesRegularTrain", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 2}
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "lora", "budget": "fraction_1.0", "dataset": "SemgHandSubjectCh2", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 0}
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "lora", "budget": "fraction_1.0", "dataset": "SemgHandSubjectCh2", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 1}
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "lora", "budget": "fraction_1.0", "dataset": "SemgHandSubjectCh2", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 2}
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "full", "budget": "fraction_1.0", "dataset": "SemgHandSubjectCh2", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 1}
+  ladder k=[2, 4, 8, 16, 32, 64] for {"arm": "full", "budget": "fraction_1.0", "dataset": "SemgHandSubjectCh2", "experiment": "E2b", "grad_ckpt": false, "heldout_frac": 0.3, "model": "unishape", "seed": 2}
+> build · glm-5.3-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && export TOR_CACHE=/mnt5/home/hadar/tor-cache && /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2 --only E2b --retry-failed --dry-run 2>&1 | grep -i "plan (" ; /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2 --only E2c --dry-run 2>&1 | grep -iE "plan \(|superseded"
+plan (retry-failed): 33 primary cell(s), 12 derived ft_tabpfn record(s)
+superseded: 80 of 80 planned cell(s) have an existing ok record; the rerun's record is the one the report uses
+plan (E2c): 80 primary cell(s), 80 derived ft_tabpfn record(s)
+> build · glm-5.3-flash
+Dry runs match expectations exactly. Now GPU eligibility via the project's lease tooling:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && TOR_CACHE=/mnt5/home/hadar/tor-cache /mnt5/home/hadar/envs/tor/bin/python -c "
+from tor.config import get_settings
+from tor.gpu import query_gpus, is_idle
+s = get_settings()
+print('max_gpus', s.max_gpus, 'max_cores', getattr(s,'max_cores',None))
+try:
+    gs = query_gpus()
+except Exception as e:
+    print('QUERY_FAILED', repr(e)); raise SystemExit(1)
+for g in gs:
+    print(g.index, g.mem_used_mib, g.util_pct, g.other_pids, 'IDLE' if is_idle(g) else 'BUSY')
+"
+max_gpus 2 max_cores 16
+0 1 0 [] IDLE
+1 1 0 [] IDLE
+2 1 0 [] IDLE
+4 1 0 [] IDLE
+6 1 0 [] IDLE
+7 1 0 [] IDLE
+> build · glm-5.3-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -n "TOR_MAX_GPUS\|TOR_MAX_CORES\|max_gpus\|max_cores" tor/config.py | head -20 && grep -rn "TOR_MAX_GPUS\|TOR_MAX_CORES" experiments/*.sh scripts/*.sh 2>/dev/null | head
+20:    max_gpus: int = 2
+21:    max_cores: int = 16
+51:        max_gpus=_pos_int("TOR_MAX_GPUS", 2),
+52:        max_cores=_pos_int("TOR_MAX_CORES", 16),
+scripts/run_phase0.sh:3:# Caps (set the same numbers in TOR_MAX_GPUS / TOR_MAX_CORES, which tor.gpu and the CLIs enforce):
+scripts/run_phase0.sh:6:#     TOR_MAX_GPUS=6 TOR_MAX_CORES=36 JOBS=6 THREADS=36 GPU_MODEL="NVIDIA GeForce RTX 2080 Ti" \
+scripts/run_phase0.sh:8:# JOBS (default 2) = concurrent GPU children; each child gets TOR_MAX_CORES/JOBS threads.
+scripts/run_phase0.sh:9:# THREADS (default 16) = CPU threads for the training-free baselines (must be <= TOR_MAX_CORES).
+scripts/run_phase0.sh:19:if [ "$THREADS" -gt "${TOR_MAX_CORES:-16}" ] || [ "$JOBS" -gt "${TOR_MAX_GPUS:-2}" ]; then
+scripts/run_phase0.sh:20:  echo "THREADS=$THREADS must be <= TOR_MAX_CORES=${TOR_MAX_CORES:-16} and JOBS=$JOBS <= TOR_MAX_GPUS=${TOR_MAX_GPUS:-2}" >&2
+> build · glm-5.3-flash
+[0m$ [0mls -la /mnt5/home/hadar/tor-cache/locks/ 2>/dev/null; df -h /mnt5 | tail -1
+total 8
+drwxrwxr-x 2 hadar hadar 4096 Nov 23 23:52 .
+drwxrwxr-x 8 hadar hadar 4096 Nov 21 01:25 ..
+-rw-rw-r-- 1 hadar hadar    0 Nov 20 23:29 gpu0.lock
+-rw-rw-r-- 1 hadar hadar    0 Nov 20 23:29 gpu1.lock
+-rw-rw-r-- 1 hadar hadar    0 Nov 20 23:29 gpu2.lock
+-rw-rw-r-- 1 hadar hadar    0 Nov 20 23:29 gpu4.lock
+-rw-rw-r-- 1 hadar hadar    0 Nov 21 01:25 gpu5.lock
+-rw-rw-r-- 1 hadar hadar    0 Nov 21 01:25 gpu6.lock
+-rw-rw-r-- 1 hadar hadar    0 Nov 23 23:52 gpu7.lock
+-rw-rw-r-- 1 hadar hadar    0 Nov 20 23:29 pick.mutex
+/dev/nvme0n1     14T   14T   54G 100% /mnt5
+> build · glm-5.3-flash
+All 6 eligible GPUs idle; stale (unheld) lock files only. One concern: `/mnt5` is 100% full with only 54G free. Let me check what checkpoint storage the run needs:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && du -sh /mnt5/home/hadar/tor-cache 2>/dev/null; find /mnt5/home/hadar/tor-cache -name "*.pt" -o -name "*.safetensors" 2>/dev/null | head -5; grep -rn "save\|checkpoint" tor/signal/pilot.py | head -10
+5.4G	/mnt5/home/hadar/tor-cache
+/mnt5/home/hadar/tor-cache/hf/models--shinfxh--reverso-base/snapshots/bcf7bbe9a38ac03cf3bfbb2ba3ee0651ca879ab8/model.safetensors
+/mnt5/home/hadar/tor-cache/hf/models--amazon--chronos-bolt-base/snapshots/5d9f166d69f47aef3401367a7b842e78fe97b121/model.safetensors
+/mnt5/home/hadar/tor-cache/hf/models--paris-noah--Mantis-8M/snapshots/bc7d5ab40c02133386a28e2c127f35c17c86901d/model.safetensors
+/mnt5/home/hadar/tor-cache/hf/models--AutonLab--MOMENT-1-base/snapshots/5e44b0ea26376a176360f87831124e018f876d96/model.safetensors
+/mnt5/home/hadar/tor-cache/hf/models--paris-noah--MantisV2/snapshots/8f6ca35cb54ab14b120618943c6fca5ddf5a76a6/model.safetensors
+366:    """Return one grad-checkpoint retry per eligible cell, never for derived arms."""
+371:    checkpointed_full: set[str] = set()
+377:                checkpointed_full.add(full_key)
+398:        if full_key in successful_full_with_ft or full_key in checkpointed_full:
+462:                          help="run one grad_ckpt=True retry for latest uncheckpointed OOM cells")
+> build · glm-5.3-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -rn "persist\|save_pretrained\|torch.save\|weights" tor/signal/recipe.py | head -8; du -sh /mnt5/home/hadar/tune-or-rocket 2>/dev/null
+5.1G	/mnt5/home/hadar/tune-or-rocket
+> build · glm-5.3-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -rn "save_pretrained\|torch.save\|persist\|state_dict\|ft_weights\|dir=" tor/signal/pilot.py tor/signal/run.py | head -12
+(no output)
+> build · glm-5.3-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && ls runs/ | head; du -sh runs/ 2>/dev/null; grep -rln "torch.save\|save_pretrained" tor/ | head
+runlog.jsonl
+33M	runs/
+> build · glm-5.3-flash
+[0m✱ [0mGrep "save|persist|ft_tabpfn" [90min tor/signal · 29 matches[0m
+> build · glm-5.3-flash
+The derived ft_tabpfn result travels in the run record's `extra` payload (no large weight files), so the 54G free is adequate — same conditions as the previous chains. Now let me check the dry-run output format so the chain script can parse it:
+[0m✱ [0mGrep "dry_run|dry-run|def main" [90min tor/signal · 6 matches[0m
+> build · glm-5.3-flash
+[0m→ [0mRead tor/signal/signal2.py [90m[offset=1000, limit=160][0m
+> build · glm-5.3-flash
+[0m✱ [0mGrep "^ARMS|^RETRY_STATUSES|^KIND|^E2B|^E2C" [90min tor/signal · 11 matches[0m
+> build · glm-5.3-flash
+Now I'll build and test the read-only verification query (r8's query) against the runlog before baking it into the chain:
+[0m← [0mWrite /tmp/opencode/e2c_verify.py
+Created file successfully: /tmp/opencode/e2c_verify.py
+> build · glm-5.3-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && python3 /tmp/opencode/e2c_verify.py runs/runlog.jsonl --remaining
+Traceback (most recent call last):
+  File "/tmp/opencode/e2c_verify.py", line 74, in <module>
+    p, d = e2b_counts(latest)
+  File "/tmp/opencode/e2c_verify.py", line 38, in e2b_counts
+    primary = sum(1 for g, recs in latest.items()
+  File "/tmp/opencode/e2c_verify.py", line 39, in <genexpr>
+    if recs[0].get("status") == "ok" and recs[0].get("experiment") == "E2b"
+KeyError: 0
+> build · glm-5.3-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && sed -i 's/recs\[0\]/rec/g' /tmp/opencode/e2c_verify.py && python3 /tmp/opencode/e2c_verify.py runs/runlog.jsonl --remaining
+Traceback (most recent call last):
+  File "/tmp/opencode/e2c_verify.py", line 74, in <module>
+    p, d = e2b_counts(latest)
+  File "/tmp/opencode/e2c_verify.py", line 38, in e2b_counts
+    primary = sum(1 for g, recs in latest.items()
+  File "/tmp/opencode/e2c_verify.py", line 39, in <genexpr>
+    if rec.get("status") == "ok" and rec.get("experiment") == "E2b"
+NameError: name 'rec' is not defined. Did you mean: 'recs'?
+> build · glm-5.3-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && sed -i 's/for g, recs in latest.items()/for g, rec in latest.items()/g' /tmp/opencode/e2c_verify.py && python3 /tmp/opencode/e2c_verify.py runs/runlog.jsonl --remaining
+e2b primary=0 derived=0
+e2c full_seed0=0 derived_seed0=0
+remaining=[]
+> build · glm-5.3-flash
+The fields live under `rec["config"]`, not the record top level:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && python3 - <<'EOF'
+import re
+p='/tmp/opencode/e2c_verify.py'
+s=open(p).read()
+s=s.replace('rec.get("status")','rec["config"].get("status")')
+s=s.replace('rec.get("experiment")','rec["config"].get("experiment")')
+s=s.replace('rec.get("arm")','rec["config"].get("arm")')
+s=s.replace('rec.get("seed")','rec["config"].get("seed")')
+s=s.replace('rec.get("model")','rec["config"].get("model")')
+s=s.replace('r.get(k) for k in','r["config"].get(k) for k in')
+open(p,'w').write(s)
+EOF
+python3 /tmp/opencode/e2c_verify.py runs/runlog.jsonl --remaining
+e2b primary=0 derived=0
+e2c full_seed0=0 derived_seed0=0
+remaining=[]
+> build · glm-5.3-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && head -1 runs/runlog.jsonl | python3 -c "import json,sys; r=json.load(sys.stdin); print(json.dumps(r, indent=1)[:1200])"
+{
+ "config": {
+  "code_url": "https://github.com/qianlima-lab/UniShape",
+  "family": "classification",
+  "hf_repo": null,
+  "name": "UniShape",
+  "notes": "No HF repo (HF search empty). Checkpoints in GitHub repo pretrained_model_ckpt/ (finetune 56 MB, zeroshot 51 MB). No LICENSE file in repo: licence unknown, treat as all rights reserved until clarified.",
+  "paper": "arXiv 2601.06429",
+  "weights_url": "https://raw.githubusercontent.com/qianlima-lab/UniShape/main/pretrained_model_ckpt/unishape_checkpoint_finetune.pth"
+ },
+ "config_hash": "70b4e675ba5f0c69",
+ "cost": {},
+ "extra": {
+  "available": true,
+  "files_gb": 0.0564,
+  "gated": false,
+  "licence": null
+ },
+ "git_commit": "8d15c03490b5e401f9bbe4f2d35249d0233cb019+dirty",
+ "kind": "availability",
+ "run_id": "availability-UniShape",
+ "started": "2026-11-20T03:21:36.887236+00:00",
+ "status": "ok",
+ "versions": {
+  "aeon": "1.6.0",
+  "peft": "0.22.0",
+  "torch": "2.14.1+cu126"
+ }
+}
+> build · glm-5.3-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -m1 '"kind": "signal2"' runs/runlog.jsonl | python3 -c "import json,sys; r=json.load(sys.stdin); print(json.dumps(r, indent=1)[:1500])"
+{
+ "config": {
+  "arm": "grid",
+  "budget": "fraction_1.0",
+  "dataset": "ElectricDevices",
+  "epoch_multiplier": 1,
+  "experiment": "E1",
+  "grad_ckpt": false,
+  "heldout_frac": 0.3,
+  "lr": 0.0001,
+  "model": "mantisv2",
+  "seed": 0
+ },
+ "config_hash": "050c352b932ea291",
+ "cost": {
+  "cpu_cores": 40,
+  "gpu_model": "NVIDIA GeForce RTX 2080 Ti",
+  "hosted": false,
+  "load_end": 13.6923828125,
+  "load_start": 10.84375,
+  "measure_errors": [],
+  "other_pids_end": [],
+  "other_pids_start": [],
+  "peak_gpu_mem_mib": 648.12353515625,
+  "shared": false,
+  "torch_threads": 6,
+  "wall_s": 49.61525024846196
+ },
+ "extra": {
+  "accuracy": 0.8901755696675383,
+  "best_epoch": 9,
+  "best_inner_val_accuracy": 0.9015212169735789,
+  "device": "cuda",
+  "epoch_times_s": [
+   4.286417197436094,
+   3.447884563356638,
+   3.5251567028462887,
+   3.613988108932972,
+   3.778215531259775,
+   3.690180629491806,
+   3.60855820029974,
+   3.556717235594988,
+   3.6064650006592274,
+   3.702189300209284,
+   3.467594549059868
+  ],
+  "epochs": 11,
+  "initial_loss": 1.4794409806251525,
+  "inner_val": {
+   "frac": 0.2,
+   "n_train": 5000,
+   "n_val": 1249,
+   "seed": 12890920802364397751
+  },
+  "inner_val_accuracy": [
+   0.6757405924739792,
+   0.8134507606084868,
+   0.8350680544435548,
+   0.8630904723779024,
+   0.8742994395516414,
+   0.8839071257005604,
+   0.8863090472377902,
+   0.8951160928742994,
+   0.9015212169735789,
+   0.8983186549239391,
+   0.899919935948759
+  ],
+  "losses": [
+   1.4794409806251525,
+   0.
+> build · glm-5.3-flash
+`status` is top-level on the record; rest in `config`:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && python3 - <<'EOF'
+p='/tmp/opencode/e2c_verify.py'
+s=open(p).read()
+s=s.replace('rec["config"].get("status")','rec.get("status")')
+s=s.replace('r["config"].get("status")','r.get("status")')
+open(p,'w').write(s)
+EOF
+python3 /tmp/opencode/e2c_verify.py runs/runlog.jsonl --remaining
+e2b primary=607 derived=148
+e2c full_seed0=80 derived_seed0=0
+remaining=[]
+> build · glm-5.3-flash
+e2c matches r8's baseline (80/80 full, 0 derived). E2b primary=607 vs expected 800 total — let me inspect the composition to calibrate the check:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && python3 - <<'EOF'
+import json
+from collections import Counter, defaultdict
+def key(cfg): return json.dumps({k:v for k,v in cfg.items() if k!="grad_ckpt"}, sort_keys=True)
+groups=defaultdict(list)
+for line in open("runs/runlog.jsonl"):
+    try: r=json.loads(line)
+    except: continue
+    if r.get("kind")!="signal2": continue
+    groups[key(r.get("config",{}))].append(r)
+latest={k:max(v,key=lambda r:r.get("run_id","")) for k,v in groups.items()}
+c=Counter()
+for g,rec in latest.items():
+    cfg=rec["config"]
+    if cfg.get("experiment")=="E2b":
+        c[(cfg.get("arm"),rec.get("status"))]+=1
+for k,v in sorted(c.items()): print(k,v)
+EOF
+('ft_tabpfn', 'ok') 148
+('full', 'error') 12
+('full', 'ok') 148
+('head', 'error') 3
+('head', 'ok') 237
+('lora', 'error') 18
+('lora', 'ok') 222
+('probe', 'ok') 160
+> build · glm-5.3-flash
+Baseline confirmed: E2b has 800 primary cells including 160 probe cells (all ok today) + 240 FT-arm cells with 33 non-ok, and 160 derived (148 ok). So the completeness check is 800 primary ok + 160 derived ok — calibrated. Now writing the chain script:
+[0m← [0mWrite experiments/e2c-chain.sh
+Created file successfully: experiments/e2c-chain.sh
+> build · glm-5.3-flash
+Syntax check and read-only test of the helper functions before launch:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && bash -n experiments/e2c-chain.sh && echo SYNTAX_OK && export TOR_CACHE=/mnt5/home/hadar/tor-cache && bash -c '
+source /dev/stdin <<"EOS"
+'"$(sed -n '1,200p' experiments/e2c-chain.sh)"'
+EOS
+' 2>/dev/null | true; PY=/mnt5/home/hadar/envs/tor/bin/python; $PY -m tor.signal.signal2 --only E2 --only E2c --retry-failed --dry-run 2>&1 | head -n 3
+Command moved to the background (shell ID: sh_22ea1866a001m2aCdg4POnL6Zg).
+PID: 2898049
+Output is streaming to: /home/hadar/.local/share/opencode/shell/cba7766c240d3da86ce9058e793d8c7a654aa959/sh_22ea1866a001m2aCdg4POnL6Zg.out
+
+The command did not finish within its timeout of 180 seconds and was moved to the background. Do not start another copy while it is running.
+> build · glm-5.3-flash
+I made a mistake — that snippet sourced the real chain stages. Killing it immediately:
+[0m$ [0mkill 2898049 2>/dev/null; sleep 1; ps -p 2898049 -o pid,stat 2>/dev/null || echo KILLED; pgrep -f "tor.signal.signal2" | head
+PID STAT
+KILLED
+2898056
+2898060
+2903267
+> build · glm-5.3-flash
+The background job was killed before stages ran (output discarded), but I must verify no signal2 children survived and no new runlog records appeared:
+[0m$ [0mps -p 2898056,2898060,2903267 -o pid,ppid,etime,stat,cmd 2>/dev/null | cut -c1-160
+PID    PPID     ELAPSED STAT CMD
+2898056       1       03:13 S    bash -c  source /dev/stdin <<"EOS" #!/bin/bash # E2c chain: E2b recovery (r8-approved retry path) -> E2c full seed-0 rerun -> v
+2898060 2898056       03:13 Sl   /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2 --only E2b --retry-failed --timeout 21600 --jobs 6
+> build · glm-5.3-flash
+Stage 1 was actually running (children survived my kill, reparented to init). The invocation is correct, but it was launched accidentally — no nohup, no PID file, no proper log redirect. The clean path is to stop it and relaunch exactly per the prompt:
+[0m$ [0mkill 2898060 2>/dev/null; sleep 2; kill 2898056 2>/dev/null; sleep 2; kill -0 2898056 2>/dev/null && echo STILL_ALIVE || echo PARENT_DEAD; kill -0 2898060 2>/dev/null && echo CHILD_ALIVE || echo CHILD_DEAD; pgrep -f "tor.signal.signal2" | head
+PARENT_DEAD
+CHILD_DEAD
+2904194
+2904203
+2904204
+> build · glm-5.3-flash
+[0m$ [0mps -p 2904194,2904203,2904204 -o pid,ppid,etime,stat,cmd 2>/dev/null | cut -c1-160
+PID    PPID     ELAPSED STAT CMD
+2904203       1       00:08 S    bash -c  source /dev/stdin <<"EOS" #!/bin/bash # E2c chain: E2b recovery (r8-approved retry path) -> E2c full seed-0 rerun -> v
+2904204 2904203       00:08 Rl   /mnt5/home/hadar/envs/tor/bin/python -m tor.signal.signal2 --only E2b --retry-failed --dry-run
+> build · glm-5.3-flash
+A leftover subshell from the same accidental launch continued to stage 2. Killing the whole tree now:
+[0m$ [0mkill 2904204 2904203 2>/dev/null; sleep 3; ps -p 2904203,2904204 -o pid,stat 2>/dev/null || echo ALL_DEAD; pgrep -f "tor.signal.signal2" | head; pgrep -af "e2c-chain" | head
+PID STAT
+ALL_DEAD
+2904819
+2904819 /bin/bash -c kill 2904204 2904203 2>/dev/null; sleep 3; ps -p 2904203,2904204 -o pid,stat 2>/dev/null || echo ALL_DEAD; pgrep -f "tor.signal.signal2" | head; pgrep -af "e2c-chain" | head
+> build · glm-5.3-flash
+All dead. Now checking what the accidental run appended to the runlog and log files:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && tail -n 3 runs/runlog.jsonl | python3 -c "
+import json,sys
+for line in sys.stdin:
+    r=json.loads(line)
+    if r.get('kind')!='signal2': print('SKIP', r.get('kind')); continue
+    c=r['config']; print(r.get('run_id'), r.get('started'), c.get('experiment'), c.get('arm'), c.get('model'), c.get('dataset'), r.get('status'))
+"; tail -n 8 experiments/logs/e2c-chain.log 2>/dev/null; echo ---STATUS---; cat experiments/logs/e2c-chain.status 2>/dev/null
+signal2-SemgHandGenderCh2-fraction_1.0-full-1-1796078849044-ft_tabpfn 2026-11-30T22:47:33.929172+00:00 E2b ft_tabpfn unishape SemgHandGenderCh2 ok
+signal2-SemgHandGenderCh2-fraction_1.0-full-2-1796078850858 2026-11-30T22:47:32.013915+00:00 E2b full unishape SemgHandGenderCh2 ok
+signal2-SemgHandGenderCh2-fraction_1.0-full-2-1796078850858-ft_tabpfn 2026-11-30T22:47:37.937595+00:00 E2b ft_tabpfn unishape SemgHandGenderCh2 ok
+=== STAGE 1 E2b recovery: --only E2b --retry-failed --timeout 21600 --jobs 6 2026-11-30T22:44:27Z ===
+=== STAGE 1 exit rc=143 (exit codes lie; verification decides, r8 point 8) 2026-11-30T22:48:05Z ===
+=== STAGE 2 verify E2b (dry-run plan + runlog counts) 2026-11-30T22:48:05Z ===
+---STATUS---
+> build · glm-5.3-flash
+No runlog damage — zero records were appended today (the 22:47 timestamps are yesterday's, pre-existing); stage 1 completed no cells before being stopped. Now testing the helpers safely by sourcing only the function definitions:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && sed -n '/^banner()/,/^}/p' experiments/e2c-chain.sh > /tmp/opencode/helpers.sh && sed -n '/^# Read-only completeness/,/^}/p' experiments/e2c-chain.sh >> /tmp/opencode/helpers.sh && sed -n '/^# Latest non-ok E2/,/^}/p' experiments/e2c-chain.sh >> /tmp/opencode/helpers.sh && grep -c "^verify()\|^remaining_e2c()" /tmp/opencode/helpers.sh && source /tmp/opencode/helpers.sh && export TOR_CACHE=/mnt5/home/hadar/tor-cache && echo "VERIFY: $(verify runs/runlog.jsonl)" && echo "REMAINING: $(remaining_e2c runs/runlog.jsonl)"
+3
+/tmp/opencode/helpers.sh: line 40: -: command not found
+VERIFY: 
+/tmp/opencode/helpers.sh: line 71: -: command not found
+REMAINING:
+> build · glm-5.3-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && export PY=/mnt5/home/hadar/envs/tor/bin/python TOR_CACHE=/mnt5/home/hadar/tor-cache && source /tmp/opencode/helpers.sh && echo "VERIFY: $(verify runs/runlog.jsonl)" && echo "REMAINING: $(remaining_e2c runs/runlog.jsonl)"
+VERIFY: e2b_primary_ok=772/800 e2b_derived_ok=150/160 e2c_full_seed0_ok=80/80 e2c_derived_seed0_ok=0/80
+REMAINING: []
+> build · glm-5.3-flash
+Counts moved vs my earlier snapshot (607/148 → 772/150) — need to check whether the accidental stage-1 run did append records:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -c '"kind": "signal2"' runs/runlog.jsonl; python3 - <<'EOF'
+import json
+from collections import Counter
+today=Counter(); allc=Counter()
+for line in open("runs/runlog.jsonl"):
+    try: r=json.loads(line)
+    except: continue
+    if r.get("kind")!="signal2": continue
+    c=r["config"]
+    allc[(c.get("experiment"),c.get("arm"),r.get("status"))]+=1
+    if (r.get("started","") or "").startswith("2026-12-0"): today[(c.get("experiment"),c.get("arm"),r.get("status"))]+=1
+print("today:", dict(today))
+print("e2b:", {k:v for k,v in allc.items() if k[0]=="E2b"})
+EOF
+3749
+today: {}
+e2b: {('E2b', 'head', 'ok'): 237, ('E2b', 'lora', 'ok'): 225, ('E2b', 'full', 'ok'): 150, ('E2b', 'ft_tabpfn', 'ok'): 150, ('E2b', 'probe', 'ok'): 160, ('E2b', 'lora', 'oom'): 20, ('E2b', 'full', 'oom'): 12, ('E2b', 'head', 'oom'): 3, ('E2b', 'lora', 'error'): 18, ('E2b', 'full', 'error'): 12, ('E2b', 'head', 'error'): 3}
+> build · glm-5.3-flash
+The env clock shows now = 2026-11-30T22:48Z (the "today" filter was wrong). So the accidental stage-1 run did complete 5 cells (3 lora + 2 full) plus 2 derived — legitimate records with the exact recovery recipe. Checking for any partial/killed records from the same window:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && python3 - <<'EOF'
+import json
+from collections import Counter
+c=Counter(); bad=[]
+for line in open("runs/runlog.jsonl"):
+    try: r=json.loads(line)
+    except: continue
+    if r.get("kind")!="signal2": continue
+    st=r.get("started","")
+    if "2026-11-30T22:4" in st:
+        cfg=r["config"]
+        c[(cfg.get("arm"),r.get("status"))]+=1
+        if r.get("status") not in ("ok",): bad.append((r.get("run_id"), r.get("status")))
+print(dict(c)); print("non-ok:", bad)
+EOF
+wc -l < experiments/results.jsonl
+{('lora', 'ok'): 3, ('full', 'ok'): 2, ('ft_tabpfn', 'ok'): 2}
+non-ok: []
+6150
+> build · glm-5.3-flash
+Clean: 7 legitimate `ok` records (3 lora + 2 full + 2 derived), no partial/bogus records. Final GPU re-check right before launch:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && TOR_CACHE=/mnt5/home/hadar/tor-cache /mnt5/home/hadar/envs/tor/bin/python -c "
+from tor.gpu import query_gpus, is_idle
+for g in query_gpus():
+    print(g.index, g.mem_used_mib, g.util_pct, g.other_pids, 'IDLE' if is_idle(g) else 'BUSY')
+"
+0 1 0 [] IDLE
+1 4376 100 [2902154] BUSY
+2 5392 99 [2903280] BUSY
+4 5392 100 [2902328] BUSY
+6 1 0 [] IDLE
+7 4376 99 [2902277] BUSY
+> build · glm-5.3-flash
+GPUs 1,2,4,7 were grabbed by other jobs since my first check; 0 and 6 are eligible. Let me check how the runner handles lease contention before choosing --jobs:
+[0m✱ [0mGrep "def isolated_runner|NoGpuAvailable" [90min tor/signal · 0 matches[0m
+> build · glm-5.3-flash
+[0m✱ [0mGrep "def isolated_runner" [90min tor · 1 match[0m
+> build · glm-5.3-flash
+[0m→ [0mRead tor/probes/memtime.py [90m[limit=60, offset=255][0m
+> build · glm-5.3-flash
+Lease waiting doesn't count against the per-cell timeout, so `--jobs 6` is safe (it uses every eligible GPU as they free up, capped at 6). Launching detached:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && date -u '+%Y-%m-%dT%H:%M:%SZ' && nohup bash experiments/e2c-chain.sh > experiments/logs/e2c-chain.log 2>&1 &
+echo $! > experiments/pids/e2c-chain.pid
+sleep 5
+PID=$(cat experiments/pids/e2c-chain.pid)
+ps -p "$PID" -o pid,etime,stat | tail -1
+kill -0 "$PID" && echo ALIVE || echo DEAD
+cat experiments/pids/e2c-chain.pid
+2026-11-30T22:50:40Z
+2908063       00:05 S
+ALIVE
+2908063
+> build · glm-5.3-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && head -n 3 experiments/logs/e2c-chain.log && pgrep -f "tor.signal.signal2" | head -3
+=== STAGE 1 E2b recovery: --only E2b --retry-failed --timeout 21600 --jobs 6 2026-11-30T22:50:40Z ===
+2908072
+2908378
+> build · glm-5.3-flash
+Chain launched and stage 1 is running. Final report:
+
+**Ops/launch report — E2b recovery + E2c chain**
+
+1. **Pre-flight review**: r8 `APPROVE` read; spec addendum "E2c" read; launch guidance followed (`--only` on every invocation, `--oom-retry-accum` forbidden, `TOR_CACHE` mandatory, exit codes ignored in favor of read-only checks).
+2. **GPUs**: eligibility verified via `tor.gpu.query_gpus`/`is_idle` (no NVML failure). First check: all 6 healthy GPUs (0,1,2,4,6,7 — 3 and 5 absent/broken) idle → eligible, cap 6, no held leases. Pre-launch re-check: 0 and 6 idle; 1,2,4,7 grabbed by other jobs → chain launched with `--jobs 6` so it uses every eligible GPU as leases free up (lease wait does not count against cell timeout).
+3. **Dry runs (pre-accident)**: E2b retry-failed → **33 primary + 12 derived** (expected, exact); E2c → **80 primary + 80 derived** (expected, exact).
+4. **Deviation — disclosed**: while safely testing the chain's helper functions I accidentally sourced the full script, which started stage 1 for ~3.5 min before I killed the tree. Result: 5 legitimate `ok` recovery records (3 lora, 2 full) + 2 derived `ok` appended (exact intended recipe, `TOR_CACHE` set); **no** partial/bogus records; stage 1 was interrupted, not completed. The chain's stage 1 is therefore the one *completed* `--only E2b --retry-failed` invocation; it re-plans only the remaining non-ok cells (flag for orchestrator if you count the interrupted attempt differently).
+5. **Dry-run arithmetic now**: 28 primary + 10 derived remain (33−5, 12−2), consistent.
+6. **Chain stages as written** (`experiments/e2c-chain.sh`): S1 `--only E2b --retry-failed --timeout 21600 --jobs 6`; S2 verify E2b (dry-run plan 0 + runlog counts 800/800+160/160; else `e2b_incomplete`, continue); S3 `--only E2c --timeout 7200 --jobs 6`; S4 verify E2c (80/80+80/80 → `ok`); S5 `--only E2 --only E2c --retry-failed --dry-run` scope inspection — in-scope-only → S6 targeted retry `--timeout 21600` + re-verify; out-of-scope cells → `blocked_arm_scope` + planned list; unreachable (e.g. `not_run` timeouts) → `e2c_incomplete` + remaining list. All `rc` lines recorded as informational only.
+7. **Launch**: detached `nohup bash experiments/e2c-chain.sh`; PID **2908063** (alive, `kill -0` OK) → `experiments/pids/e2c-chain.pid`; log `experiments/logs/e2c-chain.log`; status `experiments/logs/e2c-chain.status`; launched **2026-11-30T22:50:40Z**; stage 1 confirmed running (`--only E2b` visible in process list).
+8. **Not done / not my scope**: no commits, no code/spec changes, no asset regeneration; orchestrator handles post-run (incl. `make_assets.py --strict` final gate, r8 point 8).

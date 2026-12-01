@@ -1,0 +1,1097 @@
+[0m
+> build · mimo-v2.6-pro
+[0m→ [0mRead experiments/reviews/paper_r2.md 
+[0m$ [0mgit log --oneline -n 5 && git status --short | head -20
+55d1ee3 paper: v5 prose fixes from paper_r2 (CD sentence, seeds, oracle training, inference rule, appendix tab_main)
+5ade5c3 docs: closeout after E2b recovery + E2c; fact-check r2; state/evidence ledgers updated
+a989831 paper assets: regenerate with strict mode after E2b recovery and E2c chain
+6657f51 reports: regenerate signal2 report after E2b recovery and E2c chain
+57c9754 records: E2b recovery + E2c chain runlog, results, chain script and status
+ M experiments/logs/orchestrator.out
+?? experiments/logs/orchestrator-e2cimpl.out
+?? experiments/logs/orchestrator-e2cops.out
+?? experiments/logs/orchestrator-e2cpostrun.out
+?? experiments/logs/orchestrator-e2creview.out
+?? experiments/logs/orchestrator-factcheck.out
+?? experiments/logs/orchestrator-postrun.out
+?? experiments/logs/orchestrator-postrunA.out
+?? experiments/logs/paper-factcheck-r3.out
+> build · mimo-v2.6-pro
+[0m$ [0mgit diff HEAD~1 -- paper/main.tex
+diff --git a/paper/main.tex b/paper/main.tex
+index c53b2a5..903da90 100644
+--- a/paper/main.tex
++++ b/paper/main.tex
+@@ -21,7 +21,7 @@ model beats them, and what pretraining contributes when it does well. We fine-tu
+ (MantisV2, MOMENT-base, MOMENT-large, Chronos-Bolt, UniShape) on \numNDatasets{} UCR datasets with five
+ labels per class and with full training data, and compare them with MultiRocket-Hydra and RocketPFN.
+ No model is more accurate than RocketPFN at either budget; four of the five are significantly less
+-accurate with full data. A learning-rate and length sweep scored on the evaluation data, an upper bound
++accurate than RocketPFN with full data. A learning-rate and length sweep scored on the evaluation data, an upper bound
+ on what tuning can achieve, does not change this. Two controls, the same architecture trained from
+ scratch and the same architecture with random frozen weights, show that the value of pretraining
+ differs sharply between models. On frozen features it is large for Chronos-Bolt and MOMENT and
+@@ -57,14 +57,15 @@ if every class has at least eight training examples after the split below, stopp
+ \numNDatasets{}. The official test splits are held back for a later preregistered study. Each
+ method is trained on a stratified 70\% of the official training split and evaluated on the remaining
+ 30\%; the split is fixed per dataset. Two label budgets are drawn from the 70\%: five examples per
+-class, and all of it. Every arm is run with \numNSeeds{} seeds; the tuning sweep below uses one. Accuracies are averaged over
++class, and all of it. Every arm we report is run with \numNSeeds{} seeds; the tuning sweep below uses one. Accuracies are averaged over
+ seeds and then compared per dataset.
+ 
+ \paragraph{Foundation models.} MantisV2~\cite{feofanov2026mantisv2}, MOMENT-base and
+ MOMENT-large~\cite{goswami2024moment}, Chronos-Bolt-base~\cite{ansari2024chronosbolt}, and
+ UniShape~\cite{liu2026unishape}. For each we train a linear probe on frozen features, a classification
+ head on a frozen backbone, LoRA adapters~\cite{hu2022lora}, and the full network, and we fit
+-TabPFN~\cite{hollmann2025tabpfn} on the features of the fully fine-tuned network. All trained arms share
++TabPFN~\cite{hollmann2025tabpfn} on the features of the fully fine-tuned network (all arms in
++Table~\ref{tab:main}, Appendix~\ref{app:main}). All trained arms share
+ one recipe fixed before any accuracy was observed: AdamW with weight decay 0.01, 10\% linear warm-up and
+ cosine decay; learning rate $10^{-3}$ for the head, $5\times10^{-4}$ for LoRA and $10^{-4}$ for full
+ training; $\min(100,\max(10,\lceil 500/s\rceil))$ epochs for $s$ steps per epoch. The final epoch is
+@@ -96,25 +97,25 @@ significantly worse after correction. MantisV2 is the closest: \numFullStatManti
+ \ci{\numFullStatMantisFullRocketpfnCiLo}{\numFullStatMantisFullRocketpfnCiHi} against RocketPFN and
+ \numFullStatMantisFullMrhydraMean{}
+ \ci{\numFullStatMantisFullMrhydraCiLo}{\numFullStatMantisFullMrhydraCiHi} against MR-Hydra. Its
+-interval against RocketPFN excludes zero although the corrected test does not reject; we read MantisV2
+-as level with MR-Hydra and behind RocketPFN by about two points.
++interval against RocketPFN excludes zero, but the corrected test separates MantisV2 from neither
++baseline; its mean gap to RocketPFN is about two points.
+ 
+ \input{generated/tab_stats_full}
+ 
+ The most favourable comparison we can construct picks, for every dataset, the best of all fine-tuned
+ configurations (full, LoRA, and TabPFN on fine-tuned features, across five models) and sets it against
+-the better of the two baselines. The selection favours the foundation models; it reaches parity and no
+-more: \numBestFmStatFiveMean{} \ci{\numBestFmStatFiveCiLo}{\numBestFmStatFiveCiHi} with five labels
++the better of the two baselines. The selection favours the foundation models and reaches parity: \numBestFmStatFiveMean{} \ci{\numBestFmStatFiveCiLo}{\numBestFmStatFiveCiHi} with five labels
+ per class and \numBestFmStatFullMean{} \ci{\numBestFmStatFullCiLo}{\numBestFmStatFullCiHi} with full
+ data. Counting datasets, it wins, ties and loses \numWinsFive/\numTiesFive/\numLossesFive{} and
+ \numWinsFull/\numTiesFull/\numLossesFull{} (Figure~\ref{fig:delta}, left; ties within $\pm0.01$). The
+-per-dataset difference is weakly negatively associated with the size of the training split (Spearman
++per-dataset difference shows no significant association with the size of the training split (Spearman
+ $\rho=\numSpearmanBestFmNTrainFive$, $p=\numSpearmanBestFmNTrainFiveP$, and
+ $\rho=\numSpearmanBestFmNTrainFull$, $p=\numSpearmanBestFmNTrainFullP$). Ranked per dataset with full data (Figure~\ref{fig:delta}, right), RocketPFN comes
+ first (average rank \numRankRocketpfnFull), followed by MantisV2 (\numRankMantisFull) and MR-Hydra
+ (\numRankMrhydraFull); the other four models rank between \numRankChronosboltFull{} and
+-\numRankUnishapeFull{}, more than one critical difference behind RocketPFN (Nemenyi,
+-$\text{CD}=\numCdValueFull$; Friedman $p\numFriedmanPFull$).
++\numRankUnishapeFull{} (Friedman $p\numFriedmanPFull$). MOMENT-base, MOMENT-large and UniShape are more
++than one critical difference behind RocketPFN (Nemenyi, $\text{CD}=\numCdValueFull$); Chronos-Bolt
++(\numRankChronosboltFull) is just inside it.
+ 
+ \begin{figure}[t]
+ \centering
+@@ -131,7 +132,8 @@ labels per class and with full data; methods joined by a bar are not significant
+ models were undertrained. For every model and budget we swept the learning rate
+ ($3\times10^{-5}, 10^{-4}, 3\times10^{-4}$) and the training length (default and three times longer) of
+ the full fine-tune, and kept, per dataset, the setting with the best accuracy \emph{on the evaluation
+-split}. Every setting is trained on all training data of its budget, and the sweep uses one seed;
++split}. Every setting that enters the oracle is trained on all training data of its budget (full-data
++settings first fitted on an inner 80\% split were retrained on 100\%), and the sweep uses one seed;
+ choosing the maximum of six noisy scores biases the oracle upwards, in the foundation models' favour.
+ No selection rule that does not see the evaluation split can exceed it. It still trails the best baseline for every model at both budgets
+ (Table~\ref{tab:oracle}), and with full data the interval excludes zero for all five. For the best model,
+@@ -150,8 +152,8 @@ Chronos-Bolt by \numProbeRandChronosboltFullMean{}
+ (\numProbeRandUnishapeFullMean{}, $p=\numProbeRandUnishapeFullP$) the improvement is not distinguishable
+ from zero. Fine-tuning shows the same ordering. A Chronos-Bolt trained from scratch is
+ \numFtScratchChronosboltFullMean{} behind its fine-tuned counterpart and MOMENT-base
+-\numFtScratchMomentbaseFullMean{}. MantisV2 loses only \numFtScratchMantisFullMean{}
+-\ci{\numFtScratchMantisFullCiLo}{\numFtScratchMantisFullCiHi}: a small but significant effect.
++\numFtScratchMomentbaseFullMean{}. For MantisV2 the gap is \numFtScratchMantisFullMean{}
++\ci{\numFtScratchMantisFullCiLo}{\numFtScratchMantisFullCiHi}: small but significant.
+ 
+ The two models that gain least from pretraining, MantisV2 and UniShape, are the two whose random-weight
+ features are strongest (Table~\ref{tab:pretrain}). For them the architecture, not the pretrained
+@@ -180,11 +182,16 @@ well-tuned supervised baselines.
+ 
+ \section{Limitations}
+ 
+-Twenty datasets give limited power; the intervals above, not the point estimates, carry our claims.
++Twenty datasets give limited power; the corrected tests carry our claims and the intervals show their
++size.
+ Scores come from a held-out part of the training split; the official test splits are reserved for a
+ preregistered confirmatory study on a larger set of datasets. The from-scratch control exists for three
+ of the five models.
+ 
+ \bibliographystyle{plainnat}
+ \bibliography{refs}
++
++\appendix
++\section{All arms}\label{app:main}
++\input{generated/tab_main}
+ \end{document}
+[0m$ [0mls paper/generated/ && wc -l paper/main.tex paper/generated/*.tex paper/generated/provenance.md
+fig_cd.pdf
+fig_cost.pdf
+fig_delta.pdf
+numbers.tex
+provenance.md
+tab_main.tex
+tab_oracle.tex
+tab_pretrain.tex
+tab_stats_bestfm.tex
+tab_stats_full.tex
+tab_stats_pretrain.tex
+  197 paper/main.tex
+  314 paper/generated/numbers.tex
+   54 paper/generated/tab_main.tex
+   25 paper/generated/tab_oracle.tex
+   21 paper/generated/tab_pretrain.tex
+   19 paper/generated/tab_stats_bestfm.tex
+   33 paper/generated/tab_stats_full.tex
+   36 paper/generated/tab_stats_pretrain.tex
+  255 paper/generated/provenance.md
+  954 total
+> build · mimo-v2.6-pro
+[0m→ [0mRead paper/main.tex 
+[0m$ [0mmkdir -p /tmp/paperbuild_r3 && cp paper/main.tex paper/refs.bib /tmp/paperbuild_r3/ && cp -r paper/generated /tmp/paperbuild_r3/ && ls /tmp/texdeps 2>/dev/null | head -20
+algorithmicx.sty
+algorithm.sty
+algpseudocode.sty
+amsbsy.sty
+amsfonts.sty
+amsgen.sty
+amsmath.sty
+amsopn.sty
+amssymb.sty
+amstext.sty
+array.sty
+article.cls
+atbegshi-ltx.sty
+atbegshi.sty
+atveryend-ltx.sty
+atveryend.sty
+auxhook.sty
+balance.sty
+bigintcalc.sty
+bitset.sty
+> build · mimo-v2.6-pro
+Build recipe files are in place. Now building the PDF:
+[0m$ [0mTEXINPUTS=/tmp/texdeps: pdflatex -interaction=nonstopmode main.tex > pass1.log 2>&1; echo "pass1 exit: $?"; bibtex main > bibtex.log 2>&1; echo "bibtex exit: $?"; TEXINPUTS=/tmp/texdeps: pdflatex -interaction=nonstopmode main.tex > pass2.log 2>&1; echo "pass2 exit: $?"; TEXINPUTS=/tmp/texdeps: pdflatex -interaction=nonstopmode main.tex > pass3.log 2>&1; echo "pass3 exit: $?"
+pass1 exit: 0
+bibtex exit: 0
+pass2 exit: 0
+pass3 exit: 0
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/paperbuild_r3 && grep -c '^!' pass3.log; grep -i 'undefined\|multiply defined\|Rerun\|Warning' pass3.log | head -20; grep -i 'warning' bibtex.log | head; grep -E 'Overfull|Underfull' pass3.log | head -20
+0
+(/tmp/texdeps/atveryend-ltx.sty) (/tmp/texdeps/rerunfilecheck.sty
+[0m$ [0mcd /tmp/paperbuild_r3 && grep -E 'Output written|^!' pass3.log; pdfinfo main.pdf 2>/dev/null | grep Pages || python3 -c "import re;d=open('main.log',errors='ignore').read()" 2>/dev/null; grep -o 'newlabel{[^}]*}{{[^}]*}{[0-9]*}' main.aux | sed 's/\\newlabel/ /'
+Output written on main.pdf (6 pages, 257292 bytes).
+Pages:           6
+newlabel{tab:stats-full}{{1}{2}
+newlabel{fig:delta}{{1}{3}
+newlabel{tab:oracle}{{2}{4}
+newlabel{tab:pretrain}{{3}{4}
+newlabel{tab:main}{{4}{6}
+newlabel{app:main}{{A}{6}
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/paperbuild_r3 && grep -iE 'undefined|Overfull|Underfull|multiply' pass1.log pass2.log pass3.log | grep -v 'rerunfilecheck' | head -20; echo "---"; grep -c 'Overfull' pass3.log; grep -c 'Underfull' pass3.log; echo "---"; grep -i 'warning' bibtex.log; echo "bibtex done"
+pass1.log:Package natbib Warning: Citation `dempster2020rocket' on page 1 undefined on in
+pass1.log:Package natbib Warning: Citation `dempster2021minirocket' on page 1 undefined o
+pass1.log:Package natbib Warning: Citation `tan2022multirocket' on page 1 undefined on in
+pass1.log:Package natbib Warning: Citation `dempster2023hydra' on page 1 undefined on inp
+pass1.log:Package natbib Warning: Citation `middlehurst2024bakeoff' on page 1 undefined o
+pass1.log:Package natbib Warning: Citation `orourke2026rocketpfn' on page 1 undefined on 
+pass1.log:Package natbib Warning: Citation `goswami2024moment' on page 1 undefined on inp
+pass1.log:Package natbib Warning: Citation `feofanov2026mantis' on page 1 undefined on in
+pass1.log:Package natbib Warning: Citation `ansari2024chronos' on page 1 undefined on inp
+pass1.log:Package natbib Warning: Citation `liu2026unishape' on page 1 undefined on input
+pass1.log:Package natbib Warning: Citation `dau2019ucr' on page 1 undefined on input line
+pass1.log:Package natbib Warning: Citation `feofanov2026mantisv2' on page 1 undefined on 
+pass1.log:Package natbib Warning: Citation `goswami2024moment' on page 1 undefined on inp
+pass1.log:Package natbib Warning: Citation `ansari2024chronosbolt' on page 1 undefined on
+pass1.log:Package natbib Warning: Citation `liu2026unishape' on page 1 undefined on input
+pass1.log:Package natbib Warning: Citation `hu2022lora' on page 1 undefined on input line
+pass1.log:Package natbib Warning: Citation `hollmann2025tabpfn' on page 1 undefined on in
+pass1.log:LaTeX Warning: Reference `tab:main' on page 1 undefined on input line 68.
+pass1.log:LaTeX Warning: Reference `app:main' on page 1 undefined on input line 68.
+pass1.log:Package natbib Warning: Citation `dempster2023hydra' on page 2 undefined on inp
+---
+0
+0
+---
+bibtex done
+[0m$ [0mcd /tmp/paperbuild_r3 && for p in 4 5 6; do echo "=== page $p ==="; pdftotext -f $p -l $p main.pdf - 2>/dev/null | head -8; done
+=== page 4 ===
+Table 2: Oracle: the best of six learning-rate and training-length grid settings chosen on the held-out split
+itself (seed 0), minus the seed-0 best training-free arm. At full data only settings trained on 100% of the
+training pool enter, never the settings trained on an inner 80% of it. ∆ is the mean per-dataset accuracy
+difference with a 95% bootstrap CI; W/T/L counts datasets with ∆ > 0.01, |∆| ≤ 0.01, ∆ < −0.01. “–”
+marks a model and budget without grid cells.
+5 per class
+Model
+
+=== page 5 ===
+[2] Abdul Fatir Ansari, Lorenzo Stella, Caner Turkmen, Xiyuan Zhang, Pedro Mercado, Huibin Shen,
+Oleksandr Shchur, Syama Sundar Rangapuram, Sebastian Pineda Arango, Shubham Kapoor, Jasper
+Zschiegner, Danielle C. Maddix, Hao Wang, Michael W. Mahoney, Kari Torkkola, Andrew Gordon
+Wilson, Michael Bohlke-Schneider, and Yuyang Wang. Chronos-Bolt: A family of pretrained time series
+forecasting models. Model card, https://huggingface.co/amazon/chronos-bolt-base, 2024.
+[3] Andreas Auer, Daniel Klotz, Sebastinan Böck, and Sepp Hochreiter. Pre-trained forecasting models:
+Strong zero-shot feature extractors for time series classification, 2025.
+[4] Hoang Anh Dau, Anthony Bagnall, Kaveh Kamgar, Chin-Chia Michael Yeh, Yan Zhu, Shaghayegh
+=== page 6 ===
+Table 4: Mean accuracy on the held-out 30% of the TRAIN split (exploratory) and mean accuracy difference
+vs. RocketPFN, at 5 examples per class and with the full training split. Average over seeds, then datasets
+(n = 20 datasets at 5 per class, n = 20 with full data).
+5 per class
+
+Full data
+
+Arm
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/paperbuild_r3 && echo "pass3 undefined/warning:"; grep -iE 'undefined|multiply|Rerun' pass3.log | grep -v rerunfilecheck; echo "(none above = clean)"; for p in 4 5; do echo "=== page $p markers ==="; pdftotext -f $p -l $p main.pdf - 2>/dev/null | grep -nE '^(References|Limitations|[0-9]+ |A )' | head; done
+pass3 undefined/warning:
+(none above = clean)
+=== page 4 markers ===
+6:5 per class
+115:Limitations
+121:References
+=== page 5 markers ===
+37:A unified shape-aware foundation model for time series classification. In Proceedings of the AAAI
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/paperbuild_r3 && pdftotext -f 6 -l 6 main.pdf - 2>/dev/null | head -12; echo "---page4 body end---"; pdftotext -f 4 -l 4 main.pdf - 2>/dev/null | sed -n '105,135p'
+Table 4: Mean accuracy on the held-out 30% of the TRAIN split (exploratory) and mean accuracy difference
+vs. RocketPFN, at 5 examples per class and with the full training split. Average over seeds, then datasets
+(n = 20 datasets at 5 per class, n = 20 with full data).
+5 per class
+
+Full data
+
+Arm
+
+Acc.
+
+∆
+---page4 body end---
+Two recent studies apply the random-weight control to frozen time-series foundation models, on the UEA
+multivariate archive [13] and on large MONSTER datasets [14]. Both find that pretrained weights add
+little beyond the architecture, consistent with our probe results for MantisV2 and UniShape but not for
+Chronos-Bolt and MOMENT. We add full fine-tuning, a from-scratch control, a low-label regime, an oracle
+bound on tuning, and RocketPFN as the reference. Auer et al. [3] use frozen forecasting models as zero-shot
+feature extractors, and Xu et al. [19] report that specialised foundation models in several domains do not
+beat well-tuned supervised baselines.
+
+5
+
+Limitations
+
+Twenty datasets give limited power; the corrected tests carry our claims and the intervals show their size.
+Scores come from a held-out part of the training split; the official test splits are reserved for a preregistered
+confirmatory study on a larger set of datasets. The from-scratch control exists for three of the five models.
+
+References
+[1] Abdul Fatir Ansari, Lorenzo Stella, Caner Turkmen, Xiyuan Zhang, Pedro Mercado, Huibin Shen, Oleksandr Shchur, Syama Sundar Rangapuram, Sebastian Pineda Arango, Shubham Kapoor, Jasper Zschiegner, Danielle C. Maddix, Hao Wang, Michael W. Mahoney, Kari Torkkola, Andrew Gordon Wilson,
+Michael Bohlke-Schneider, and Yuyang Wang. Chronos: Learning the language of time series. Transactions on Machine Learning Research, 2024. URL https://openreview.net/forum?id=gerNCVqqtR.
+
+4
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/paperbuild_r3 && pdftotext -f 5 -l 5 main.pdf - 2>/dev/null | tail -15
+Learning Representations (ICLR), 2022.
+[13] Pinar Sungu Isiacik and Georgiana Ifrim. Random initialization as a baseline for time series foundation
+models, 2026.
+[14] Rishit Jain, Rishit Kar, Chetashri Bhadane, and Nilesh Patil. Big models, small gains: Frozen forecasters
+as classifiers on MONSTER, 2026.
+[15] Zhen Liu, Yucheng Wang, Boyuan Li, Junhao Zheng, Emadeldeen Eldele, Min Wu, and Qianli Ma.
+A unified shape-aware foundation model for time series classification. In Proceedings of the AAAI
+Conference on Artificial Intelligence, 2026.
+[16] Matthew Middlehurst, Patrick Schäfer, and Anthony Bagnall. Bake off redux: a review and experimental
+evaluation of recent time series classification algorithms. Data Mining and Knowledge Discovery, 38(4):
+1958–2031, 2024. doi: 10.1007/s10618-024-01022-1.
+
+5
+[0m$ [0mcd /tmp/paperbuild_r3 && pdftotext -f 6 -l 6 main.pdf - 2>/dev/null | sed -n '12,45p'
+∆
+
+Acc.
+
+∆
+
+MantisV2
+probe
+head
+LoRA
+full
+FT-TabPFN
+
+0.696
+0.682
+0.729
+0.735
+0.737
+
+-0.074
+-0.088
+-0.041
+-0.035
+-0.033
+
+0.848
+0.809
+0.873
+0.894
+0.892
+
+-0.068
+-0.107
+-0.043
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/paperbuild_r3 && pdftotext -f 6 -l 6 main.pdf - 2>/dev/null | sed -n '45,120p'
+-0.043
+-0.022
+-0.024
+
+Moment-base
+probe
+0.687
+head
+0.615
+LoRA
+0.712
+full
+0.712
+FT-TabPFN 0.711
+
+-0.083
+-0.156
+-0.058
+-0.058
+-0.060
+
+0.825
+0.695
+0.843
+0.858
+0.859
+
+-0.091
+-0.221
+-0.073
+-0.057
+-0.057
+
+Chronos-Bolt
+probe
+0.709
+head
+0.669
+LoRA
+0.710
+full
+0.694
+FT-TabPFN 0.697
+
+-0.062
+-0.101
+-0.060
+-0.076
+-0.073
+
+0.856
+0.776
+0.862
+0.873
+0.876
+
+-0.059
+-0.140
+-0.054
+-0.043
+-0.040
+
+Moment-Large
+probe
+0.695
+head
+0.638
+LoRA
+0.708
+full
+0.690
+FT-TabPFN 0.698
+
+-0.075
+-0.133
+-0.062
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/paperbuild_r3 && pdftotext -f 6 -l 6 main.pdf - 2>/dev/null | tail -30; echo "===="; pdftotext main.pdf - 2>/dev/null | grep -cE '^\[[0-9]+\]'
+MR-Hydra
+0.768
+RocketPFN
+0.770
+
+-0.002
+0.000
+
+0.896
+0.916
+
+-0.020
+0.000
+
+[17] Franco Martino O’Rourke, Ana Trisovic, and Dimitris Bertsimas. RocketPFN: Accurate time series
+classification via in-context learning, 2026.
+[18] Chang Wei Tan, Angus Dempster, Christoph Bergmeir, and Geoffrey I. Webb. MultiRocket: multiple
+pooling operators and transformations for fast and effective time series classification. Data Mining and
+Knowledge Discovery, 36(5):1623–1646, 2022. doi: 10.1007/s10618-022-00844-1.
+[19] Zongzhe Xu, Ritvik Gupta, Wenduo Cheng, Alexander Shen, Junhong Shen, Ameet Talwalkar, and
+Mikhail Khodak. Specialized foundation models struggle to beat supervised baselines. In International
+Conference on Learning Representations (ICLR), 2025.
+
+A
+
+All arms
+
+6
+
+====
+18
+> build · mimo-v2.6-pro
+Build is clean. Let me verify the visual layout of page 6 (appendix heading vs. float position) and then move to the fact-check:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -nE '\\newcommand' paper/generated/numbers.tex | wc -l; grep -oE '\\num[A-Za-z]+' paper/main.tex | sort -u > /tmp/used_macros.txt; grep -oE '\\num[A-Za-z]+' paper/generated/numbers.tex | sort -u > /tmp/def_macros.txt; comm -23 /tmp/used_macros.txt /tmp/def_macros.txt
+310
+[0m$ [0mcd /tmp/paperbuild_r3 && pdftoppm -f 6 -l 6 -r 60 -png main.pdf page6 && ls page6*
+page6-6.png
+> build · mimo-v2.6-pro
+[0m→ [0mRead /tmp/paperbuild_r3/page6-6.png 
+> build · mimo-v2.6-pro
+The appendix heading "A All arms" lands at the bottom of page 6, below both its table (floated to top) and references [17]–[19]. Noted as a layout issue. Now the fact-check sources:
+[0m→ [0mRead paper/generated/provenance.md 
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket/paper/generated && grep -nE 'Rank|CdValue|Friedman|NSeeds|FtScratch|BestFmStat|Spearman|FullStatMantis|OracleMantis|ProbeRand|RandomProbeMinus|GpuHours|Mrhydra' numbers.tex
+6:\newcommand{\numNSeeds}{3}
+9:\newcommand{\numFullDeltaMantisFiveMrhydra}{-0.033}
+11:\newcommand{\numFullDeltaMantisFullMrhydra}{-0.002}
+13:\newcommand{\numFullDeltaMomentbaseFiveMrhydra}{-0.056}
+15:\newcommand{\numFullDeltaMomentbaseFullMrhydra}{-0.037}
+17:\newcommand{\numFullDeltaChronosboltFiveMrhydra}{-0.074}
+19:\newcommand{\numFullDeltaChronosboltFullMrhydra}{-0.023}
+21:\newcommand{\numFullDeltaMomentlargeFiveMrhydra}{-0.078}
+23:\newcommand{\numFullDeltaMomentlargeFullMrhydra}{-0.049}
+25:\newcommand{\numFullDeltaUnishapeFiveMrhydra}{-0.066}
+27:\newcommand{\numFullDeltaUnishapeFullMrhydra}{-0.063}
+40:\newcommand{\numRandomProbeMinusMrhydraChronosboltFull}{-0.171}
+41:\newcommand{\numRandomProbeMinusMrhydraChronosboltFive}{-0.212}
+42:\newcommand{\numRandomProbeMinusMrhydraMantisFull}{-0.054}
+43:\newcommand{\numRandomProbeMinusMrhydraMantisFive}{-0.079}
+44:\newcommand{\numRandomProbeMinusMrhydraMomentbaseFull}{-0.120}
+45:\newcommand{\numRandomProbeMinusMrhydraMomentbaseFive}{-0.143}
+46:\newcommand{\numRandomProbeMinusMrhydraMomentlargeFull}{-0.127}
+47:\newcommand{\numRandomProbeMinusMrhydraMomentlargeFive}{-0.152}
+48:\newcommand{\numRandomProbeMinusMrhydraUnishapeFull}{-0.081}
+49:\newcommand{\numRandomProbeMinusMrhydraUnishapeFive}{-0.105}
+50:\newcommand{\numRandomProbeMinusMrhydraMean}{-0.124}
+56:\newcommand{\numGpuHoursProbe}{3.4}
+57:\newcommand{\numGpuHoursHead}{6.9}
+58:\newcommand{\numGpuHoursLora}{14.1}
+59:\newcommand{\numGpuHoursFull}{17.1}
+60:\newcommand{\numGpuHoursScratch}{6.4}
+61:\newcommand{\numGpuHoursGrid}{89.2}
+62:\newcommand{\numGpuHoursTuned}{4.0}
+63:\newcommand{\numGpuHoursProbeRandom}{5.2}
+64:\newcommand{\numGpuHoursRocketpfn}{7.9}
+65:\newcommand{\numGpuHoursTotal}{154.2}
+66:\newcommand{\numGpuHoursFtTabpfn}{2.1}
+67:\newcommand{\numMrhydraCpuCoreHours}{57.3}
+69:\newcommand{\numSpearmanBestFmNTrainFive}{-0.362}
+70:\newcommand{\numSpearmanBestFmNTrainFiveP}{0.117}
+72:\newcommand{\numSpearmanBestFmNTrainFull}{-0.192}
+73:\newcommand{\numSpearmanBestFmNTrainFullP}{0.418}
+74:\newcommand{\numBestFmStatFiveMean}{-0.001}
+75:\newcommand{\numBestFmStatFiveCiLo}{-0.026}
+76:\newcommand{\numBestFmStatFiveCiHi}{+0.026}
+77:\newcommand{\numBestFmStatFiveP}{1.000}
+78:\newcommand{\numBestFmStatFullMean}{-0.008}
+79:\newcommand{\numBestFmStatFullCiLo}{-0.024}
+80:\newcommand{\numBestFmStatFullCiHi}{+0.006}
+81:\newcommand{\numBestFmStatFullP}{1.000}
+82:\newcommand{\numFullStatMantisFiveRocketpfnMean}{-0.035}
+83:\newcommand{\numFullStatMantisFiveRocketpfnCiLo}{-0.063}
+84:\newcommand{\numFullStatMantisFiveRocketpfnCiHi}{-0.005}
+85:\newcommand{\numFullStatMantisFiveRocketpfnP}{0.133}
+86:\newcommand{\numFullStatMantisFiveMrhydraMean}{-0.033}
+87:\newcommand{\numFullStatMantisFiveMrhydraCiLo}{-0.072}
+88:\newcommand{\numFullStatMantisFiveMrhydraCiHi}{+0.005}
+89:\newcommand{\numFullStatMantisFiveMrhydraP}{0.185}
+90:\newcommand{\numFullStatMantisFullRocketpfnMean}{-0.022}
+91:\newcommand{\numFullStatMantisFullRocketpfnCiLo}{-0.047}
+92:\newcommand{\numFullStatMantisFullRocketpfnCiHi}{-0.003}
+93:\newcommand{\numFullStatMantisFullRocketpfnP}{0.185}
+94:\newcommand{\numFullStatMantisFullMrhydraMean}{-0.002}
+95:\newcommand{\numFullStatMantisFullMrhydraCiLo}{-0.022}
+96:\newcommand{\numFullStatMantisFullMrhydraCiHi}{+0.019}
+97:\newcommand{\numFullStatMantisFullMrhydraP}{0.679}
+102:\newcommand{\numFullStatMomentbaseFiveMrhydraMean}{-0.056}
+103:\newcommand{\numFullStatMomentbaseFiveMrhydraCiLo}{-0.095}
+104:\newcommand{\numFullStatMomentbaseFiveMrhydraCiHi}{-0.017}
+105:\newcommand{\numFullStatMomentbaseFiveMrhydraP}{0.085}
+110:\newcommand{\numFullStatMomentbaseFullMrhydraMean}{-0.037}
+111:\newcommand{\numFullStatMomentbaseFullMrhydraCiLo}{-0.061}
+112:\newcommand{\numFullStatMomentbaseFullMrhydraCiHi}{-0.013}
+113:\newcommand{\numFullStatMomentbaseFullMrhydraP}{0.075}
+118:\newcommand{\numFullStatChronosboltFiveMrhydraMean}{-0.074}
+119:\newcommand{\numFullStatChronosboltFiveMrhydraCiLo}{-0.118}
+120:\newcommand{\numFullStatChronosboltFiveMrhydraCiHi}{-0.037}
+121:\newcommand{\numFullStatChronosboltFiveMrhydraP}{0.012}
+126:\newcommand{\numFullStatChronosboltFullMrhydraMean}{-0.023}
+127:\newcommand{\numFullStatChronosboltFullMrhydraCiLo}{-0.047}
+128:\newcommand{\numFullStatChronosboltFullMrhydraCiHi}{-0.005}
+129:\newcommand{\numFullStatChronosboltFullMrhydraP}{0.139}
+134:\newcommand{\numFullStatMomentlargeFiveMrhydraMean}{-0.078}
+135:\newcommand{\numFullStatMomentlargeFiveMrhydraCiLo}{-0.124}
+136:\newcommand{\numFullStatMomentlargeFiveMrhydraCiHi}{-0.034}
+137:\newcommand{\numFullStatMomentlargeFiveMrhydraP}{0.018}
+142:\newcommand{\numFullStatMomentlargeFullMrhydraMean}{-0.049}
+143:\newcommand{\numFullStatMomentlargeFullMrhydraCiLo}{-0.092}
+144:\newcommand{\numFullStatMomentlargeFullMrhydraCiHi}{-0.018}
+145:\newcommand{\numFullStatMomentlargeFullMrhydraP}{0.063}
+150:\newcommand{\numFullStatUnishapeFiveMrhydraMean}{-0.066}
+151:\newcommand{\numFullStatUnishapeFiveMrhydraCiLo}{-0.119}
+152:\newcommand{\numFullStatUnishapeFiveMrhydraCiHi}{-0.020}
+153:\newcommand{\numFullStatUnishapeFiveMrhydraP}{0.139}
+158:\newcommand{\numFullStatUnishapeFullMrhydraMean}{-0.063}
+159:\newcommand{\numFullStatUnishapeFullMrhydraCiLo}{-0.090}
+160:\newcommand{\numFullStatUnishapeFullMrhydraCiHi}{-0.041}
+161:\newcommand{\numFullStatUnishapeFullMrhydraP}{0.006}
+162:\newcommand{\numFtScratchMantisFiveMean}{+0.011}
+163:\newcommand{\numFtScratchMantisFiveCiLo}{-0.016}
+164:\newcommand{\numFtScratchMantisFiveCiHi}{+0.037}
+165:\newcommand{\numFtScratchMantisFiveP}{0.167}
+166:\newcommand{\numFtScratchMantisFullMean}{+0.029}
+167:\newcommand{\numFtScratchMantisFullCiLo}{+0.013}
+168:\newcommand{\numFtScratchMantisFullCiHi}{+0.048}
+169:\newcommand{\numFtScratchMantisFullP}{0.006}
+170:\newcommand{\numFtScratchMomentbaseFiveMean}{+0.089}
+171:\newcommand{\numFtScratchMomentbaseFiveCiLo}{+0.046}
+172:\newcommand{\numFtScratchMomentbaseFiveCiHi}{+0.134}
+173:\newcommand{\numFtScratchMomentbaseFiveP}{0.003}
+174:\newcommand{\numFtScratchMomentbaseFullMean}{+0.068}
+175:\newcommand{\numFtScratchMomentbaseFullCiLo}{+0.029}
+176:\newcommand{\numFtScratchMomentbaseFullCiHi}{+0.115}
+177:\newcommand{\numFtScratchMomentbaseFullP}{0.003}
+178:\newcommand{\numFtScratchChronosboltFiveMean}{+0.197}
+179:\newcommand{\numFtScratchChronosboltFiveCiLo}{+0.121}
+180:\newcommand{\numFtScratchChronosboltFiveCiHi}{+0.274}
+181:\newcommand{\numFtScratchChronosboltFiveP}{<0.001}
+182:\newcommand{\numFtScratchChronosboltFullMean}{+0.273}
+183:\newcommand{\numFtScratchChronosboltFullCiLo}{+0.195}
+184:\newcommand{\numFtScratchChronosboltFullCiHi}{+0.349}
+185:\newcommand{\numFtScratchChronosboltFullP}{<0.001}
+186:\newcommand{\numProbeRandMantisFiveMean}{+0.007}
+187:\newcommand{\numProbeRandMantisFiveCiLo}{-0.027}
+188:\newcommand{\numProbeRandMantisFiveCiHi}{+0.041}
+189:\newcommand{\numProbeRandMantisFiveP}{0.619}
+190:\newcommand{\numProbeRandMantisFullMean}{+0.006}
+191:\newcommand{\numProbeRandMantisFullCiLo}{-0.027}
+192:\newcommand{\numProbeRandMantisFullCiHi}{+0.045}
+193:\newcommand{\numProbeRandMantisFullP}{0.619}
+194:\newcommand{\numProbeRandMomentbaseFiveMean}{+0.062}
+195:\newcommand{\numProbeRandMomentbaseFiveCiLo}{+0.024}
+196:\newcommand{\numProbeRandMomentbaseFiveCiHi}{+0.105}
+197:\newcommand{\numProbeRandMomentbaseFiveP}{0.022}
+198:\newcommand{\numProbeRandMomentbaseFullMean}{+0.049}
+199:\newcommand{\numProbeRandMomentbaseFullCiLo}{+0.012}
+200:\newcommand{\numProbeRandMomentbaseFullCiHi}{+0.092}
+201:\newcommand{\numProbeRandMomentbaseFullP}{0.047}
+202:\newcommand{\numProbeRandChronosboltFiveMean}{+0.153}
+203:\newcommand{\numProbeRandChronosboltFiveCiLo}{+0.093}
+204:\newcommand{\numProbeRandChronosboltFiveCiHi}{+0.214}
+205:\newcommand{\numProbeRandChronosboltFiveP}{0.002}
+206:\newcommand{\numProbeRandChronosboltFullMean}{+0.131}
+207:\newcommand{\numProbeRandChronosboltFullCiLo}{+0.093}
+208:\newcommand{\numProbeRandChronosboltFullCiHi}{+0.168}
+209:\newcommand{\numProbeRandChronosboltFullP}{0.001}
+210:\newcommand{\numProbeRandMomentlargeFiveMean}{+0.078}
+211:\newcommand{\numProbeRandMomentlargeFiveCiLo}{+0.039}
+212:\newcommand{\numProbeRandMomentlargeFiveCiHi}{+0.123}
+213:\newcommand{\numProbeRandMomentlargeFiveP}{0.013}
+214:\newcommand{\numProbeRandMomentlargeFullMean}{+0.083}
+215:\newcommand{\numProbeRandMomentlargeFullCiLo}{+0.039}
+216:\newcommand{\numProbeRandMomentlargeFullCiHi}{+0.140}
+217:\newcommand{\numProbeRandMomentlargeFullP}{<0.001}
+218:\newcommand{\numProbeRandUnishapeFiveMean}{+0.003}
+219:\newcommand{\numProbeRandUnishapeFiveCiLo}{-0.047}
+220:\newcommand{\numProbeRandUnishapeFiveCiHi}{+0.047}
+221:\newcommand{\numProbeRandUnishapeFiveP}{0.597}
+222:\newcommand{\numProbeRandUnishapeFullMean}{+0.010}
+223:\newcommand{\numProbeRandUnishapeFullCiLo}{-0.037}
+224:\newcommand{\numProbeRandUnishapeFullCiHi}{+0.051}
+225:\newcommand{\numProbeRandUnishapeFullP}{0.342}
+240:\newcommand{\numOracleMantisFullMean}{-0.017}
+241:\newcommand{\numOracleMantisFullCiLo}{-0.036}
+242:\newcommand{\numOracleMantisFullCiHi}{-0.002}
+243:\newcommand{\numOracleMantisFullWins}{4}
+244:\newcommand{\numOracleMantisFullTies}{5}
+245:\newcommand{\numOracleMantisFullLosses}{11}
+246:\newcommand{\numOracleMantisFullNdatasets}{20}
+247:\newcommand{\numOracleMantisFiveMean}{-0.035}
+248:\newcommand{\numOracleMantisFiveCiLo}{-0.080}
+249:\newcommand{\numOracleMantisFiveCiHi}{+0.011}
+250:\newcommand{\numOracleMantisFiveWins}{5}
+251:\newcommand{\numOracleMantisFiveTies}{2}
+252:\newcommand{\numOracleMantisFiveLosses}{13}
+253:\newcommand{\numOracleMantisFiveNdatasets}{20}
+296:\newcommand{\numFriedmanPFive}{<0.001}
+297:\newcommand{\numRankMantisFive}{4.33}
+298:\newcommand{\numRankMomentbaseFive}{4.53}
+299:\newcommand{\numRankChronosboltFive}{4.90}
+300:\newcommand{\numRankMomentlargeFive}{5.03}
+301:\newcommand{\numRankUnishapeFive}{3.98}
+302:\newcommand{\numRankMrhydraFive}{2.67}
+303:\newcommand{\numRankRocketpfnFive}{2.58}
+304:\newcommand{\numCdValueFive}{2.01}
+305:\newcommand{\numFriedmanPFull}{<0.001}
+306:\newcommand{\numRankMantisFull}{2.88}
+307:\newcommand{\numRankMomentbaseFull}{4.78}
+308:\newcommand{\numRankChronosboltFull}{4.40}
+309:\newcommand{\numRankMomentlargeFull}{4.95}
+310:\newcommand{\numRankUnishapeFull}{5.67}
+311:\newcommand{\numRankMrhydraFull}{2.92}
+312:\newcommand{\numRankRocketpfnFull}{2.40}
+313:\newcommand{\numCdValueFull}{2.01}
+314:\newcommand{\numCdValue}{2.01}
+> build · mimo-v2.6-pro
+Now the generated tables for the changed-sentence fact-check:
+[0m→ [0mRead paper/generated/tab_stats_full.tex 
+[0m→ [0mRead paper/generated/tab_main.tex 
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && head -n 1 runs/runlog.jsonl | cut -c1-700
+{"config": {"code_url": "https://github.com/qianlima-lab/UniShape", "family": "classification", "hf_repo": null, "name": "UniShape", "notes": "No HF repo (HF search empty). Checkpoints in GitHub repo pretrained_model_ckpt/ (finetune 56 MB, zeroshot 51 MB). No LICENSE file in repo: licence unknown, treat as all rights reserved until clarified.", "paper": "arXiv 2601.06429", "weights_url": "https://raw.githubusercontent.com/qianlima-lab/UniShape/main/pretrained_model_ckpt/unishape_checkpoint_finetune.pth"}, "config_hash": "70b4e675ba5f0c69", "cost": {}, "extra": {"available": true, "files_gb": 0.0564, "gated": false, "licence": null}, "git_commit": "8d15c03490b5e401f9bbe4f2d35249d0233cb019+dir
+> build · mimo-v2.6-pro
+Now I need to verify per-arm seed coverage in the run ledger. Checking the record schema first:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -m1 '"kind": "signal2"' runs/runlog.jsonl | cut -c1-1600
+{"config": {"arm": "grid", "budget": "fraction_1.0", "dataset": "ElectricDevices", "epoch_multiplier": 1, "experiment": "E1", "grad_ckpt": false, "heldout_frac": 0.3, "lr": 0.0001, "model": "mantisv2", "seed": 0}, "config_hash": "050c352b932ea291", "cost": {"cpu_cores": 40, "gpu_model": "NVIDIA GeForce RTX 2080 Ti", "hosted": false, "load_end": 13.6923828125, "load_start": 10.84375, "measure_errors": [], "other_pids_end": [], "other_pids_start": [], "peak_gpu_mem_mib": 648.12353515625, "shared": false, "torch_threads": 6, "wall_s": 49.61525024846196}, "extra": {"accuracy": 0.8901755696675383, "best_epoch": 9, "best_inner_val_accuracy": 0.9015212169735789, "device": "cuda", "epoch_times_s": [4.286417197436094, 3.447884563356638, 3.5251567028462887, 3.613988108932972, 3.778215531259775, 3.690180629491806, 3.60855820029974, 3.556717235594988, 3.6064650006592274, 3.702189300209284, 3.467594549059868], "epochs": 11, "initial_loss": 1.4794409806251525, "inner_val": {"frac": 0.2, "n_train": 5000, "n_val": 1249, "seed": 12890920802364397751}, "inner_val_accuracy": [0.6757405924739792, 0.8134507606084868, 0.8350680544435548, 0.8630904723779024, 0.8742994395516414, 0.8839071257005604, 0.8863090472377902, 0.8951160928742994, 0.9015212169735789, 0.8983186549239391, 0.899919935948759], "losses": [1.4794409806251525, 0.6431291465759277, 0.4564856029510498, 0.39888305296897886, 0.3285728519916534, 0.3125478603363037, 0.28338479278087614, 0.2633168015956879, 0.24684097168445587, 0.23887667317390443, 0.23469527952671052], "n_classes": 7, "n_heldout": 2677, "n_train": 6249, "recipe": {"batch
+> build · mimo-v2.6-pro
+Schema confirmed. Now aggregating seed coverage per arm × model × budget from the ledger (compact aggregates only):
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -o '"status": "[a-z]*"' runs/runlog.jsonl | sort | uniq -c; grep -o '"arm": "[a-z_-]*"' runs/runlog.jsonl | sort | uniq -c
+44 "status": "error"
+   8152 "status": "ok"
+    389 "status": "oom"
+    600 "arm": "ft_tabpfn"
+    730 "arm": "full"
+   1815 "arm": "grid"
+    609 "arm": "head"
+    644 "arm": "lora"
+     36 "arm": "meanvar"
+    156 "arm": "mr_hydra"
+     36 "arm": "pretrained"
+    639 "arm": "probe"
+    602 "arm": "probe_random"
+     36 "arm": "random"
+    156 "arm": "rocketpfn"
+    360 "arm": "scratch"
+     36 "arm": "shuffle"
+     36 "arm": "spectrum"
+    169 "arm": "tuned"
+> build · mimo-v2.6-pro
+Arms enumerated. Now the per-arm seed-set check (exceptions only, compact):
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && awk '{
+  line=$0
+  if (match(line, /"status": "[a-z]+"/)) { st = substr(line, RSTART+10, RLENGTH-11) } else { st = "none" }
+  if (st != "ok") next
+  if (match(line, /"arm": "[a-z_-]+"/)) arm = substr(line, RSTART+8, RLENGTH-9)
+  if (match(line, /"budget": "[a-z0-9._]+"/)) bud = substr(line, RSTART+10, RLENGTH-11)
+  if (match(line, /"model": "[a-z0-9_-]+"/)) mod = substr(line, RSTART+9, RLENGTH-10)
+  if (match(line, /"seed": [0-9]+/)) seed = substr(line, RSTART+8, RLENGTH-8)
+  key = arm "|" mod "|" bud
+  if (!(key SUBSEP seed in seen)) { seen[key, seed] = 1; cnt[key]++; slist[key] = slist[key] " " seed }
+} END {
+  for (k in cnt) {
+    ok3 = ((k SUBSEP 0) in seen) && ((k SUBSEP 1) in seen) && ((k SUBSEP 2) in seen)
+    n = cnt[k]
+    if (!ok3 || n != 3) print k, "seeds:" slist[k], "(n=" n ")"
+  }
+}' runs/runlog.jsonl | sort
+(no output)
+> build · mimo-v2.6-pro
+The status extraction was buggy (all lines skipped). Fixing the awk extraction:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && awk '{
+  line=$0
+  if (match(line, /"status": "[a-z]+"/)) { st = substr(line, RSTART, RLENGTH); gsub(/[^a-z]/, "", st) } else { st = "none" }
+  if (st != "ok") next
+  if (match(line, /"arm": "[a-z_-]+"/)) { arm = substr(line, RSTART, RLENGTH); gsub(/[" ]/, "", arm); sub(/^arm:/, "", arm) }
+  if (match(line, /"budget": "[a-z0-9._]+"/)) { bud = substr(line, RSTART, RLENGTH); gsub(/["]/, "", bud); sub(/^budget: /, "", bud) }
+  if (match(line, /"model": "[a-z0-9_-]+"/)) { mod = substr(line, RSTART, RLENGTH); gsub(/["]/, "", mod); sub(/^model: /, "", mod) }
+  if (match(line, /"seed": [0-9]+/)) { sd = substr(line, RSTART, RLENGTH); gsub(/[^0-9]/, "", sd) }
+  key = arm "|" mod "|" bud
+  if (!((key SUBSEP sd) in seen)) { seen[key, sd] = 1; cnt[key]++; slist[key] = slist[key] " " sd }
+} END {
+  for (k in cnt) {
+    ok3 = ((k SUBSEP 0) in seen) && ((k SUBSEP 1) in seen) && ((k SUBSEP 2) in seen)
+    if (!ok3 || cnt[k] != 3) print k, "seeds:" slist[k], "n=" cnt[k]
+  }
+}' runs/runlog.jsonl | sort
+(no output)
+> build · mimo-v2.6-pro
+Extraction still mangled. Writing it cleanly with fixed offsets:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && awk '{
+  line=$0
+  if (match(line, /"status": "[a-z]+"/)) { m = substr(line, RSTART, RLENGTH); st = substr(m, 12, length(m)-12) } else { st = "none" }
+  if (st != "ok") next
+  if (match(line, /"arm": "[a-z_-]+"/)) { m = substr(line, RSTART, RLENGTH); arm = substr(m, 9, length(m)-9) }
+  if (match(line, /"budget": "[a-z0-9._]+"/)) { m = substr(line, RSTART, RLENGTH); bud = substr(m, 12, length(m)-12) }
+  if (match(line, /"model": "[a-z0-9_-]+"/)) { m = substr(line, RSTART, RLENGTH); mod = substr(m, 11, length(m)-11) }
+  if (match(line, /"seed": [0-9]+"/)) { m = substr(line, RSTART, RLENGTH); sd = substr(m, 9, length(m)-8) }
+  key = arm "|" mod "|" bud
+  if (!((key SUBSEP sd) in seen)) { seen[key, sd] = 1; cnt[key]++; slist[key] = slist[key] " " sd }
+} END {
+  for (k in cnt) {
+    ok3 = ((k SUBSEP 0) in seen) && ((k SUBSEP 1) in seen) && ((k SUBSEP 2) in seen)
+    if (!ok3 || cnt[k] != 3) print k, "seeds:" slist[k], "n=" cnt[k]
+  }
+}' runs/runlog.jsonl | sort
+|chronos2| seeds:  n=1
+|chronos-bolt-base| seeds:  n=1
+|chronos-bolt-small| seeds:  n=1
+ft_tabpfn|chronos-bolt-base|fraction_1.0 seeds:  n=1
+ft_tabpfn|chronos-bolt-base|per_class_5 seeds:  n=1
+ft_tabpfn|mantisv2|fraction_1.0 seeds:  n=1
+ft_tabpfn|mantisv2|per_class_5 seeds:  n=1
+ft_tabpfn|moment-base|fraction_1.0 seeds:  n=1
+ft_tabpfn|moment-base|per_class_5 seeds:  n=1
+ft_tabpfn|moment-large|fraction_1.0 seeds:  n=1
+ft_tabpfn|moment-large|per_class_5 seeds:  n=1
+ft_tabpfn|unishape|fraction_1.0 seeds:  n=1
+ft_tabpfn|unishape|per_class_5 seeds:  n=1
+full|chronos-bolt-base|fraction_1.0 seeds:  n=1
+full|chronos-bolt-base|per_class_5 seeds:  n=1
+full|mantisv2|fraction_1.0 seeds:  n=1
+full|mantisv2|per_class_5 seeds:  n=1
+full|moment-base|fraction_1.0 seeds:  n=1
+full|moment-base|per_class_5 seeds:  n=1
+full|moment-large|fraction_1.0 seeds:  n=1
+full|moment-large|per_class_5 seeds:  n=1
+full|unishape|fraction_1.0 seeds:  n=1
+full|unishape|per_class_5 seeds:  n=1
+grid|chronos-bolt-base|fraction_1.0 seeds:  n=1
+grid|chronos-bolt-base|per_class_5 seeds:  n=1
+grid|mantisv2|fraction_1.0 seeds:  n=1
+grid|mantisv2|per_class_5 seeds:  n=1
+grid|moment-base|fraction_1.0 seeds:  n=1
+grid|moment-base|per_class_5 seeds:  n=1
+grid|moment-large|fraction_1.0 seeds:  n=1
+grid|moment-large|per_class_5 seeds:  n=1
+grid|unishape|fraction_1.0 seeds:  n=1
+grid|unishape|per_class_5 seeds:  n=1
+head|chronos-bolt-base|fraction_1.0 seeds:  n=1
+head|chronos-bolt-base|per_class_5 seeds:  n=1
+head|mantisv2|fraction_1.0 seeds:  n=1
+head|mantisv2|per_class_5 seeds:  n=1
+head|moment-base|fraction_1.0 seeds:  n=1
+head|moment-base|per_class_5 seeds:  n=1
+head|moment-large|fraction_1.0 seeds:  n=1
+head|moment-large|per_class_5 seeds:  n=1
+head|unishape|fraction_1.0 seeds:  n=1
+head|unishape|per_class_5 seeds:  n=1
+|inceptiontime| seeds:  n=1
+lora|chronos-bolt-base|fraction_1.0 seeds:  n=1
+lora|chronos-bolt-base|per_class_5 seeds:  n=1
+lora|mantisv2|fraction_1.0 seeds:  n=1
+lora|mantisv2|per_class_5 seeds:  n=1
+lora|moment-base|fraction_1.0 seeds:  n=1
+lora|moment-base|per_class_5 seeds:  n=1
+lora|moment-large|fraction_1.0 seeds:  n=1
+lora|moment-large|per_class_5 seeds:  n=1
+lora|unishape|fraction_1.0 seeds:  n=1
+lora|unishape|per_class_5 seeds:  n=1
+|mantis8m| seeds:  n=1
+|mantisv2| seeds:  n=1
+|masht| seeds:  n=1
+meanvar|mantisv2|fraction_1.0 seeds:  n=1
+meanvar|mantisv2|per_class_5 seeds:  n=1
+|minirocket| seeds:  n=1
+|moment-base| seeds:  n=1
+|moment-large| seeds:  n=1
+|moment-small| seeds:  n=1
+mr_hydra|mantisv2|fraction_1.0 seeds:  n=1
+mr_hydra|mantisv2|per_class_5 seeds:  n=1
+mr_hydra|none|fraction_1.0 seeds:  n=1
+mr_hydra|none|per_class_5 seeds:  n=1
+|mr_hydra| seeds:  n=1
+|nutime| seeds:  n=1
+pretrained|mantisv2|fraction_1.0 seeds:  n=1
+pretrained|mantisv2|per_class_5 seeds:  n=1
+probe|chronos-bolt-base|fraction_1.0 seeds:  n=1
+probe|chronos-bolt-base|per_class_5 seeds:  n=1
+probe|mantisv2|fraction_1.0 seeds:  n=1
+probe|mantisv2|per_class_5 seeds:  n=1
+probe|moment-base|fraction_1.0 seeds:  n=1
+probe|moment-base|per_class_5 seeds:  n=1
+probe|moment-large|fraction_1.0 seeds:  n=1
+probe|moment-large|per_class_5 seeds:  n=1
+probe_random|chronos-bolt-base|fraction_1.0 seeds:  n=1
+probe_random|chronos-bolt-base|per_class_5 seeds:  n=1
+probe_random|mantisv2|fraction_1.0 seeds:  n=1
+probe_random|mantisv2|per_class_5 seeds:  n=1
+probe_random|moment-base|fraction_1.0 seeds:  n=1
+probe_random|moment-base|per_class_5 seeds:  n=1
+probe_random|moment-large|fraction_1.0 seeds:  n=1
+probe_random|moment-large|per_class_5 seeds:  n=1
+probe_random|unishape|fraction_1.0 seeds:  n=1
+probe_random|unishape|per_class_5 seeds:  n=1
+probe|unishape|fraction_1.0 seeds:  n=1
+probe|unishape|per_class_5 seeds:  n=1
+|quant| seeds:  n=1
+random|mantisv2|fraction_1.0 seeds:  n=1
+random|mantisv2|per_class_5 seeds:  n=1
+|reverso| seeds:  n=1
+|reverso-small| seeds:  n=1
+rocketpfn|mantisv2|fraction_1.0 seeds:  n=1
+rocketpfn|mantisv2|per_class_5 seeds:  n=1
+rocketpfn|none|fraction_1.0 seeds:  n=1
+rocketpfn|none|per_class_5 seeds:  n=1
+|rocketpfn| seeds:  n=1
+scratch|chronos-bolt-base|fraction_1.0 seeds:  n=1
+scratch|chronos-bolt-base|per_class_5 seeds:  n=1
+scratch|mantisv2|fraction_1.0 seeds:  n=1
+scratch|mantisv2|per_class_5 seeds:  n=1
+scratch|moment-base|fraction_1.0 seeds:  n=1
+scratch|moment-base|per_class_5 seeds:  n=1
+|| seeds:  n=1
+shuffle|mantisv2|fraction_1.0 seeds:  n=1
+shuffle|mantisv2|per_class_5 seeds:  n=1
+spectrum|mantisv2|fraction_1.0 seeds:  n=1
+spectrum|mantisv2|per_class_5 seeds:  n=1
+|timesfm25| seeds:  n=1
+|toto| seeds:  n=1
+tuned|mantisv2|fraction_1.0 seeds:  n=1
+tuned|mantisv2|per_class_5 seeds:  n=1
+tuned|moment-base|fraction_1.0 seeds:  n=1
+tuned|moment-base|per_class_5 seeds:  n=1
+tuned|moment-large|fraction_1.0 seeds:  n=1
+tuned|moment-large|per_class_5 seeds:  n=1
+tuned|unishape|fraction_1.0 seeds:  n=1
+tuned|unishape|per_class_5 seeds:  n=1
+|unishape| seeds:  n=1
+> build · mimo-v2.6-pro
+Seed regex had a stray quote. Final aggregation:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && awk '{
+  line=$0
+  if (match(line, /"status": "[a-z]+"/)) { m = substr(line, RSTART, RLENGTH); st = substr(m, 12, length(m)-12) } else { st = "none" }
+  if (st != "ok") next
+  arm=""; bud=""; mod=""; sd=""
+  if (match(line, /"arm": "[a-z_-]+"/)) { m = substr(line, RSTART, RLENGTH); arm = substr(m, 9, length(m)-9) }
+  if (match(line, /"budget": "[a-z0-9._]+"/)) { m = substr(line, RSTART, RLENGTH); bud = substr(m, 12, length(m)-12) }
+  if (match(line, /"model": "[a-z0-9_-]+"/)) { m = substr(line, RSTART, RLENGTH); mod = substr(m, 11, length(m)-11) }
+  if (match(line, /"seed": [0-9]+/)) { m = substr(line, RSTART, RLENGTH); sd = substr(m, 9, length(m)-8) }
+  if (arm == "" || bud == "") next
+  key = arm "|" mod "|" bud
+  if (!((key SUBSEP sd) in seen)) { seen[key, sd] = 1; cnt[key]++; slist[key] = slist[key] " " sd }
+} END {
+  bad = 0
+  for (k in cnt) {
+    ok3 = ((k SUBSEP 0) in seen) && ((k SUBSEP 1) in seen) && ((k SUBSEP 2) in seen)
+    if (!ok3) { print "NOT-3-SEED:", k, "seeds:" slist[k]; bad++ }
+    else if (cnt[k] != 3) { print "EXTRA-SEEDS:", k, "seeds:" slist[k]; bad++ }
+  }
+  print "total (arm,model,budget) cells:", length(cnt), "| violations:", bad
+}' runs/runlog.jsonl | sort
+NOT-3-SEED: grid|chronos-bolt-base|fraction_1.0 seeds: 0
+NOT-3-SEED: grid|chronos-bolt-base|per_class_5 seeds: 0
+NOT-3-SEED: grid|mantisv2|fraction_1.0 seeds: 0
+NOT-3-SEED: grid|mantisv2|per_class_5 seeds: 0
+NOT-3-SEED: grid|moment-base|fraction_1.0 seeds: 0
+NOT-3-SEED: grid|moment-base|per_class_5 seeds: 0
+NOT-3-SEED: grid|moment-large|fraction_1.0 seeds: 0
+NOT-3-SEED: grid|moment-large|per_class_5 seeds: 0
+NOT-3-SEED: grid|unishape|fraction_1.0 seeds: 0
+NOT-3-SEED: grid|unishape|per_class_5 seeds: 0
+NOT-3-SEED: tuned|mantisv2|fraction_1.0 seeds: 0
+NOT-3-SEED: tuned|mantisv2|per_class_5 seeds: 0
+NOT-3-SEED: tuned|moment-base|fraction_1.0 seeds: 0
+NOT-3-SEED: tuned|moment-base|per_class_5 seeds: 0
+NOT-3-SEED: tuned|moment-large|fraction_1.0 seeds: 0
+NOT-3-SEED: tuned|moment-large|per_class_5 seeds: 0
+NOT-3-SEED: tuned|unishape|fraction_1.0 seeds: 0
+NOT-3-SEED: tuned|unishape|per_class_5 seeds: 0
+total (arm,model,budget) cells: 102 | violations: 18
+> build · mimo-v2.6-pro
+Ledger check is decisive: all reported arms (probe, probe_random, head, lora, full, ft_tabpfn, scratch, mr_hydra, rocketpfn) have exactly seeds {0,1,2} at both budgets; only `grid` and `tuned` are seed-0-only. Now hunting for unrounded rank values for the CD check:
+[0m✱ [0mGrep "4\.40|2\.40|2\.014|rank gap|unrounded" [90min experiments/reviews · 14 matches[0m
+[0m✱ [0mGrep "2\.014|rank" [90min reports · 7 matches[0m
+> build · mimo-v2.6-pro
+Let me check the r7 review's rank recomputation and fix3 §4 for unrounded rank values:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && sed -n '275,300p' experiments/reviews/phase1-signal2_r7.md
+"every arm ... 3 seeds", as the implementer flags for the fact-check. STRICT_OUTLOOK confirmed
+   pass: `missing_cells` (make_assets.py:1417) checks dataset coverage per (model, arm, budget) —
+   `sub = cells[(cells["arm"] == arm) & (cells["model"] == model) & (cells["budget"] == budget)]`
+   then `absent = sorted(expected - set(sub["dataset"]))`, with `expected` the dataset set — seed
+   counts are never examined, so a 2-seed `ft_tabpfn` arm passes; `--strict` exits 1 only while
+   `missing_cells` is non-empty (`if args.strict: print("error: --strict and missing cells");
+   return 1`).
+5. **fix3 §4 correction — CLOSED.** `aad84e9` appends only (24 insertions, 0 deletions; single
+   hunk at the end of `experiments/reviews/paper-assets_fix3.md`) a dated section
+   "## Correction 2026-11-28 (§4 average ranks)" that identifies §4's lists as the mirrored
+   `8 - rank` values, recomputes the true ranks read-only (k=7, N=20, CD=2.014 unchanged), and
+   states §4 is left as written with the paragraph as the correction of record. The mirror
+   arithmetic checks out against §4's tables (e.g. §4's RocketPFN 5.225 = 8 - 2.775;
+   UniShape 2.825 = 8 - 5.175). Nothing else in the file changed.
+7. **Gates — unaffected.** The three gate verdicts each filter on their own experiment tag in
+   `tor/signal/signal2_report.py`: `gate_e1` takes `row["experiment"] == "E1"` rows only,
+   `gate_e3` `row["experiment"] == "E3"` only, and `gate_e2` skips every row with
+   `row["experiment"] != "E2" or row["arm"] not in ("tuned", "full")` — so no E2b record can
+   enter any gate computation. E2b configs carry `experiment: "E2b"` inside the hashed key
+   (`_config_key` excludes only `grad_ckpt`), so they can never collide with or supersede an
+   E1/E2/E3 record; reuse of the seed-0 cells is read-only (skip, never rewrite). The addendum
+   is exploratory and changes no gate in `phase1-signal2.md`.
+
+### Tests (item 6)
+
+- Fast suite (`TOR_CACHE=/mnt5/home/hadar/tor-cache /mnt5/home/hadar/envs/tor/bin/python -m pytest
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && sed -n '90,175p' experiments/reviews/paper-assets_fix3.md
+Because `latexmk` is missing, `latexmk -pdf -interaction=nonstopmode main.tex` could not be run
+verbatim; the numbers above come from the equivalent `pdflatex`/`bibtex` sequence. No PDF was
+committed (the build tree is outside the repo).
+
+## 4. Critical-difference data and the 20-dataset selection
+
+`fig_cd.pdf` data, recomputed from `_cd_panel(cells, budget)` (seed-mean accuracy per dataset,
+ranks per dataset, average over the 20 common datasets; k = 7 methods, N = 20; α = 0.05, Nemenyi
+CD via the studentized range):
+
+**5 per class** — CD = 2.014, Friedman p = 0.00167
+
+| method | avg rank |
+|---|---|
+| Chronos-Bolt | 2.875 |
+| MOMENT-base | 3.400 |
+| MOMENT-large | 3.400 |
+| MantisV2 | 3.775 |
+| UniShape | 4.200 |
+| MR-Hydra | 5.125 |
+| RocketPFN | 5.225 |
+
+Within one CD of the best-ranked method (Chronos-Bolt): Chronos-Bolt, MOMENT-base, MOMENT-large,
+MantisV2, UniShape (all five FM arms). MR-Hydra (5.125) and RocketPFN (5.225) are not.
+
+**Full data** — CD = 2.014, Friedman p = 4.65e-07
+
+| method | avg rank |
+|---|---|
+| UniShape | 2.825 |
+| MOMENT-base | 2.975 |
+| MOMENT-large | 3.050 |
+| Chronos-Bolt | 3.475 |
+| MR-Hydra | 5.000 |
+| MantisV2 | 5.150 |
+| RocketPFN | 5.525 |
+
+Within one CD of the best-ranked method (UniShape): UniShape, MOMENT-base, MOMENT-large,
+Chronos-Bolt. MR-Hydra (5.000) and MantisV2 (5.150) exceed CD = 2.014; RocketPFN is last.
+
+**Selection of the 20 pilot datasets.** The list is `splits/pilot/datasets.json`, written by
+`tor/signal/split.py::write_all` via `choose_datasets(meta, n=20)`; `eligible()` also requires the
+metadata `archive == "UCR"`. The committed rule string is:
+
+> "UCR univariate (channels==1), equal length, no missing values, length >= 16, 2-10 classes,
+> ShapeletSim excluded. Order by sha256(f'{name}|signal-check|v1') ascending; accept a name if every
+> class has >= 8 members in the 70% pool; stop at 20."
+
+Mechanics: the 70% pool is the pool side of a frozen stratified 30% holdout of **TRAIN**
+(`holdout_split`, seed `sha256(f"{dataset}|signal-holdout|0.3")`); "every class has >= 8 members in
+the 70% pool" is `MIN_POOL_PER_CLASS = 8`; names are visited in `sha256(f"{name}|signal-check|v1")`
+ascending order and skipped with a recorded reason when a class is too small (e.g. Lightning7,
+FaceFour). The design spec (`docs/superpowers/specs/2026-11-24-phase1-pilot-design.md`, "Datasets")
+states the same rule: "`choose_datasets(meta, n=20)` with the signal rule (equal length, no
+missing, length ≥ 16, 2–10 classes, ≥ 8 per class in the pool, ShapeletSim excluded) … The list is
+committed before any run." `docs/phase1/decisions.md` adds no dataset-selection rule (it records
+venue, baselines, pilot models, TIGER and the TabPFN version only).
+
+## Verification
+
+- `python scripts/paper/make_assets.py --out paper/generated --strict` → exit 0, "wrote 9 files".
+- 20/20 `FullDelta*` == `FullStat*Mean`; `tab_main` full rows equal `tab_stats` full rows.
+- `tests/test_paper_assets.py`: 14 passed.
+- Full fast suite: `pytest -m "not slow and not network"` → 287 passed, 85 deselected (4 min 08 s).
+
+## Correction 2026-11-28 (§4 average ranks)
+
+§4's rank lists are inverted: they print the mirrored value `8 − rank`, not the average rank. In
+`fig_cd.pdf`, `numbers.tex` (`\numRank*`) and `provenance.md` a **lower** value is a **better** rank
+(rank 1 = most accurate on the dataset, ties averaged), so those three are correct and §4 is the
+only place with the inverted numbers. Recomputed read-only from `_cd_panel(cells, budget)` on the
+same run log (k = 7, N = 20, CD = 2.014, unchanged p-values):
+
+- **5 per class** — RocketPFN 2.775, MR-Hydra 2.875, UniShape 3.800, MantisV2 4.225,
+  MOMENT-base 4.600, MOMENT-large 4.600, Chronos-Bolt 5.125. RocketPFN is the best-ranked method;
+  every method except Chronos-Bolt is within one CD of it. §4's "best-ranked method (Chronos-Bolt)
+  ... all five FM arms" names the inverted opposite: its 2.875 for Chronos-Bolt is MR-Hydra's true
+  rank and 5.225 for RocketPFN is `8 − 2.775`, so the group it lists is the complement.
+- **Full data** — RocketPFN 2.475, MantisV2 2.850, MR-Hydra 3.000, Chronos-Bolt 4.525,
+  MOMENT-large 4.950, MOMENT-base 5.025, UniShape 5.175. RocketPFN is the best-ranked method, and
+  RocketPFN, MantisV2 and MR-Hydra are within one CD of it. §4's "best-ranked (UniShape) ... MR-Hydra
+  and MantisV2 exceed CD" is again the inverted reading (UniShape's 2.825 is `8 − 5.175`).
+
+Pairwise rank distances are unaffected by the reflection, so the CD value and every significance
+grouping that §4 reports as a set of distances hold; only the direction ("best"/"worst", and
+therefore which named group is within one CD of the best) is reversed. §4 is left as written rather
+> build · mimo-v2.6-pro
+These are pre-E2c (stale). Checking for a post-E2c review with unrounded ranks:
+[0m✱ [0mGrep "Chronos-Bolt 4\.|4\.39|4\.40|4\.41|2\.39|2\.40|2\.41" [90min experiments · 10 matches[0m
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && ls experiments/reviews/ | tail -15
+phase1-pilot_task5_impl.md
+phase1-signal2_diag1.md
+phase1-signal2_diag2.md
+phase1-signal2_fix1.md
+phase1-signal2_fix3.md
+phase1-signal2_fix4.md
+phase1-signal2_impl.md
+phase1-signal2_r1.md
+phase1-signal2_r2.md
+phase1-signal2_r3.md
+phase1-signal2_r4.md
+phase1-signal2_r5.md
+phase1-signal2_r6.md
+phase1-signal2_r7.md
+phase1-signal2_r8.md
+> build · mimo-v2.6-pro
+The unrounded ranks aren't recorded post-E2c, but they lie on a 0.025 lattice (per-dataset ranks with tie-averaging, N=20), so 4.40/2.40 must be exactly 4.400/2.400 → gap 2.000 < CD 2.014. One last ledger check for the oracle retrain sentence:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && awk '{
+  line=$0
+  if (match(line, /"status": "[a-z]+"/)) { m = substr(line, RSTART, RLENGTH); st = substr(m, 12, length(m)-12) } else { next }
+  if (st != "ok") next
+  if (match(line, /"arm": "[a-z_-]+"/)) { m = substr(line, RSTART, RLENGTH); arm = substr(m, 9, length(m)-9) }
+  if (arm != "grid") next
+  if (match(line, /"budget": "[a-z0-9._]+"/)) { m = substr(line, RSTART, RLENGTH); bud = substr(m, 12, length(m)-12) }
+  if (match(line, /"experiment": "[A-Za-z0-9]+"/)) { m = substr(line, RSTART, RLENGTH); ex = substr(m, 15, length(m)-15) }
+  hasiv = (index(line, "\"inner_val\"") > 0) ? "inner80" : "no-inner"
+  key = ex "|" bud "|" hasiv
+  cnt[key]++
+} END {
+  for (k in cnt) print k, cnt[k]
+}' runs/runlog.jsonl | sort
+"E1b|fraction_1.0|no-inner 120
+"E1b|per_class_5|no-inner 360
+"E1c|fraction_1.0|no-inner 480
+"E1|fraction_1.0|inner80 240
+"E1|per_class_5|no-inner 240
+"E2|fraction_1.0|inner80 240
+> build · mimo-v2.6-pro
+All checks confirm the revised text. Writing the review file:
+[0m← [0mWrite experiments/reviews/paper_r3.md
+Created file successfully: experiments/reviews/paper_r3.md
+> build · mimo-v2.6-pro
+One consistency fix — the detail list enumerates 14 claim-level checks over 11 changed sentences; aligning the FACTS line:
+[0m← [0mEdit experiments/reviews/paper_r3.md
+Index: experiments/reviews/paper_r3.md
+===================================================================
+--- experiments/reviews/paper_r3.md
++++ experiments/reviews/paper_r3.md
+@@ -56,10 +56,10 @@
+ - R13 ("it reaches parity and no more"): FIXED — "and reaches parity:".
+ - R10 (MR-Hydra citation), R11 ("published defaults"), R12 (related-work findings), R14 (stale
+   ranks in `paper-assets_fix3.md` §4 after E2c): OPEN — not addressed by this revision (per task).
+ 
+-FACTS: 11 checked (each changed sentence with a number, a significance claim, a ranking or a
+-universal quantifier); wrong: none. Detail:
++FACTS: 14 checked (claim-level checks over the 11 sentences changed in `55d1ee3` — each with a
++number, a significance claim, a ranking or a universal quantifier); wrong: none. Detail:
+ 
+ 1. "four of the five are significantly less accurate than RocketPFN with full data" — TRUE;
+    `tab_stats_full` full-data vs RocketPFN Holm p = 0.014 (MOMENT-base) / 0.018 (Chronos-Bolt) /
+    0.016 (MOMENT-large) / 0.006 (UniShape) < 0.05; MantisV2 p=0.185; all means negative.
+
+> build · mimo-v2.6-pro
+BUILD: pages 4 of body (body ends with §5 Limitations on p.4; References begin p.4, run pp.4–5 with [17]–[19] on p.6; appendix tab_main p.6; total PDF 6 pages); errors none (0 `^!`; no undefined refs/cites/macros; bibtex 0 warnings; 0 overfull/underfull boxes, none > 5pt)
+R2 ITEMS: fixed F1 F2 F3 R1 R2 R3 R4 R5 R6 R7 R8 R9 R13; open R10 R11 R12 R14
+FACTS: 14 checked; wrong: none

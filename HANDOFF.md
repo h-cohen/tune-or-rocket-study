@@ -1,51 +1,43 @@
-# Handoff — 2026-12-01 (session complete; resume only on the user's word)
+# Handoff — 2026-12-01 (paper v5 done; resume only on the user's word)
 
-Previous handoff (2026-11-28, resume task): superseded — its steps 0–4 are DONE, plus the authorized
-post-run, E2c and fact-check work of the 2026-11-30 session (`experiments/specs/orchestrator-resume.prompt.md`).
+Previous handoffs: 2026-11-28 resume task and the 2026-11-30 post-run/E2c/fact-check session — both
+DONE (details: `experiments/agent_logs/orchestrator.log`, `RESEARCH_STATE.md`, git log).
 
-## What was done (2026-11-30 → 12-01, branch phase1-pilot)
-- Post-run audit found E2b incomplete despite the chain's "ok": 33 UniShape cells non-ok + 12 derived
-  missing (recovery stages were skipped because the chain treated oom as done; a rerun without
-  `TOR_CACHE` had written 33 error records — records preserved, append-only).
-- Orchestrator ruling: classify technical (memory/environment); recover with the exact recipe via a
-  minimal reviewed planner change (`--retry-failed`, commit `da299e1`), never by editing runlog data.
-  Review r8 (`experiments/reviews/phase1-signal2_r8.md`): APPROVE.
-- E2c (spec addendum `6e5cdfc`): rerun of full seed-0 for moment-large/unishape (80 cells) producing
-  the derived ft_tabpfn seed-0 (80); older E2 seed-0 records superseded (latest-record rule), listed in
-  the generated provenance "Superseded `ok` records" section.
-- Chain `experiments/e2c-chain.sh` (PID log `experiments/pids/e2c-chain.pid`, status
-  `experiments/logs/e2c-chain.status`): E2b 800/800 primary + 160/160 derived; E2c 80/80 + 80/80.
-- Commits: `2d1a2d2` (E2b run records), `c13f708` (signal2 report), `6e5cdfc` (E2c addendum),
-  `da299e1` (retry path + E2c plan), `57c9754` (recovery+E2c run records + chain provenance),
-  `6657f51` (signal2 report), `a989831` (assets, `make_assets --strict` EXIT 0).
-- Fact-check r2 (`experiments/reviews/paper_r2.md`): BUILD ok (4 body pages, no errors); 58 facts,
-  3 wrong (CD sentence false for Chronos-Bolt after the E2c rank shift; seeds sentence ignores the
-  seed-0-only `tuned` retrain arm; "trained on all training data" false for the sweep's inner-80%
-  cells); 4 unverifiable in cited sources; 14 review items (3 major, 11 minor).
-- Docs updated: `RESEARCH_STATE.md`, `EXPERIMENT_MAP.md`, `experiments/SUMMARY.md`, `PAPER_EVIDENCE.md`
-  (missing-inputs section only — conclusions not rewritten).
-
-## Decision/question this task informs
-Whether the paper's claims hold with every arm at 3 seeds (yes with amendments) and whether the draft
-is ready for the user's submission decision after a main.tex pass.
+## State in one paragraph
+Phase 1 exploratory experiments are COMPLETE (E2b + recovery, E2c; every reported arm 3 seeds for all
+5 FMs; `make_assets --strict` exit 0; assets @ `a989831`, runs @ `57c9754`). The user authorized the
+paper pass on 2026-12-01: Claude revised `paper/main.tex` to v5 (`55d1ee3` + follow-up) per fact-check
+r2; fact-check r3 (`experiments/reviews/paper_r3.md`, mimo-v2.6-pro) found BUILD ok (4 body pages, 0
+LaTeX errors) and 0 wrong facts in the changed sentences; its 3 minor items were then fixed (not
+re-checked). `PAPER_EVIDENCE.md` claims matrix now holds the current numbers.
 
 ## Read first
-`RESEARCH_STATE.md`, `PAPER_EVIDENCE.md` (missing inputs), `experiments/reviews/paper_r2.md`,
-`paper/generated/provenance.md` (superseded-records section), `experiments/agent_logs/orchestrator.log`.
+`RESEARCH_STATE.md`, `PAPER_EVIDENCE.md` (claims matrix + "Missing inputs"),
+`experiments/reviews/paper_r3.md`, `paper/main.tex`, `paper/generated/provenance.md`.
 
-## Current blockers / open items (user decisions)
-- `paper/main.tex` was NOT edited (not authorized): the 3 wrong facts + 14 r2 items remain; C5's CD
-  sentence and the cost numbers (C11) are the material ones. Authorize the orchestrator's paper pass.
-- Submission decision for the workshop paper.
-- Prereg (TMLR) decisions: margin δ, dataset set, H1 framing, models; TabPFN v3.5 arm; TIGER;
-  Mantis corpus size; UEA HC2 convention.
-- Minor: `paper/refs.bib` editorial notes still print; `paper-assets_fix3.md` §4 stale ranks (one
-  record line to add when authorized).
+## Open items before submission (in order)
+1. r2 item 11: baseline configurations ("both at their published defaults") are not recorded. Delegate
+   an agent to record the exact MR-Hydra and RocketPFN configs/versions used into provenance (or the
+   sentence is reworded).
+2. r2 items 10 and 12 (citations): confirm `dempster2023hydra` supports the MultiRocket-Hydra variant
+   run; read the two related-work papers (`isiacik2026random`, `jain2026bigmodels`) and quote their
+   conclusions precisely. Remove the editorial notes that print from `paper/refs.bib`.
+3. r2 item 14: one record line in `experiments/reviews/paper-assets_fix3.md` §4 noting the E2c rerun
+   superseded its rank recomputation (agent; outside Claude's write scope).
+4. Optional: add C2's new fact (MOMENT-large significant at five per class, p 0.014/0.018) to the text.
+5. Final r4 spot check (build + full fact-check) after items 1–4, then the user's submission decision.
 
-## Expected deliverable / acceptance criteria (next session)
-main.tex updated per r2 and rebuilt (≤ 4 body pages, 0 wrong facts on a spot re-check); user's
-submission decision recorded.
+## User decisions pending
+Submission decision (workshop venue); prereg (TMLR) decisions: margin δ, dataset set, H1 framing,
+models; TabPFN v3.5 arm; TIGER; Mantis corpus size; UEA HC2 convention.
+
+## How to run agents (unchanged)
+`opencode run --auto -m <slug from AGENT_ROUTING.md> --title <t> -f <prompt file> "Follow the
+attached instructions exactly." > experiments/logs/<t>.out 2>&1`, detached with nohup for long jobs;
+reviewer for paper fact-checks: `opencode-go/mimo-v2.6-pro`; template prompt
+`experiments/specs/next-04-paper-factcheck.prompt.md` (r3 prompt pattern: verify previous round's
+items + changed sentences).
 
 ## Escalate/stop if
-Any fact-check re-run finds a claim contradicted that cannot be fixed by quoting the current assets;
-any request to read the official test split; any new experiment (needs a spec + authorization).
+A fact-check finds a claim contradicted that cannot be fixed by quoting current assets; any request to
+read the official test split; any new experiment (needs a spec + user authorization).
