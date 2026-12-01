@@ -4,15 +4,14 @@ Exploratory data. Accuracy on the held-out 30% of the TRAIN split only; the offi
 
 ## Counts
 
-- signal2 cells (deduplicated): 3615
-- Ok cells with accuracy: 3515
+- signal2 cells (deduplicated): 3707
+- Ok cells with accuracy: 3644
 - Ok cells without accuracy: 0
 - Datasets: 20 (Car, DistalPhalanxOutlineAgeGroup, ElectricDevices, FreezerRegularTrain, GunPoint, GunPointAgeSpan, HandOutlines, Lightning2, MiddlePhalanxOutlineAgeGroup, MixedShapesRegularTrain, ScreenType, SemgHandGenderCh2, SemgHandSubjectCh2, ToeSegmentation2, TwoLeadECG, TwoPatterns, UWaveGestureLibraryAll, UWaveGestureLibraryX, UWaveGestureLibraryZ, WormsTwoClass)
-- Cells by experiment: {'E1': 560, 'E1b': 507, 'E1c': 480, 'E2': 520, 'E2b': 948, 'E3': 600}
+- Cells by experiment: {'E1': 560, 'E1b': 507, 'E1c': 480, 'E2': 600, 'E2b': 960, 'E3': 600}
 - Failed/missing cells by status:
-  - error: 33
-  - oom: 67
-- OOM-accumulation recovered cells: 81 (extra.oom_accum; stage-split micro-batching: per-row stages per chunk, batch-coupled stages and the head full-batch; chunked stages redraw dropout masks)
+  - oom: 63
+- OOM-accumulation recovered cells: 85 (extra.oom_accum; stage-split micro-batching: per-row stages per chunk, batch-coupled stages and the head full-batch; chunked stages redraw dropout masks)
 
 ## E2 model status
 
@@ -59,10 +58,14 @@ Exploratory data. Accuracy on the held-out 30% of the TRAIN split only; the offi
 | E1c | moment-large | grid | fraction_1.0 | rocketpfn | -0.0695 | 0.0938 | 2 | 4 | 14 | 20 |
 | E1c | unishape | grid | fraction_1.0 | mr_hydra | -0.0517 | 0.0455 | 0 | 5 | 15 | 20 |
 | E1c | unishape | grid | fraction_1.0 | rocketpfn | -0.0715 | 0.0688 | 0 | 3 | 17 | 20 |
-| E2 | moment-large | full | fraction_1.0 | mr_hydra | -0.0429 | 0.0734 | 2 | 6 | 12 | 20 |
-| E2 | moment-large | full | fraction_1.0 | rocketpfn | -0.0628 | 0.0851 | 1 | 6 | 13 | 20 |
-| E2 | moment-large | full | per_class_5 | mr_hydra | -0.0686 | 0.1091 | 3 | 2 | 15 | 20 |
-| E2 | moment-large | full | per_class_5 | rocketpfn | -0.0712 | 0.1208 | 6 | 2 | 12 | 20 |
+| E2 | moment-large | ft_tabpfn | fraction_1.0 | mr_hydra | -0.0464 | 0.0746 | 1 | 7 | 12 | 20 |
+| E2 | moment-large | ft_tabpfn | fraction_1.0 | rocketpfn | -0.0663 | 0.0874 | 0 | 7 | 13 | 20 |
+| E2 | moment-large | ft_tabpfn | per_class_5 | mr_hydra | -0.0729 | 0.1080 | 4 | 2 | 14 | 20 |
+| E2 | moment-large | ft_tabpfn | per_class_5 | rocketpfn | -0.0755 | 0.1193 | 6 | 0 | 14 | 20 |
+| E2 | moment-large | full | fraction_1.0 | mr_hydra | -0.0483 | 0.0738 | 1 | 6 | 13 | 20 |
+| E2 | moment-large | full | fraction_1.0 | rocketpfn | -0.0682 | 0.0864 | 0 | 7 | 13 | 20 |
+| E2 | moment-large | full | per_class_5 | mr_hydra | -0.0750 | 0.1089 | 4 | 2 | 14 | 20 |
+| E2 | moment-large | full | per_class_5 | rocketpfn | -0.0775 | 0.1198 | 5 | 2 | 13 | 20 |
 | E2 | moment-large | grid | fraction_1.0 | mr_hydra | -0.0804 | 0.0962 | 1 | 3 | 16 | 20 |
 | E2 | moment-large | grid | fraction_1.0 | rocketpfn | -0.1002 | 0.1147 | 1 | 4 | 15 | 20 |
 | E2 | moment-large | probe | fraction_1.0 | mr_hydra | -0.0440 | 0.0939 | 2 | 6 | 12 | 20 |
@@ -73,6 +76,10 @@ Exploratory data. Accuracy on the held-out 30% of the TRAIN split only; the offi
 | E2 | moment-large | tuned | fraction_1.0 | rocketpfn | -0.0829 | 0.1057 | 1 | 3 | 16 | 20 |
 | E2 | moment-large | tuned | per_class_5 | mr_hydra | -0.1419 | 0.1681 | 4 | 1 | 15 | 20 |
 | E2 | moment-large | tuned | per_class_5 | rocketpfn | -0.1445 | 0.1675 | 3 | 2 | 15 | 20 |
+| E2 | unishape | ft_tabpfn | fraction_1.0 | mr_hydra | -0.0293 | 0.0698 | 6 | 4 | 10 | 20 |
+| E2 | unishape | ft_tabpfn | fraction_1.0 | rocketpfn | -0.0492 | 0.0804 | 4 | 4 | 12 | 20 |
+| E2 | unishape | ft_tabpfn | per_class_5 | mr_hydra | -0.0925 | 0.1482 | 4 | 2 | 14 | 20 |
+| E2 | unishape | ft_tabpfn | per_class_5 | rocketpfn | -0.0951 | 0.1205 | 2 | 2 | 16 | 20 |
 | E2 | unishape | full | fraction_1.0 | mr_hydra | -0.0501 | 0.0503 | 1 | 5 | 14 | 20 |
 | E2 | unishape | full | fraction_1.0 | rocketpfn | -0.0699 | 0.0775 | 1 | 4 | 15 | 20 |
 | E2 | unishape | full | per_class_5 | mr_hydra | -0.0630 | 0.1219 | 3 | 5 | 12 | 20 |
@@ -107,22 +114,22 @@ Exploratory data. Accuracy on the held-out 30% of the TRAIN split only; the offi
 | E2b | moment-large | probe | fraction_1.0 | rocketpfn | -0.0641 | 0.0874 | 1 | 6 | 13 | 20 |
 | E2b | moment-large | probe | per_class_5 | mr_hydra | -0.0715 | 0.1221 | 5 | 2 | 13 | 20 |
 | E2b | moment-large | probe | per_class_5 | rocketpfn | -0.0734 | 0.1189 | 4 | 2 | 14 | 20 |
-| E2b | unishape | ft_tabpfn | fraction_1.0 | mr_hydra | -0.0343 | 0.0755 | 4 | 4 | 7 | 15 |
-| E2b | unishape | ft_tabpfn | fraction_1.0 | rocketpfn | -0.0584 | 0.0891 | 3 | 3 | 9 | 15 |
-| E2b | unishape | ft_tabpfn | per_class_5 | mr_hydra | -0.1140 | 0.1687 | 3 | 1 | 15 | 19 |
-| E2b | unishape | ft_tabpfn | per_class_5 | rocketpfn | -0.1149 | 0.1684 | 2 | 0 | 17 | 19 |
-| E2b | unishape | full | fraction_1.0 | mr_hydra | -0.0666 | 0.0790 | 1 | 2 | 12 | 15 |
-| E2b | unishape | full | fraction_1.0 | rocketpfn | -0.0908 | 0.0933 | 1 | 3 | 11 | 15 |
-| E2b | unishape | full | per_class_5 | mr_hydra | -0.0673 | 0.1359 | 7 | 2 | 10 | 19 |
-| E2b | unishape | full | per_class_5 | rocketpfn | -0.0681 | 0.1323 | 6 | 0 | 13 | 19 |
-| E2b | unishape | head | fraction_1.0 | mr_hydra | -0.0571 | 0.0839 | 4 | 1 | 14 | 19 |
-| E2b | unishape | head | fraction_1.0 | rocketpfn | -0.0780 | 0.1003 | 2 | 3 | 14 | 19 |
+| E2b | unishape | ft_tabpfn | fraction_1.0 | mr_hydra | -0.0292 | 0.0695 | 6 | 4 | 10 | 20 |
+| E2b | unishape | ft_tabpfn | fraction_1.0 | rocketpfn | -0.0494 | 0.0798 | 4 | 3 | 13 | 20 |
+| E2b | unishape | ft_tabpfn | per_class_5 | mr_hydra | -0.1147 | 0.1642 | 3 | 1 | 16 | 20 |
+| E2b | unishape | ft_tabpfn | per_class_5 | rocketpfn | -0.1166 | 0.1641 | 2 | 0 | 18 | 20 |
+| E2b | unishape | full | fraction_1.0 | mr_hydra | -0.0696 | 0.0689 | 1 | 2 | 17 | 20 |
+| E2b | unishape | full | fraction_1.0 | rocketpfn | -0.0899 | 0.0828 | 1 | 3 | 16 | 20 |
+| E2b | unishape | full | per_class_5 | mr_hydra | -0.0681 | 0.1323 | 7 | 2 | 11 | 20 |
+| E2b | unishape | full | per_class_5 | rocketpfn | -0.0700 | 0.1290 | 6 | 0 | 14 | 20 |
+| E2b | unishape | head | fraction_1.0 | mr_hydra | -0.0579 | 0.0817 | 4 | 1 | 15 | 20 |
+| E2b | unishape | head | fraction_1.0 | rocketpfn | -0.0780 | 0.0977 | 2 | 3 | 15 | 20 |
 | E2b | unishape | head | per_class_5 | mr_hydra | -0.0952 | 0.1354 | 2 | 1 | 17 | 20 |
 | E2b | unishape | head | per_class_5 | rocketpfn | -0.0973 | 0.1413 | 2 | 2 | 16 | 20 |
-| E2b | unishape | lora | fraction_1.0 | mr_hydra | -0.0528 | 0.0634 | 1 | 3 | 11 | 15 |
-| E2b | unishape | lora | fraction_1.0 | rocketpfn | -0.0766 | 0.0840 | 2 | 2 | 11 | 15 |
-| E2b | unishape | lora | per_class_5 | mr_hydra | -0.0705 | 0.1172 | 2 | 5 | 12 | 19 |
-| E2b | unishape | lora | per_class_5 | rocketpfn | -0.0711 | 0.1188 | 5 | 1 | 13 | 19 |
+| E2b | unishape | lora | fraction_1.0 | mr_hydra | -0.0518 | 0.0587 | 2 | 3 | 15 | 20 |
+| E2b | unishape | lora | fraction_1.0 | rocketpfn | -0.0719 | 0.0771 | 2 | 2 | 16 | 20 |
+| E2b | unishape | lora | per_class_5 | mr_hydra | -0.0701 | 0.1141 | 2 | 5 | 13 | 20 |
+| E2b | unishape | lora | per_class_5 | rocketpfn | -0.0722 | 0.1157 | 5 | 1 | 14 | 20 |
 | E2b | unishape | probe | fraction_1.0 | mr_hydra | -0.0707 | 0.0810 | 2 | 2 | 16 | 20 |
 | E2b | unishape | probe | fraction_1.0 | rocketpfn | -0.0909 | 0.1033 | 1 | 3 | 16 | 20 |
 | E2b | unishape | probe | per_class_5 | mr_hydra | -0.1024 | 0.1632 | 3 | 1 | 16 | 20 |
@@ -177,8 +184,8 @@ Exploratory data. Accuracy on the held-out 30% of the TRAIN split only; the offi
 
 | model | arm | budget | mean Δ vs rocketpfn | n datasets |
 |---|---|---|---:|---:|
-| moment-large | full | fraction_1.0 | -0.0628 | 20 |
-| moment-large | full | per_class_5 | -0.0712 | 20 |
+| moment-large | full | fraction_1.0 | -0.0682 | 20 |
+| moment-large | full | per_class_5 | -0.0775 | 20 |
 | moment-large | tuned | fraction_1.0 | -0.0829 | 20 |
 | moment-large | tuned | per_class_5 | -0.1445 | 20 |
 | unishape | full | fraction_1.0 | -0.0699 | 20 |
@@ -420,11 +427,13 @@ Covers E1, E2, E1b and E1c at both budgets. At fraction_1.0 only full-data grid 
 | E1c | moment-base | grid | 5.7252 | 2318.6201 | 120 |
 | E1c | moment-large | grid | 17.2688 | 7326.9619 | 120 |
 | E1c | unishape | grid | 9.3899 | 8948.4873 | 120 |
-| E2 | moment-large | full | 2.1030 | 8544.5396 | 40 |
+| E2 | moment-large | ft_tabpfn | 0.1007 | missing: unmeasured | 40 |
+| E2 | moment-large | full | 2.0120 | 7326.9619 | 40 |
 | E2 | moment-large | grid | 17.2933 | 8541.3325 | 120 |
 | E2 | moment-large | probe | 0.3621 | 2365.8555 | 40 |
 | E2 | moment-large | tuned | 1.5001 | 8544.5396 | 40 |
-| E2 | unishape | full | 1.0125 | 10254.4346 | 46 |
+| E2 | unishape | ft_tabpfn | 0.0424 | missing: unmeasured | 40 |
+| E2 | unishape | full | 1.1791 | 9867.2646 | 46 |
 | E2 | unishape | grid | 8.7904 | 10211.9263 | 150 |
 | E2 | unishape | probe | 0.1565 | 9328.1841 | 40 |
 | E2 | unishape | tuned | 1.5772 | 10254.4346 | 44 |
@@ -433,10 +442,10 @@ Covers E1, E2, E1b and E1c at both budgets. At fraction_1.0 only full-data grid 
 | E2b | moment-large | head | 2.6497 | 2184.0503 | 120 |
 | E2b | moment-large | lora | 5.5993 | 4276.5664 | 120 |
 | E2b | moment-large | probe | 0.6424 | 2365.8555 | 80 |
-| E2b | unishape | ft_tabpfn | 0.0883 | missing: unmeasured | 68 |
-| E2b | unishape | full | 0.8691 | 6165.2988 | 80 |
-| E2b | unishape | head | 0.8551 | 9941.4385 | 120 |
-| E2b | unishape | lora | 0.8670 | 5247.6230 | 120 |
+| E2b | unishape | ft_tabpfn | 0.1008 | missing: unmeasured | 80 |
+| E2b | unishape | full | 1.9563 | 8948.4873 | 80 |
+| E2b | unishape | head | 1.0600 | 9941.4385 | 120 |
+| E2b | unishape | lora | 2.1999 | 7996.5435 | 120 |
 | E2b | unishape | probe | 0.1939 | 9328.1841 | 80 |
 | E3 | chronos-bolt-base | probe_random | 1.4093 | 1968.9609 | 120 |
 | E3 | mantisv2 | probe_random | 0.5652 | 558.4448 | 120 |
@@ -447,5 +456,5 @@ Covers E1, E2, E1b and E1c at both budgets. At fraction_1.0 only full-data grid 
 ## Gate verdicts (fixed thresholds, mechanical)
 
 - **E1:** FAIL (mean Δ -0.0805 vs threshold -0.011; 1 wins > +0.01, need 8)
-- **E2:** FAIL (best mean Δ -0.0628 vs threshold -0.005)
+- **E2:** FAIL (best mean Δ -0.0656 vs threshold -0.005)
 - **E3:** PASS (gap spread 0.1354 vs +0.050; random-init probe minus mr_hydra mean -0.1243, tolerance ±0.020)
