@@ -1,0 +1,4 @@
+stage2_verify_e2b: e2b_primary_ok=800/800 e2b_derived_ok=160/160 e2c_full_seed0_ok=80/80 e2c_derived_seed0_ok=0/80 (retry plan: plan (retry-failed): 0 primary cell(s), 0 derived ft_tabpfn record(s))
+stage4_verify_e2c: e2b_primary_ok=800/800 e2b_derived_ok=160/160 e2c_full_seed0_ok=74/80 e2c_derived_seed0_ok=74/80
+stage6_verify: e2b_primary_ok=800/800 e2b_derived_ok=160/160 e2c_full_seed0_ok=80/80 e2c_derived_seed0_ok=80/80
+ok
