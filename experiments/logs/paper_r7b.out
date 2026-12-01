@@ -1,0 +1,1017 @@
+[0m
+> build · mimo-v2.6-pro
+[0m→ [0mRead experiments/reviews/paper-assets_fix3.md 
+[0m$ [0mls -la paper/ && wc -l paper/main.tex
+total 64
+drwxrwxr-x  3 hadar hadar  4096 Dec  2 01:50 .
+drwxrwxr-x 19 hadar hadar  4096 Dec  1 21:22 ..
+-rw-rw-r--  1 hadar hadar 10261 Dec  1 21:47 baseline_configs.md
+drwxrwxr-x  2 hadar hadar  4096 Dec  2 00:56 generated
+-rw-rw-r--  1 hadar hadar  2344 Nov 27 07:34 main.log
+-rw-rw-r--  1 hadar hadar 13973 Dec  2 01:50 main.tex
+-rw-rw-r--  1 hadar hadar  8701 Nov 28 05:42 refs.bib
+-rw-rw-r--  1 hadar hadar  7847 Nov 26 18:22 refs_check.md
+200 paper/main.tex
+> build · mimo-v2.6-pro
+[0m✱ [0mGrep "Spearman|spearman|tab:stats|todo" [90min paper/main.tex · 4 matches[0m
+[0m$ [0mls /tmp/paperbuild2 2>/dev/null | head -30; ls ~/.cache/tectonic/bundles/data 2>/dev/null | head; which pdflatex bibtex latexmk
+bib.log
+generated
+main.aux
+main.bbl
+main.blg
+main.log
+main.out
+main.pdf
+main.tex
+p1.log
+p2.log
+p3.log
+refs.bib
+6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c
+6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c.index
+https,58,,47,,47,relay.fullyjustified.net,47,default_bundle_v33.tar.prefetch
+/usr/bin/pdflatex
+/usr/bin/bibtex
+> build · mimo-v2.6-pro
+[0m$ [0mhead -5 /tmp/paperbuild2/main.log /tmp/paperbuild2/p1.log 2>/dev/null; find /tmp/opencode /tmp/paperbuild2 -name 'xcolor.sty' -o -name '*.sty' 2>/dev/null | head; ls /tmp/opencode 2>/dev/null
+==> /tmp/paperbuild2/main.log <==
+This is pdfTeX, Version 3.141592653-2.6-1.40.22 (TeX Live 2022/dev/Debian) (preloaded format=pdflatex 2024.11.18)  27 NOV 2026 07:55
+entering extended mode
+ restricted \write18 enabled.
+ %&-line parsing enabled.
+**main.tex
+
+==> /tmp/paperbuild2/p1.log <==
+This is pdfTeX, Version 3.141592653-2.6-1.40.22 (TeX Live 2022/dev/Debian) (preloaded format=pdflatex)
+ restricted \write18 enabled.
+entering extended mode
+(./main.tex
+LaTeX2e <2021-11-15> patch level 1
+/tmp/opencode/paper_r6_build/xcolor.sty
+/tmp/opencode/paper_r6_build/infwarerr.sty
+/tmp/opencode/paper_r6_build/pdftexcmds.sty
+/tmp/opencode/paper_r6_build/booktabs.sty
+/tmp/opencode/paperbuild_r7/sty/xcolor.sty
+/tmp/opencode/paperbuild_r7/sty/infwarerr.sty
+/tmp/opencode/paperbuild_r7/sty/pdftexcmds.sty
+/tmp/opencode/paperbuild_r7/sty/booktabs.sty
+/tmp/opencode/paperbuild/nameref.sty
+/tmp/opencode/paperbuild/xr-hyper.sty
+2402.03885v3.pdf
+2402.03885v3.txt
+2403.07815v3.pdf
+2403.07815v3.txt
+agg_complete
+agg_partial
+agg_test
+a.html
+analyze_e2b.py
+arx.xml
+assemble_h3.py
+assets_after
+assets_after2
+assets_before
+assets_check
+assets_check2
+assets_now
+asym_probe.py
+bag.html
+bag.xml
+bake.pdf
+bake.txt
+baseline_check.log
+baseline_check.pid
+bench2.py
+bench3.py
+bench_eigh.out
+bench_eigh.py
+bench_gpu.py
+block_probe.py
+bv_try
+check_e2_cfgs.py
+check_ppv.py
+check_prefix_sensitivity.py
+citation_out.log
+citation_prompt.txt
+cmp_pack.py
+d1_before_ci.csv
+d1_before.csv
+d1dry.log
+d2dry.log
+d3dry.log
+d4_missing.log
+dedupe_jsonl.py
+diag2.py
+diag3.py
+diag4.py
+diag5.py
+diag6.py
+diag7.py
+diag_d2_dry.log
+diag_d2_dryrun_before.csv
+diag_d2_dryrun_ci_before.csv
+diag_d4_dry
+diaggate
+diag_r2.py
+diag_r3_diff.txt
+diag_r3.py
+diag_r4.py
+diag_ridge.py
+diag_r.py
+diag_x23.py
+dmkd.html
+dmkd.pdf
+dry_p1.log
+dry_p2.log
+dry_p4.log
+dry.py
+dsads.html
+dupcheck.py
+e2c
+e2c_exact.txt
+e2c_verify.py
+eigh_probe2.py
+eigh_probe.py
+envtest.out
+eq
+eq_sum1
+equiv_check
+f_a1.log
+f_a3.log
+f_d2.log
+f_d5.log
+f_gate.log
+fig_cd-1.png
+fig_cost-1.png
+fig_cost2-1.png
+fig_cost3-1.png
+fig_delta-1.png
+fix_hr.py
+full_tests_cache.log
+full_tests.log
+gate_dry.log
+gate_missing.txt
+gate_out.txt
+gate_partial.txt
+gate_test
+gate_test2
+gate_v2_check.json
+genb
+gen.log
+gen_test
+gift.pdf
+gift.txt
+gpu_free.py
+har70.html
+helpers.sh
+inspect33.py
+inspect_dupes.py
+inspect_retries.py
+job_ridge.json
+kuf.json
+kuhar.html
+ku_ids.txt
+latex1.log
+latex2.log
+locktest.csv
+lock_test.py
+md5_before.txt
+model_tests.log
+ms.md
+n1
+n1_r2_smoke
+n1_r2_smoke.py
+n1_synth
+n1_synth_missing
+n1_timing
+n2jobs
+n4_gpus_now.json
+n4_grabmyo_o0_s0.json
+n4_grabmyo_o0_s0.log
+n4_grabmyo_o1_s0.json
+n4_grabmyo_o1_s0.log
+n4_grabmyo_r_diag
+n4_har_o1_s0.json
+n4_mtimes_after.txt
+n4_mtimes_before.txt
+n4_torch_probe.py
+n5_cuda_rows.txt
+n5_e1_summary.py
+n5_fix_diag_cuda.py
+n5_fix_diag.py
+n5_fix_e1b_compare.py
+n5_fix_e2_compare.py
+n5_fix_t6detail.py
+n5_fix_testsearch2.py
+n5_fix_testsearch3.py
+n5_fix_testsearch.py
+n5_gcv_diag2.py
+n5_gcv_diag3.py
+n5_gcv_diag.py
+n5_rank_dry
+n5_review_dry
+n5rfix_probe.py
+n6_report_gen.py
+n7_agg.json
+n7_agg.py
+n8_dry3.log
+new_names.txt
+next13
+nn.txt
+now.log
+numbers_before.tex
+old_names.txt
+one_ridge.py
+p1_shards.txt
+p1_smoke
+p2_before.md5
+p2chain_args.txt
+p2_collect_time.txt
+p2_moment_smoke
+p2_moment_smoke_scratch
+p2_readouts_premomentfix.py
+p2_shardA.txt
+p2_shardB.txt
+p4_smoke
+p5_diag2.py
+p5_diag.py
+p5_loo_all.py
+p5_loo_refit.py
+p5_smoke
+p5_stack_diag2.py
+p5_stack_diag.py
+pack_prod_check.py
+paperassets
+paper-assets-r2-out.txt
+paperbuild
+paperbuild2
+paperbuild_r7
+paper_r5
+paper_r6
+paper_r6_b2
+paper_r6_build
+pass1.txt
+pass2.txt
+patch1.js
+patch1.py
+patch_cpu2.py
+patch_cpu.py
+patch_dispatch.py
+patch_gcv.py
+patch_pos2.py
+patch_pos.py
+patch_report.py
+patch_shared.py
+pca_agree2.py
+pca_agree3.py
+pca_agree4.py
+pca_agree.py
+pdfa
+pdfb
+ph2h
+phase0_dry
+phase0_locks
+phase0_measure
+phase0_p2
+phase0_r2_diff.txt
+phase0_timing
+phase2_h
+phase2_h2
+probe_signal2_oom.json
+probe_signal2_oom.py
+prof_ds.py
+profile_x19.py
+provenance_before.md
+__pycache__
+pytest_final2.log
+pytest_final.log
+pytest_r7.log
+r2_check
+r6_diff.txt
+r8
+recompute_r3.py
+regen
+registry_923c85d.csv
+registry_test.csv
+reg_test.csv
+rerun.log
+retry_exact.txt
+rev2
+review
+rock.html
+run.log
+s2_diff.txt
+signal2_help.txt
+sim_runlog.jsonl
+simulate.py
+slow_grabmyo.log
+slow_wisdm.log
+smoke1.py
+smoke2.py
+smoke_d5_t2u16_s0
+smoke_d5_t2u64_s0
+smoke_production_k16.py
+ss.json
+starter
+strict_check
+strict.log
+survey
+survey_out.txt
+survey_prompt.md
+sym_probe.py
+t1.pdf
+t2.pdf
+t2_timing_b_out
+t2_timing_b.yaml
+t2_timing_out
+t2_timing.yaml
+t2u_before.md5
+tabcheck
+trim_notes.py
+t.xml
+verify2.py
+verify_e2b.py
+verify_e2c.py
+verify_plans.py
+verify_tables.py
+verify_task_out.log
+verify_task_out.txt
+verify_task_prompt.md
+wait_gpu.py
+wave0b.sh
+wave0.sh
+wave1a.sh
+wave1b.sh
+wave1c.sh
+wave1d.sh
+wave2.sh
+wave3.sh
+wave4.sh
+wave5build.sh
+wave6.sh
+wave7.sh
+wave8.sh
+wave9.sh
+waveR1.sh
+waveR2.sh
+waveR3.sh
+waveR4.sh
+waveR5.sh
+x10_dry_report.md
+x10_dry_results
+x14_gpu_np_check.py
+x14_wave1.sh
+x14_wave.sh
+x21_gpu_0.lock
+x21_gpu_1.lock
+x21_gpu_2.lock
+x21_gpu_3.lock
+x21_gpu_4.lock
+x21_gpu_5.lock
+x21_gpu_acdb7bbc75c8fe2905977db4eaefb248.lock
+x21_mm_acdb7bbc75c8fe2905977db4eaefb248.lock
+x24_dry_wall_K1.json
+x24_dry_wall_K2.json
+x24_dry_wx_K1.json
+x24_dry_wx_K2.json
+x25_cache
+x26_kids.txt
+x3_dry_results
+[0m$ [0mgrep -rl 'xcolor' /tmp/paperbuild2/*.log 2>/dev/null | head; grep -m2 'xcolor\|booktabs' /tmp/paperbuild2/main.log 2>/dev/null
+/tmp/paperbuild2/main.log
+/tmp/paperbuild2/p1.log
+/tmp/paperbuild2/p2.log
+/tmp/paperbuild2/p3.log
+) (/tmp/texdeps/booktabs.sty
+Package: booktabs 2020/01/12 v1.61803398 Publication quality tables
+> build · mimo-v2.6-pro
+[0m$ [0mls -la /tmp/opencode/paperbuild_r7 /tmp/opencode/paperbuild_r7/sty 2>/dev/null; ls /tmp/texdeps 2>/dev/null; ls /tmp/opencode/paper_r6_build 2>/dev/null
+/tmp/opencode/paperbuild_r7:
+total 360
+drwxrwxr-x  4 hadar hadar   4096 Dec  2 01:49 .
+drwxrwxr-x 71 hadar hadar  12288 Dec  2 01:49 ..
+drwxrwxr-x  2 hadar hadar   4096 Dec  2 01:49 generated
+-rw-rw-r--  1 hadar hadar  11339 Dec  2 01:49 main.aux
+-rw-rw-r--  1 hadar hadar   7794 Dec  2 01:49 main.bbl
+-rw-rw-r--  1 hadar hadar    912 Dec  2 01:49 main.blg
+-rw-rw-r--  1 hadar hadar  16622 Dec  2 01:49 main.log
+-rw-rw-r--  1 hadar hadar    695 Dec  2 01:49 main.out
+-rw-rw-r--  1 hadar hadar 262860 Dec  2 01:49 main.pdf
+-rw-rw-r--  1 hadar hadar  14114 Dec  2 01:49 main.tex
+-rw-rw-r--  1 hadar hadar   8701 Dec  2 01:49 refs.bib
+drwxrwxr-x  2 hadar hadar   4096 Dec  2 01:49 sty
+
+/tmp/opencode/paperbuild_r7/sty:
+total 52
+drwxrwxr-x 2 hadar hadar  4096 Dec  2 01:49 .
+drwxrwxr-x 4 hadar hadar  4096 Dec  2 01:49 ..
+-rw-rw-r-- 1 hadar hadar  6078 Dec  2 01:49 booktabs.sty
+-rw-rw-r-- 1 hadar hadar  8356 Dec  2 01:49 infwarerr.sty
+-rw-rw-r-- 1 hadar hadar 20089 Dec  2 01:49 pdftexcmds.sty
+-rw-rw-r-- 1 hadar hadar   333 Dec  2 01:49 xcolor.sty
+algorithmicx.sty
+algorithm.sty
+algpseudocode.sty
+amsbsy.sty
+amsfonts.sty
+amsgen.sty
+amsmath.sty
+amsopn.sty
+amssymb.sty
+amstext.sty
+array.sty
+article.cls
+atbegshi-ltx.sty
+atbegshi.sty
+atveryend-ltx.sty
+atveryend.sty
+auxhook.sty
+balance.sty
+bigintcalc.sty
+bitset.sty
+booktabs.sty
+caption3.sty
+caption.sty
+CaseFolding.txt
+ckx.map
+cmbsy10.tfm
+cmbsy5.tfm
+cmbsy7.tfm
+cmbx10.pfb
+cmbx10.tfm
+cmbx5.tfm
+cmbx7.tfm
+cmex10.pfb
+cmex10.tfm
+cmex7.tfm
+cmex8.tfm
+cmmi10.pfb
+cmmi10.tfm
+cmmi12.pfb
+cmmi12.tfm
+cmmi5.pfb
+cmmi5.tfm
+cmmi6.pfb
+cmmi6.tfm
+cmmi7.pfb
+cmmi7.tfm
+cmmi8.tfm
+cmmib10.pfb
+cmmib10.tfm
+cmmib5.tfm
+cmmib7.pfb
+cmmib7.tfm
+cmr10.pfb
+cmr10.tfm
+cmr12.tfm
+cmr5.pfb
+cmr5.tfm
+cmr6.tfm
+cmr7.pfb
+cmr7.tfm
+cmr8.tfm
+cmsy10.pfb
+cmsy10.tfm
+cmsy5.pfb
+cmsy5.tfm
+cmsy6.tfm
+cmsy7.pfb
+cmsy7.tfm
+cmsy8.tfm
+color.cfg
+color.sty
+dehyphn-x-2022-03-16.pat
+dehyphn-x-2022-03-16.tex
+dehypht-x-2022-03-16.pat
+dehypht-x-2022-03-16.tex
+dumyhyph.tex
+etexcmds.sty
+etoolbox.sty
+expl3-code.tex
+expl3.ltx
+expl3.sty
+float.sty
+fontmath.cfg
+fontmath.ltx
+fonttext.cfg
+fonttext.ltx
+geometry.sty
+gettitlestring.sty
+glyphlist.txt
+graphics.cfg
+graphics.sty
+graphicx.sty
+hxetex.def
+hycolor.sty
+hyph-af.tex
+hyph-as.tex
+hyph-be.tex
+hyph-bg.tex
+hyph-bn.tex
+hyph-ca.tex
+hyph-cop.tex
+hyph-cs.tex
+hyph-cu.tex
+hyph-cy.tex
+hyph-da.tex
+hyph-de-1901.tex
+hyph-de-1996.tex
+hyph-de-ch-1901.tex
+hyph-el-monoton.tex
+hyph-el-polyton.tex
+hyphen.cfg
+hyph-en-gb.tex
+hyphen.tex
+hyph-en-us.tex
+hyph-eo.tex
+hyph-es.tex
+hyph-et.tex
+hyph-eu.tex
+hyph-fi.tex
+hyph-fi-x-school.tex
+hyph-fr.tex
+hyph-fur.tex
+hyph-ga.tex
+hyph-gl.tex
+hyph-grc.tex
+hyph-gu.tex
+hyph-hi.tex
+hyph-hr.tex
+hyph-hsb.tex
+hyph-hu.tex
+hyph-hy.tex
+hyph-ia.tex
+hyph-id.tex
+hyph-is.tex
+hyph-it.tex
+hyph-ka.tex
+hyph-kmr.tex
+hyph-kn.tex
+hyph-la.tex
+hyph-la-x-classic.tex
+hyph-la-x-liturgic.tex
+hyph-lt.tex
+hyph-lv.tex
+hyph-mk.tex
+hyph-ml.tex
+hyph-mn-cyrl.tex
+hyph-mn-cyrl-x-lmc.tex
+hyph-mr.tex
+hyph-mul-ethi.tex
+hyph-nb.tex
+hyph-nl.tex
+hyph-nn.tex
+hyph-no.tex
+hyph-oc.tex
+hyph-or.tex
+hyph-pa.tex
+hyph-pi.tex
+hyph-pl.tex
+hyph-pms.tex
+hyph-pt.tex
+hyph-quote-af.tex
+hyph-quote-be.tex
+hyph-quote-fr.tex
+hyph-quote-fur.tex
+hyph-quote-it.tex
+hyph-quote-oc.tex
+hyph-quote-pms.tex
+hyph-quote-rm.tex
+hyph-quote-uk.tex
+hyph-rm.tex
+hyph-ro.tex
+hyph-ru.tex
+hyph-sa.tex
+hyph-sh-cyrl.tex
+hyph-sh-latn.tex
+hyph-sk.tex
+hyph-sl.tex
+hyph-sv.tex
+hyph-ta.tex
+hyph-te.tex
+hyph-th.tex
+hyph-tk.tex
+hyph-tr.tex
+hyph-uk.tex
+hyph-zh-latn-pinyin.tex
+ibyhyph.tex
+iftex.sty
+ifthen.sty
+ifvtex.sty
+infwarerr.sty
+intcalc.sty
+kanjix.map
+keyval.sty
+kvdefinekeys.sty
+kvoptions.sty
+kvsetkeys.sty
+l3backend-xetex.def
+l3keys2e.sty
+language.dat
+latex2e-first-aid-for-external-files.ltx
+latex.ltx
+lcircle10.tfm
+lcirclew10.tfm
+letltxmacro.sty
+line10.tfm
+linew10.tfm
+lmmono10-regular.otf
+lmroman10-bolditalic.otf
+lmroman10-bold.otf
+lmroman10-italic.otf
+lmroman10-regular.otf
+lmroman12-bold.otf
+lmroman12-regular.otf
+lmroman17-regular.otf
+lmroman8-regular.otf
+lmroman9-bold.otf
+lmroman9-regular.otf
+loadhyph-af.tex
+loadhyph-as.tex
+loadhyph-be.tex
+loadhyph-bg.tex
+loadhyph-bn.tex
+loadhyph-ca.tex
+loadhyph-cop.tex
+loadhyph-cs.tex
+loadhyph-cu.tex
+loadhyph-cy.tex
+loadhyph-da.tex
+loadhyph-de-1901.tex
+loadhyph-de-1996.tex
+loadhyph-de-ch-1901.tex
+loadhyph-el-monoton.tex
+loadhyph-el-polyton.tex
+loadhyph-en-gb.tex
+loadhyph-en-us.tex
+loadhyph-eo.tex
+loadhyph-es.tex
+loadhyph-et.tex
+loadhyph-eu.tex
+loadhyph-fi.tex
+loadhyph-fi-x-school.tex
+loadhyph-fr.tex
+loadhyph-fur.tex
+loadhyph-ga.tex
+loadhyph-gl.tex
+loadhyph-grc.tex
+loadhyph-gu.tex
+loadhyph-hi.tex
+loadhyph-hr.tex
+loadhyph-hsb.tex
+loadhyph-hu.tex
+loadhyph-hy.tex
+loadhyph-ia.tex
+loadhyph-id.tex
+loadhyph-is.tex
+loadhyph-it.tex
+loadhyph-ka.tex
+loadhyph-kmr.tex
+loadhyph-kn.tex
+loadhyph-la.tex
+loadhyph-la-x-classic.tex
+loadhyph-la-x-liturgic.tex
+loadhyph-lt.tex
+loadhyph-lv.tex
+loadhyph-mk.tex
+loadhyph-ml.tex
+loadhyph-mn-cyrl.tex
+loadhyph-mn-cyrl-x-lmc.tex
+loadhyph-mr.tex
+loadhyph-mul-ethi.tex
+loadhyph-nb.tex
+loadhyph-nl.tex
+loadhyph-nn.tex
+loadhyph-oc.tex
+loadhyph-or.tex
+loadhyph-pa.tex
+loadhyph-pi.tex
+loadhyph-pl.tex
+loadhyph-pms.tex
+loadhyph-pt.tex
+loadhyph-rm.tex
+loadhyph-ro.tex
+loadhyph-ru.tex
+loadhyph-sa.tex
+loadhyph-sk.tex
+loadhyph-sl.tex
+loadhyph-sr-cyrl.tex
+loadhyph-sr-latn.tex
+loadhyph-sv.tex
+loadhyph-ta.tex
+loadhyph-te.tex
+loadhyph-th.tex
+loadhyph-tk.tex
+loadhyph-tr.tex
+loadhyph-uk.tex
+loadhyph-zh-latn-pinyin.tex
+load-unicode-data.tex
+ltxcmds.sty
+msam10.tfm
+msam5.tfm
+msam7.tfm
+msbm10.tfm
+msbm5.tfm
+msbm7.tfm
+nameref.sty
+natbib.sty
+needspace.sty
+omlcmm.fd
+omlenc.def
+omscmsy.fd
+omsenc.def
+omxcmex.fd
+ot1cmr.fd
+ot1cmss.fd
+ot1cmtt.fd
+ot1enc.def
+pd1enc.def
+pdfescape.sty
+pdfglyphlist.txt
+pdftexcmds.sty
+pdftex.map
+preload.cfg
+preload.ltx
+puenc.def
+pzdr.tfm
+refcount.sty
+rerunfilecheck.sty
+siunitx.sty
+size10.clo
+SpecialCasing.txt
+stringenc.sty
+subcaption.sty
+t1cmr.fd
+t1enc.def
+tectonic-format-latex.tex
+texglyphlist.txt
+texsys.cfg
+tex-text.tec
+translations-basic-dictionary-english.trsl
+translations.sty
+trig.sty
+ts1cmr.fd
+ts1enc.def
+ts1lmr.fd
+tuenc.def
+tulmr.fd
+tulmss.fd
+tulmtt.fd
+ucmr.fd
+umsa.fd
+umsb.fd
+UnicodeData.txt
+uniquecounter.sty
+unsrtnat.bst
+url.sty
+xcolor.sty
+xebabel.def
+xelatex.ini
+xetex.def
+zerohyph.tex
+booktabs.sty
+generated
+infwarerr.sty
+last_pass.out
+main.aux
+main.bbl
+main.blg
+main.log
+main.out
+main.pdf
+main.tex
+main.txt
+pdftexcmds.sty
+refs.bib
+xcolor.sty
+[0m$ [0mhead -20 /tmp/opencode/paper_r6_build/xcolor.sty 2>/dev/null; head -5 /tmp/opencode/paperbuild_r7/sty/xcolor.sty 2>/dev/null
+%% xcolor.sty — minimal no-op stub for the paper build (build tree only).
+%% The system TeX tree has no xcolor; the real package is absent and nothing
+%% may be installed. The paper uses xcolor only for \textcolor inside \todo
+%% markers; this stub keeps the text and drops the colour.
+\ProvidesPackage{xcolor}[2026/12/02 v0.0 no-op stub (build tree only)]
+\newcommand{\textcolor}[2]{#2}
+\endinput
+%% no-op xcolor stub (texlive-latex-base has no xcolor; only \todo colours use it)
+\ProvidesPackage{xcolor}[2026/12/02 v0.0 no-op stub]
+\newcommand{\textcolor}[2]{#2}
+\newcommand{\color}[2][]{}
+\newcommand{\pagecolor}[2][]{}
+> build · mimo-v2.6-pro
+[0m→ [0mRead paper/main.tex 
+[0m$ [0mgrep -m5 'texdeps\|sty/\|xcolor\|booktabs\|hyperref' /tmp/opencode/paperbuild_r7/main.log | head -20
+(./sty/booktabs.sty
+Package: booktabs 2020/01/12 v1.61803398 Publication quality tables
+) (./sty/xcolor.sty
+Package: xcolor 2026/12/02 v0.0 no-op stub
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty
+> build · mimo-v2.6-pro
+The stale `/tmp/opencode/paperbuild_r7` tree has an old build (its `main.tex` is 14114 B vs the repo's current 13973 B, dated later), so I'll wipe the aux/pdf there and rebuild freshly from the repo per the fix3 §3 recipe.
+[0m$ [0mdiff /tmp/opencode/paperbuild_r7/main.tex /mnt5/home/hadar/tune-or-rocket/paper/main.tex | head -20; which pdftotext
+111,113c111,112
+< per-dataset difference shows no significant association with the size of the training split (Spearman
+< $\rho=\numSpearmanBestFmNTrainFive$, $p=\numSpearmanBestFmNTrainFiveP$, and
+< $\rho=\numSpearmanBestFmNTrainFull$, $p=\numSpearmanBestFmNTrainFullP$). Ranked per dataset with full data (Figure~\ref{fig:delta}, right), RocketPFN comes
+---
+> difference is not significantly associated with training-set size (Spearman $p=\numSpearmanBestFmNTrainFiveP$ and
+> $\numSpearmanBestFmNTrainFullP$). Ranked per dataset with full data (Figure~\ref{fig:delta}, right), RocketPFN comes
+170c169
+< no GPU (measured on a shared host, so an upper bound).
+---
+> no GPU (shared host, so an upper bound).
+189,190c188,189
+< are our own code (MR-Hydra matched aeon's classifier exactly on six datasets and three seeds; no official
+< RocketPFN code exists). Scores are on held-out training data, not the official test splits.
+---
+> are our own code (MR-Hydra matches aeon's classifier on six datasets; no official RocketPFN code exists).
+> Scores are on held-out training data, not the official test splits.
+/usr/bin/pdftotext
+> build · mimo-v2.6-pro
+The repo `main.tex` was edited after that stale build — including a rewrite of the very Spearman sentence in question. Cleaning and rebuilding now.
+[0m$ [0mcd /tmp/opencode/paperbuild_r7 && rm -f main.aux main.pdf main.log main.out main.bbl main.blg && rm -rf generated && cp /mnt5/home/hadar/tune-or-rocket/paper/main.tex /mnt5/home/hadar/tune-or-rocket/paper/refs.bib . && cp -r /mnt5/home/hadar/tune-or-rocket/paper/generated . && ls main.* generated | head -20
+main.tex
+
+generated:
+fig_cd.pdf
+fig_cost.pdf
+fig_delta.pdf
+numbers.tex
+provenance.md
+tab_equiv.tex
+tab_main.tex
+tab_oracle.tex
+tab_pretrain.tex
+tab_stats_bestfm.tex
+tab_stats_full.tex
+tab_stats_pretrain.tex
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/paperbuild_r7 && TEXINPUTS="./sty:" pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; bibtex main >/dev/null 2>&1; TEXINPUTS="./sty:" pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; TEXINPUTS="./sty:" pdflatex -interaction=nonstopmode main.tex > last_pass.out 2>&1; grep -c '^!' main.log; grep -c 'Overfull' main.log; grep -m3 'undefined\|Undefined\|multiply defined' main.log; pdfinfo main.pdf | grep Pages
+0
+0
+Pages:           8
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/paperbuild_r7 && grep -m5 'Warning' main.log | head; pdftotext -layout main.pdf main.txt && awk 'BEGIN{p=1} /\f/{p++} {print p": "$0}' main.txt | grep -n 'References\|\f' | head; wc -l main.txt
+3:1:                   Against Random-Feature Classifiers
+8:1:           Random-convolution classifiers of the ROCKET family need no gradient training and are among the
+9:1:       most accurate methods on the UCR archive. We ask whether fine-tuning a pretrained time-series foun-
+10:1:       dation model beats them, and what pretraining contributes when it does well. We fine-tune five public
+12:1:       with five labels per class and with full training data, and compare them with MultiRocket-Hydra and
+13:1:       RocketPFN. No model is more accurate than RocketPFN at either budget; four of the five are signif-
+14:1:       icantly less accurate than RocketPFN with full data. A learning-rate and length sweep scored on the
+16:1:       same architecture trained from scratch and the same architecture with random frozen weights, show
+17:1:       that the value of pretraining differs sharply between models. On frozen features it is large for Chronos-
+18:1:       Bolt and MOMENT and indistinguishable from zero for MantisV2 and UniShape, whose random-weight
+381 main.txt
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/paperbuild_r7 && for n in 1 2 3 4 5 6 7 8; do pdftotext -f $n -l $n -layout main.pdf p$n.txt; done; grep -ln 'References' p?.txt; grep -c '' p4.txt p5.txt
+p5.txt
+p4.txt:61
+p5.txt:49
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/paperbuild_r7 && sed -n '1,200p' p4.txt
+Table 2: Oracle: the best of six learning-rate and training-length grid settings chosen on the held-out split
+itself (seed 0), minus the seed-0 best training-free arm. At full data only settings trained on 100% of the
+training pool enter, never the settings trained on an inner 80% of it. ∆ is the mean per-dataset accuracy
+difference with a 95% bootstrap CI; W/T/L counts datasets with ∆ > 0.01, |∆| ≤ 0.01, ∆ < −0.01. “–”
+marks a model and budget without grid cells.
+                                              5 per class                             Full data
+                     Model                     ∆ [95% CI]    W/T/L                    ∆ [95% CI]      W/T/L
+                     MantisV2     -0.035 [-0.080, +0.011]        5/2/13    -0.017 [-0.036, -0.002]    4/5/11
+                     Moment-base   -0.058 [-0.103, -0.014]       5/2/13    -0.039 [-0.068, -0.015]    3/6/11
+                     Chronos-Bolt  -0.063 [-0.106, -0.025]       4/4/12    -0.029 [-0.049, -0.011]    3/7/10
+                     Moment-Large   -0.045 [-0.088, 0.000]       5/1/14    -0.046 [-0.087, -0.013]    2/6/12
+                     UniShape      -0.050 [-0.097, -0.007]       2/7/11    -0.025 [-0.049, -0.006]    4/6/10
+
+
+
+Table 3: Linear-probe and full fine-tune accuracy with full data. Probe gain is pretrained minus random-
+initialised backbone; fine-tune gain is full fine-tune minus the same architecture trained from scratch. Paired
+cells only; means over datasets. “–” marks an arm that does not exist for that model.
+                                                 Linear probe                 Full fine-tune
+                             Model            pre.   rand.        gain      FT    scratch      gain
+                             MantisV2     0.848 0.842        +0.006       0.894    0.864 +0.029
+                             Moment-base  0.825 0.776        +0.049       0.858    0.791 +0.068
+                             Chronos-Bolt 0.856 0.725        +0.131       0.873    0.600 +0.273
+                             Moment-Large 0.852 0.769        +0.083       0.846        –      –
+                             UniShape     0.825 0.815        +0.010       0.833        –      –
+
+
+
+    The two models that gain least from pretraining, MantisV2 and UniShape, are the two whose random-
+weight features are strongest (Table 3). For them the architecture, not the pretrained weights, carries most
+of the representation. Random weights alone do not explain the result, however. Averaged over models, a
+linear probe on a randomly initialised foundation model trails MR-Hydra by -0.124. As a random feature
+map, a stack of random convolutions is far better than a random transformer.
+
+Cost. Across all datasets, budgets and seeds, full fine-tuning of the five models took 17.1 GPU-hours and
+the tuning sweep 89.2. RocketPFN took 7.9 GPU-hours and MR-Hydra at most 57.3 CPU core-hours, with
+no GPU (shared host, so an upper bound).
+
+
+4    Related work
+Two recent studies apply the random-weight control to frozen time-series foundation models, on the UEA
+multivariate archive [12] and on large MONSTER datasets [13]. The first finds pretraining gains of 1.4–5.2
+points (2.6 on average, with only one model significant after correction), consistent in direction with our
+probe results for MantisV2 and UniShape but not for MOMENT; the second finds larger gains for its frozen
+forecasters (up to 23 points; its two forecasters include Chronos-Bolt), in line with ours for Chronos-Bolt,
+yet their frozen representations still lose to the strongest non-pretrained baseline in most settings. We add
+full fine-tuning, a from-scratch control, a low-label regime, an oracle bound on tuning, and RocketPFN as
+the reference. Xu et al. [18] report that specialised foundation models do not beat well-tuned supervised
+baselines.
+
+
+5    Limitations
+Twenty datasets give limited power. Where we report no detectable difference we do not claim equivalence:
+in an exploratory analysis (Appendix B) of six comparisons at a two-point margin, the bootstrap TOST is
+equivalent in 0 and the signed-rank TOST in 2, and the minimum detectable effect at 80% power is 0.024
+to 0.069. Both baselines are our own code (MR-Hydra matches aeon’s classifier on six datasets; no official
+RocketPFN code exists). Scores are on held-out training data, not the official test splits.
+
+
+                                                             4
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/paperbuild_r7 && sed -n '1,200p' p5.txt
+References
+ [1] Abdul Fatir Ansari, Lorenzo Stella, Caner Turkmen, Xiyuan Zhang, Pedro Mercado, Huibin Shen, Olek-
+     sandr Shchur, Syama Sundar Rangapuram, Sebastian Pineda Arango, Shubham Kapoor, Jasper Zschieg-
+     ner, Danielle C. Maddix, Hao Wang, Michael W. Mahoney, Kari Torkkola, Andrew Gordon Wilson,
+     Michael Bohlke-Schneider, and Yuyang Wang. Chronos: Learning the language of time series. Trans-
+     actions on Machine Learning Research, 2024. URL https://openreview.net/forum?id=gerNCVqqtR.
+ [2] Abdul Fatir Ansari, Lorenzo Stella, Caner Turkmen, Xiyuan Zhang, Pedro Mercado, Huibin Shen,
+     Oleksandr Shchur, Syama Sundar Rangapuram, Sebastian Pineda Arango, Shubham Kapoor, Jasper
+     Zschiegner, Danielle C. Maddix, Hao Wang, Michael W. Mahoney, Kari Torkkola, Andrew Gordon
+     Wilson, Michael Bohlke-Schneider, and Yuyang Wang. Chronos-Bolt: A family of pretrained time series
+     forecasting models. Model card, https://huggingface.co/amazon/chronos-bolt-base, 2024.
+ [3] Hoang Anh Dau, Anthony Bagnall, Kaveh Kamgar, Chin-Chia Michael Yeh, Yan Zhu, Shaghayegh
+     Gharghabi, Chotirat Ann Ratanamahatana, and Eamonn Keogh. The UCR time series archive.
+     IEEE/CAA Journal of Automatica Sinica, 6(6):1293–1305, 2019. doi: 10.1109/JAS.2019.1911747.
+ [4] Angus Dempster, François Petitjean, and Geoffrey I. Webb. ROCKET: Exceptionally fast and accurate
+     time series classification using random convolutional kernels. Data Mining and Knowledge Discovery,
+     34(5):1454–1495, 2020. doi: 10.1007/s10618-020-00701-z.
+ [5] Angus Dempster, Daniel F. Schmidt, and Geoffrey I. Webb. MINIROCKET: A very fast (almost) deter-
+     ministic transform for time series classification. In Proceedings of the 27th ACM SIGKDD Conference
+     on Knowledge Discovery & Data Mining, pages 248–257, 2021. doi: 10.1145/3447548.3467231.
+ [6] Angus Dempster, Daniel F. Schmidt, and Geoffrey I. Webb. HYDRA: competing convolutional kernels
+     for fast and accurate time series classification. Data Mining and Knowledge Discovery, 37(5):1779–1805,
+     2023. doi: 10.1007/s10618-023-00939-3.
+ [7] Vasilii Feofanov, Songkang Wen, Shifeng Xie, Simon Roschmann, Marius Alonso, Hongbo Guo, Ro-
+     main Ilbert, Malik Tiomoko, Quentin Bouniot, Zeynep Akata, Lujia Pan, Jianfeng Zhang, and Ievgen
+     Redko. Mantis: Lightweight foundation model for time series classification. In Proceedings of the 43rd
+     International Conference on Machine Learning, Seoul, South Korea, PMLR 306, 2026.
+ [8] Vasilii Feofanov, Songkang Wen, Jianfeng Zhang, Lujia Pan, and Ievgen Redko. MantisV2: Closing the
+     zero-shot gap in time series classification with synthetic data and test-time strategies, 2026.
+ [9] Mononito Goswami, Konrad Szafer, Arjun Choudhry, Yifu Cai, Shuo Li, and Artur Dubrawski. MO-
+     MENT: A family of open time-series foundation models. In International Conference on Machine
+     Learning (ICML), 2024.
+[10] Noah Hollmann, Samuel Müller, Lennart Purucker, Arjun Krishnakumar, Max Körfer, Shi Bin Hoo,
+     Robin Tibor Schirrmeister, and Frank Hutter. Accurate predictions on small data with a tabular
+     foundation model. Nature, 637(8045):319–326, 2025. doi: 10.1038/s41586-024-08328-6.
+[11] Edward J. Hu, Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu, Yuanzhi Li, Shean Wang, Lu Wang, and
+     Weizhu Chen. LoRA: Low-rank adaptation of large language models. In International Conference on
+     Learning Representations (ICLR), 2022.
+[12] Pinar Sungu Isiacik and Georgiana Ifrim. Random initialization as a baseline for time series foundation
+     models, 2026.
+[13] Rishit Jain, Rishit Kar, Chetashri Bhadane, and Nilesh Patil. Big models, small gains: Frozen forecasters
+     as classifiers on MONSTER, 2026.
+[14] Zhen Liu, Yucheng Wang, Boyuan Li, Junhao Zheng, Emadeldeen Eldele, Min Wu, and Qianli Ma.
+     A unified shape-aware foundation model for time series classification. In Proceedings of the AAAI
+     Conference on Artificial Intelligence, 2026.
+
+
+                                                      5
+> build · mimo-v2.6-pro
+Body appears to end on page 4 with nothing before References on page 5. Verifying the Spearman sentence rendering and the exact tail lines:
+[0m$ [0mcd /tmp/opencode/paperbuild_r7 && grep -n 'Spearman' p*.txt; grep -n 'Spearman' main.txt | head; tail -6 p4.txt
+p3.txt:55: (Spearman p = 0.117 and 0.418). Ranked per dataset with full data (Figure 1, right), RocketPFN comes
+162: (Spearman p = 0.117 and 0.418). Ranked per dataset with full data (Figure 1, right), RocketPFN comes
+to 0.069. Both baselines are our own code (MR-Hydra matches aeon’s classifier on six datasets; no official
+RocketPFN code exists). Scores are on held-out training data, not the official test splits.
+
+
+                                                             4
+[0m$ [0mcd /tmp/opencode/paperbuild_r7 && grep -n 'SpearmanBestFmNTrain' generated/numbers.tex
+69:\newcommand{\numSpearmanBestFmNTrainFive}{-0.362}
+70:\newcommand{\numSpearmanBestFmNTrainFiveP}{0.117}
+72:\newcommand{\numSpearmanBestFmNTrainFull}{-0.192}
+73:\newcommand{\numSpearmanBestFmNTrainFullP}{0.418}
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/paperbuild_r7 && sed -n '50,58p' p3.txt; grep -n 'R ' main.log | head -3; grep -m3 'Warning' main.log
+baseline, sorted, at both budgets. Right: average ranks over datasets (1 = most accurate) with five labels
+ per class and with full data; methods joined by a bar are not significantly different (Nemenyi, α = 0.05).
+
+
+ 6/6/8 (Figure 1, left; ties within ±0.01). The difference is not significantly associated with training-set size
+ (Spearman p = 0.117 and 0.418). Ranked per dataset with full data (Figure 1, right), RocketPFN comes
+ first (average rank 2.40), followed by MantisV2 (2.88) and MR-Hydra (2.92); the other four models rank
+ between 4.40 and 5.67 (Friedman p < 0.001). MOMENT-base, MOMENT-large and UniShape are more
+ than one critical difference behind RocketPFN (Nemenyi, CD = 2.01); Chronos-Bolt (4.40) is just inside it.
+> build · mimo-v2.6-pro
+Everything verified. Writing the report:
+[0m← [0mWrite experiments/reviews/paper_r7.md
+Wrote file successfully: experiments/reviews/paper_r7.md
+> build · mimo-v2.6-pro
+Fresh build (stale aux/pdf deleted first) is clean: 0 errors, 0 overfull; body ends on page 4 — last text line: "RocketPFN code exists). Scores are on held-out training data, not the official test splits." Page 5 starts directly with the `References` heading (no text before it), so **0 lines spill onto page 5 — nothing must be cut**.
+Page-4 ends of the previous 3 paragraphs (verbatim): "…map, a stack of random convolutions is far better than a random transformer." / "…MR-Hydra at most 57.3 CPU core-hours, with / no GPU (shared host, so an upper bound)." / "Xu et al. [18] report that specialised foundation models do not beat well-tuned supervised / baselines."
+Spearman sentence prints correctly: "…not significantly associated with training-set size (Spearman p = 0.117 and 0.418)." — both macros resolve from `numbers.tex` (0.117, 0.418); the second value prints without a repeated "p =" (source shorthand), no `??`/missing macros.
+Full details in `experiments/reviews/paper_r7.md` (overwritten); repo otherwise untouched.

@@ -22,6 +22,15 @@ Baseline configs: `paper/baseline_configs.md`; citations: `experiments/reviews/c
 claim on 20 datasets; parity claims need TOST/power; baselines are own re-implementations). Minor
 r4 wording items applied after r4 (not re-checked); appendix float order still open. Venue: TMLR or lower.
 
+## Update 2026-12-02: paper v9
+Equivalence/power analysis (`reports/equivalence/`) wired into `make_assets.py` (`\numEquiv*`, `tab_equiv`,
+appendix B); "parity" wording replaced by "no detectable difference"; MR-Hydra arm validated against aeon
+(18/18 cells identical, `reports/baseline_validation/summary.md`; no official RocketPFN code exists).
+Fact-check r5 (`paper_r5.md`): 1 wrong fact ("six such comparisons") fixed; build r7: 4 body pages, 0 errors,
+0 overfull, appendix order correct. Trimmed for space: auer2025 sentence in Related work, Spearman rho values,
+from-scratch note in Limitations. Open: abstract still unscoped ("on 20 UCR datasets"); TMLR needs the
+preregistered confirmatory study (needs user authorization + spec); final full r8 fact-check of v9 not run.
+
 ## Open items before submission (in order, original list)
 1. r2 item 11: baseline configurations ("both at their published defaults") are not recorded. Delegate
    an agent to record the exact MR-Hydra and RocketPFN configs/versions used into provenance (or the

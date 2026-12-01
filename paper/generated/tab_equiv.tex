@@ -3,12 +3,13 @@
 % Per-dataset differences (seeds averaged first), 90% percentile bootstrap interval,
 % TOST at margins 0.02 and 0.03 by bootstrap and by paired Wilcoxon signed-rank.
 
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3pt}
 \caption{Exploratory equivalence (TOST) and power. $\Delta$ is the mean per-dataset accuracy difference with its 90\% percentile-bootstrap interval over $n=20$ datasets; MDE is the minimum detectable effect of the paired $t$-test at 80\% power, $\alpha=0.05$. Every comparison is tested at margins $\delta=0.02$ and $\delta=0.03$ by two versions: \emph{boot} is the percentile-bootstrap TOST (interval and matching tail fractions, a test about the mean) and \emph{SR} the Wilcoxon signed-rank TOST (a test about the median shift). Within each margin, Holm is applied over one comparison family: the two budgets of best FM vs.\ best free, the two references of MantisV2 full, and the two probe-gain models. Cells give the verdict with its Holm-adjusted $p$: \emph{equiv.} = $p<0.05$, \emph{not equiv.} = the interval lies entirely outside $[-\delta,+\delta]$, \emph{inconcl.} = neither. All values are exploratory (held-out 30\% of TRAIN).}
 \label{tab:equiv}
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{@{}lrrrrrr@{}}
 \toprule
  & & & \multicolumn{2}{c}{$\delta=0.02$} & \multicolumn{2}{c}{$\delta=0.03$} \\
@@ -22,5 +23,5 @@ MantisV2 full $-$ RocketPFN (full data) & -0.022 [-0.042, -0.005] & 0.035 & inco
 MantisV2 probe $-$ probe-random (full data) & +0.006 [-0.022, +0.039] & 0.056 & inconcl. (0.438) & inconcl. (0.179) & inconcl. (0.213) & inconcl. (0.057) \\
 UniShape probe $-$ probe-random (full data) & +0.010 [-0.029, +0.045] & 0.069 & inconcl. (0.438) & inconcl. (0.622) & inconcl. (0.213) & inconcl. (0.435) \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}

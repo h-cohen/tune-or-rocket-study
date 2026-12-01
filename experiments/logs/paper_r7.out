@@ -1,0 +1,276 @@
+[0m
+> build · mimo-v2.6-pro
+[0m✱ [0mGlob "experiments/reviews/paper-assets_fix3.md" [90m1 match[0m
+[0m✱ [0mGlob "paper/**" [90m17 matches[0m
+> build · mimo-v2.6-pro
+[0m→ [0mRead experiments/reviews/paper-assets_fix3.md 
+> build · mimo-v2.6-pro
+I'll build the paper outside the repo per the recipe in `paper-assets_fix3.md` §3, then inspect the page 4/5 boundary. First, check the toolchain and the cached tectonic bundle.
+[0m$ [0mls ~/.cache/tectonic/bundles/ ~/.cache/tectonic/bundles/data 2>/dev/null | head -n 20
+/home/hadar/.cache/tectonic/bundles/:
+data
+hashes
+
+/home/hadar/.cache/tectonic/bundles/data:
+6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c
+6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c.index
+https,58,,47,,47,relay.fullyjustified.net,47,default_bundle_v33.tar.prefetch
+[0m$ [0mwhich pdflatex bibtex pdftotext latexmk tectonic; kpsewhich booktabs.sty xcolor.sty pdftexcmds.sty infwarerr.sty hyperref.sty 2>/dev/null
+/usr/bin/pdflatex
+/usr/bin/bibtex
+/usr/bin/pdftotext
+/home/hadar/texmf/tex/latex/booktabs/booktabs.sty
+/usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty
+> build · mimo-v2.6-pro
+[0m$ [0mfile ~/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c; tar tf ~/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c 2>/dev/null | grep -E '(booktabs|pdftexcmds|infwarerr|xcolor)\.sty$' | head
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c: directory
+[0m$ [0mls -la /tmp/paperbuild2 2>/dev/null; ls -R /home/hadar/texmf 2>/dev/null | head -n 30
+total 8100
+drwxrwxr-x    3 hadar hadar    4096 Nov 27 07:55 .
+drwxrwxrwt 2436 root  root  7921664 Dec  2 01:49 ..
+-rw-rw-r--    1 hadar hadar     152 Nov 27 07:55 bib.log
+drwxrwxr-x    2 hadar hadar    4096 Nov 27 07:55 generated
+-rw-rw-r--    1 hadar hadar   10489 Nov 27 07:55 main.aux
+-rw-rw-r--    1 hadar hadar    8831 Nov 27 07:55 main.bbl
+-rw-rw-r--    1 hadar hadar     913 Nov 27 07:55 main.blg
+-rw-rw-r--    1 hadar hadar   15323 Nov 27 07:55 main.log
+-rw-rw-r--    1 hadar hadar     453 Nov 27 07:55 main.out
+-rw-rw-r--    1 hadar hadar  255777 Nov 27 07:55 main.pdf
+-rw-rw-r--    1 hadar hadar   11019 Nov 27 07:55 main.tex
+-rw-rw-r--    1 hadar hadar    6000 Nov 27 07:55 p1.log
+-rw-rw-r--    1 hadar hadar    6186 Nov 27 07:55 p2.log
+-rw-rw-r--    1 hadar hadar    3841 Nov 27 07:55 p3.log
+-rw-rw-r--    1 hadar hadar   10115 Nov 27 07:55 refs.bib
+/home/hadar/texmf:
+dvips
+fonts
+tex
+tlpkg
+web2c
+
+/home/hadar/texmf/dvips:
+cm-super
+
+/home/hadar/texmf/dvips/cm-super:
+cm-super.GS
+config.cm-super
+
+/home/hadar/texmf/fonts:
+afm
+enc
+map
+type1
+
+/home/hadar/texmf/fonts/afm:
+public
+
+/home/hadar/texmf/fonts/afm/public:
+cm-super
+
+/home/hadar/texmf/fonts/afm/public/cm-super:
+isflb8.afm.gz
+isfli8.afm.gz
+isflo8.afm.gz
+> build · mimo-v2.6-pro
+[0m$ [0mfind ~/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c -name 'pdftexcmds.sty' -o -name 'infwarerr.sty' -o -name 'xcolor.sty' -o -name 'booktabs.sty' -o -name 'ltxcmds.sty' -o -name 'iftex.sty' -o -name 'kvsetkeys.sty' -o -name 'kvdefinekeys.sty' -o -name 'pdfescape.sty' -o -name 'hycolor.sty' -o -name 'letltxmacro.sty' -o -name 'auxhook.sty' -o -name 'intcalc.sty' -o -name 'etexcmds.sty' -o -name 'bitset.sty' -o -name 'bigintcalc.sty' 2>/dev/null
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/bitset.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/bigintcalc.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/letltxmacro.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/hycolor.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/booktabs.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/ltxcmds.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/kvdefinekeys.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/etexcmds.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/iftex.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/auxhook.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/kvsetkeys.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/pdfescape.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/infwarerr.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/intcalc.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/pdftexcmds.sty
+[0m$ [0mkpsewhich ltxcmds.sty iftex.sty kvsetkeys.sty kvdefinekeys.sty pdfescape.sty hycolor.sty letltxmacro.sty auxhook.sty etexcmds.sty intcalc.sty bitset.sty bigintcalc.sty rerunfilecheck.sty 2>/dev/null; true
+/usr/share/texlive/texmf-dist/tex/generic/ltxcmds/ltxcmds.sty
+/usr/share/texlive/texmf-dist/tex/generic/iftex/iftex.sty
+/usr/share/texlive/texmf-dist/tex/generic/kvsetkeys/kvsetkeys.sty
+/usr/share/texlive/texmf-dist/tex/generic/kvdefinekeys/kvdefinekeys.sty
+/usr/share/texlive/texmf-dist/tex/generic/pdfescape/pdfescape.sty
+/usr/share/texlive/texmf-dist/tex/latex/hycolor/hycolor.sty
+/usr/share/texlive/texmf-dist/tex/latex/letltxmacro/letltxmacro.sty
+/usr/share/texlive/texmf-dist/tex/latex/auxhook/auxhook.sty
+/usr/share/texlive/texmf-dist/tex/generic/etexcmds/etexcmds.sty
+/usr/share/texlive/texmf-dist/tex/generic/intcalc/intcalc.sty
+/usr/share/texlive/texmf-dist/tex/generic/bitset/bitset.sty
+/usr/share/texlive/texmf-dist/tex/generic/bigintcalc/bigintcalc.sty
+/usr/share/texlive/texmf-dist/tex/latex/rerunfilecheck/rerunfilecheck.sty
+> build · mimo-v2.6-pro
+The bundle supplies the missing `pdftexcmds`/`infwarerr`; `xcolor.sty` will be a no-op stub per the recipe. Now set up a fresh build dir and check the preamble.
+[0m✱ [0mGrep "usepackage|documentclass|todo" [90min paper/main.tex · 6 matches[0m
+[0m$ [0mmkdir -p /tmp/opencode/paperbuild_r7/sty && cp /mnt5/home/hadar/tune-or-rocket/paper/main.tex /mnt5/home/hadar/tune-or-rocket/paper/refs.bib /tmp/opencode/paperbuild_r7/ && cp -r /mnt5/home/hadar/tune-or-rocket/paper/generated /tmp/opencode/paperbuild_r7/ && rm -f /tmp/opencode/paperbuild_r7/*.aux /tmp/opencode/paperbuild_r7/*.pdf /tmp/opencode/paperbuild_r7/*.log /tmp/opencode/paperbuild_r7/*.bbl /tmp/opencode/paperbuild_r7/*.blg /tmp/opencode/paperbuild_r7/*.out && ls /tmp/opencode/paperbuild_r7
+generated
+main.tex
+refs.bib
+sty
+> build · mimo-v2.6-pro
+Now copy the needed styles, write the `xcolor` no-op stub, and run the pdflatex → bibtex → pdflatex ×2 sequence.
+[0m← [0mWrite /tmp/opencode/paperbuild_r7/sty/xcolor.sty
+Created file successfully: /tmp/opencode/paperbuild_r7/sty/xcolor.sty
+[0m$ [0mB=~/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c && cp $B/booktabs.sty $B/pdftexcmds.sty $B/infwarerr.sty /tmp/opencode/paperbuild_r7/sty/ && ls /tmp/opencode/paperbuild_r7/sty
+booktabs.sty
+infwarerr.sty
+pdftexcmds.sty
+xcolor.sty
+> build · mimo-v2.6-pro
+[0m$ [0mTEXINPUTS="./sty/:" pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; grep -c '^!' main.log; tail -n 3 main.log
+0
+ 31 named destinations out of 1000 (max. 500000)
+ 11 words of extra memory for PDF output out of 10000 (max. 10000000)
+> build · mimo-v2.6-pro
+[0m$ [0mTEXINPUTS="./sty/:" bibtex main >/dev/null 2>&1; TEXINPUTS="./sty/:" pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; TEXINPUTS="./sty/:" pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; grep -c '^!' main.log; grep -c 'Overfull' main.log; grep -E 'undefined|Undefined' main.log | head -n 5; pdfinfo main.pdf | grep Pages
+0
+0
+Pages:           8
+> build · mimo-v2.6-pro
+Build clean (0 errors, 0 overfull). Now extract the page 4/5 boundary text.
+[0m$ [0mpdftotext -layout -f 4 -l 4 main.pdf - | cat -A | sed 's/\$$//' | tail -n 25
+no GPU (measured on a shared host, so an upper bound).
+
+
+4    Related work
+Two recent studies apply the random-weight control to frozen time-series foundation models, on the UEA
+multivariate archive [12] and on large MONSTER datasets [13]. The first finds pretraining gains of 1.4M-bM-^@M-^S5.2
+points (2.6 on average, with only one model significant after correction), consistent in direction with our
+probe results for MantisV2 and UniShape but not for MOMENT; the second finds larger gains for its frozen
+forecasters (up to 23 points; its two forecasters include Chronos-Bolt), in line with ours for Chronos-Bolt,
+yet their frozen representations still lose to the strongest non-pretrained baseline in most settings. We add
+full fine-tuning, a from-scratch control, a low-label regime, an oracle bound on tuning, and RocketPFN as
+the reference. Xu et al. [18] report that specialised foundation models do not beat well-tuned supervised
+baselines.
+
+
+5    Limitations
+Twenty datasets give limited power. Where we report no detectable difference we do not claim equivalence:
+in an exploratory analysis (Appendix B) of six comparisons at a two-point margin, the bootstrap TOST is
+equivalent in 0 and the signed-rank TOST in 2, and the minimum detectable effect at 80% power is 0.024
+to 0.069. Both baselines are our own code (MR-Hydra matched aeonM-bM-^@M-^Ys classifier exactly on six datasets and
+
+
+
+                                                             4
+^L
+[0m$ [0mpdftotext -layout -f 5 -l 5 main.pdf - | head -n 30
+three seeds; no official RocketPFN code exists). Scores are on held-out training data, not the official test
+splits.
+
+
+References
+ [1] Abdul Fatir Ansari, Lorenzo Stella, Caner Turkmen, Xiyuan Zhang, Pedro Mercado, Huibin Shen, Olek-
+     sandr Shchur, Syama Sundar Rangapuram, Sebastian Pineda Arango, Shubham Kapoor, Jasper Zschieg-
+     ner, Danielle C. Maddix, Hao Wang, Michael W. Mahoney, Kari Torkkola, Andrew Gordon Wilson,
+     Michael Bohlke-Schneider, and Yuyang Wang. Chronos: Learning the language of time series. Trans-
+     actions on Machine Learning Research, 2024. URL https://openreview.net/forum?id=gerNCVqqtR.
+ [2] Abdul Fatir Ansari, Lorenzo Stella, Caner Turkmen, Xiyuan Zhang, Pedro Mercado, Huibin Shen,
+     Oleksandr Shchur, Syama Sundar Rangapuram, Sebastian Pineda Arango, Shubham Kapoor, Jasper
+     Zschiegner, Danielle C. Maddix, Hao Wang, Michael W. Mahoney, Kari Torkkola, Andrew Gordon
+     Wilson, Michael Bohlke-Schneider, and Yuyang Wang. Chronos-Bolt: A family of pretrained time series
+     forecasting models. Model card, https://huggingface.co/amazon/chronos-bolt-base, 2024.
+ [3] Hoang Anh Dau, Anthony Bagnall, Kaveh Kamgar, Chin-Chia Michael Yeh, Yan Zhu, Shaghayegh
+     Gharghabi, Chotirat Ann Ratanamahatana, and Eamonn Keogh. The UCR time series archive.
+     IEEE/CAA Journal of Automatica Sinica, 6(6):1293–1305, 2019. doi: 10.1109/JAS.2019.1911747.
+ [4] Angus Dempster, François Petitjean, and Geoffrey I. Webb. ROCKET: Exceptionally fast and accurate
+     time series classification using random convolutional kernels. Data Mining and Knowledge Discovery,
+     34(5):1454–1495, 2020. doi: 10.1007/s10618-020-00701-z.
+ [5] Angus Dempster, Daniel F. Schmidt, and Geoffrey I. Webb. MINIROCKET: A very fast (almost) deter-
+     ministic transform for time series classification. In Proceedings of the 27th ACM SIGKDD Conference
+     on Knowledge Discovery & Data Mining, pages 248–257, 2021. doi: 10.1145/3447548.3467231.
+ [6] Angus Dempster, Daniel F. Schmidt, and Geoffrey I. Webb. HYDRA: competing convolutional kernels
+     for fast and accurate time series classification. Data Mining and Knowledge Discovery, 37(5):1779–1805,
+     2023. doi: 10.1007/s10618-023-00939-3.
+ [7] Vasilii Feofanov, Songkang Wen, Shifeng Xie, Simon Roschmann, Marius Alonso, Hongbo Guo, Ro-
+     main Ilbert, Malik Tiomoko, Quentin Bouniot, Zeynep Akata, Lujia Pan, Jianfeng Zhang, and Ievgen
+     Redko. Mantis: Lightweight foundation model for time series classification. In Proceedings of the 43rd
+> build · mimo-v2.6-pro
+Page 4 ends mid-sentence and page 5 spills. Let me see the full page 4 (and page 3 tail) to identify the preceding paragraph ends.
+[0m$ [0mpdftotext -layout -f 4 -l 4 main.pdf -
+Table 2: Oracle: the best of six learning-rate and training-length grid settings chosen on the held-out split
+itself (seed 0), minus the seed-0 best training-free arm. At full data only settings trained on 100% of the
+training pool enter, never the settings trained on an inner 80% of it. ∆ is the mean per-dataset accuracy
+difference with a 95% bootstrap CI; W/T/L counts datasets with ∆ > 0.01, |∆| ≤ 0.01, ∆ < −0.01. “–”
+marks a model and budget without grid cells.
+                                              5 per class                             Full data
+                     Model                     ∆ [95% CI]    W/T/L                    ∆ [95% CI]      W/T/L
+                     MantisV2     -0.035 [-0.080, +0.011]        5/2/13    -0.017 [-0.036, -0.002]    4/5/11
+                     Moment-base   -0.058 [-0.103, -0.014]       5/2/13    -0.039 [-0.068, -0.015]    3/6/11
+                     Chronos-Bolt  -0.063 [-0.106, -0.025]       4/4/12    -0.029 [-0.049, -0.011]    3/7/10
+                     Moment-Large   -0.045 [-0.088, 0.000]       5/1/14    -0.046 [-0.087, -0.013]    2/6/12
+                     UniShape      -0.050 [-0.097, -0.007]       2/7/11    -0.025 [-0.049, -0.006]    4/6/10
+
+
+
+Table 3: Linear-probe and full fine-tune accuracy with full data. Probe gain is pretrained minus random-
+initialised backbone; fine-tune gain is full fine-tune minus the same architecture trained from scratch. Paired
+cells only; means over datasets. “–” marks an arm that does not exist for that model.
+                                                 Linear probe                 Full fine-tune
+                             Model            pre.   rand.        gain      FT    scratch      gain
+                             MantisV2     0.848 0.842        +0.006       0.894    0.864 +0.029
+                             Moment-base  0.825 0.776        +0.049       0.858    0.791 +0.068
+                             Chronos-Bolt 0.856 0.725        +0.131       0.873    0.600 +0.273
+                             Moment-Large 0.852 0.769        +0.083       0.846        –      –
+                             UniShape     0.825 0.815        +0.010       0.833        –      –
+
+
+
+    The two models that gain least from pretraining, MantisV2 and UniShape, are the two whose random-
+weight features are strongest (Table 3). For them the architecture, not the pretrained weights, carries most
+of the representation. Random weights alone do not explain the result, however. Averaged over models, a
+linear probe on a randomly initialised foundation model trails MR-Hydra by -0.124. As a random feature
+map, a stack of random convolutions is far better than a random transformer.
+
+Cost. Across all datasets, budgets and seeds, full fine-tuning of the five models took 17.1 GPU-hours and
+the tuning sweep 89.2. RocketPFN took 7.9 GPU-hours and MR-Hydra at most 57.3 CPU core-hours, with
+no GPU (measured on a shared host, so an upper bound).
+
+
+4    Related work
+Two recent studies apply the random-weight control to frozen time-series foundation models, on the UEA
+multivariate archive [12] and on large MONSTER datasets [13]. The first finds pretraining gains of 1.4–5.2
+points (2.6 on average, with only one model significant after correction), consistent in direction with our
+probe results for MantisV2 and UniShape but not for MOMENT; the second finds larger gains for its frozen
+forecasters (up to 23 points; its two forecasters include Chronos-Bolt), in line with ours for Chronos-Bolt,
+yet their frozen representations still lose to the strongest non-pretrained baseline in most settings. We add
+full fine-tuning, a from-scratch control, a low-label regime, an oracle bound on tuning, and RocketPFN as
+the reference. Xu et al. [18] report that specialised foundation models do not beat well-tuned supervised
+baselines.
+
+
+5    Limitations
+Twenty datasets give limited power. Where we report no detectable difference we do not claim equivalence:
+in an exploratory analysis (Appendix B) of six comparisons at a two-point margin, the bootstrap TOST is
+equivalent in 0 and the signed-rank TOST in 2, and the minimum detectable effect at 80% power is 0.024
+to 0.069. Both baselines are our own code (MR-Hydra matched aeon’s classifier exactly on six datasets and
+
+
+
+                                                             4
+[0m$ [0mpdftotext -layout -f 3 -l 3 main.pdf - | tail -n 14
+for every model at both budgets (Table 2), and with full data the interval excludes zero for all five. For the
+ best model, MantisV2 with full data, the gap is -0.017 [−0.036, −0.002], with 4 wins in 20 datasets.
+
+ What pretraining buys. Table 3 separates the contribution of pretraining from that of the architecture.
+ On frozen features, pretraining improves the linear probe of Chronos-Bolt by +0.131 [+0.093, +0.168],
+ of MOMENT-large by +0.083 and of MOMENT-base by +0.049. For MantisV2 (+0.006, p = 0.619) and
+ UniShape (+0.010, p = 0.342) the improvement is not distinguishable from zero. Fine-tuning shows the same
+ ordering. A Chronos-Bolt trained from scratch is +0.273 behind its fine-tuned counterpart and MOMENT-
+ base +0.068. A scratch-trained MantisV2 trails its fine-tuned counterpart by +0.029 [+0.013, +0.048]: small
+ but significant.
+
+
+                                                                                              3
+> build · mimo-v2.6-pro
+Build complete and clean. Let me record the report in the one writable file, then reply.
+[0m← [0mWrite experiments/reviews/paper_r7.md
+Created file successfully: experiments/reviews/paper_r7.md
+> build · mimo-v2.6-pro
+Fresh build (`/tmp/opencode/paperbuild_r7`, pdflatex→bibtex→pdflatex×2, fix3 §3 recipe; 0 errors, 0 overfull): p4 ends "to 0.069. Both baselines are our own code (MR-Hydra matched aeon’s classifier exactly on six datasets and"; report in `experiments/reviews/paper_r7.md`.
+Page 5 before References has exactly **2** spilled text lines: "three seeds; no official RocketPFN code exists). Scores are on held-out training data, not the official test" / "splits." — so ≥2 body lines must be cut (they are the tail of the §5 Limitations paragraph).
+Previous 3 paragraph ends on page 4: (i) "…As a random feature map, a stack of random convolutions is far better than a random transformer." (ii) "…MR-Hydra at most 57.3 CPU core-hours, with no GPU (measured on a shared host, so an upper bound)."
+(iii) "…Xu et al. [18] report that specialised foundation models do not beat well-tuned supervised baselines."

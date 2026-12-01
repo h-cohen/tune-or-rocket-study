@@ -1,0 +1,1793 @@
+[0m
+> build · mimo-v2.6-pro
+[0m$ [0mgit -C /mnt5/home/hadar/tune-or-rocket status --short && git -C /mnt5/home/hadar/tune-or-rocket log --oneline -n 5
+?? experiments/logs/paper_r5.out
+0c71538 paper v8: equivalence macros and appendix table wired through make_assets; limitations cite them
+fd65f72 paper v7: scope parity claims, equivalence analysis, MR-Hydra validation vs aeon
+6f3dea5 paper v6: baseline configs record, citation check r4, related-work fix, fact-check r4, handoff
+86fbf13 paper v5 follow-up (r3 minors); docs: handoff, state, evidence matrix current; r3 review; agent logs
+55d1ee3 paper: v5 prose fixes from paper_r2 (CD sentence, seeds, oracle training, inference rule, appendix tab_main)
+[0m$ [0mls /mnt5/home/hadar/tune-or-rocket/paper /mnt5/home/hadar/tune-or-rocket/paper/generated /mnt5/home/hadar/tune-or-rocket/scripts/paper
+/mnt5/home/hadar/tune-or-rocket/paper:
+baseline_configs.md
+generated
+main.log
+main.tex
+refs.bib
+refs_check.md
+
+/mnt5/home/hadar/tune-or-rocket/paper/generated:
+fig_cd.pdf
+fig_cost.pdf
+fig_delta.pdf
+numbers.tex
+provenance.md
+tab_equiv.tex
+tab_main.tex
+tab_oracle.tex
+tab_pretrain.tex
+tab_stats_bestfm.tex
+tab_stats_full.tex
+tab_stats_pretrain.tex
+
+/mnt5/home/hadar/tune-or-rocket/scripts/paper:
+equivalence.py
+make_assets.py
+__pycache__
+> build · mimo-v2.6-pro
+[0m$ [0mhead -n 60 /mnt5/home/hadar/tune-or-rocket/scripts/paper/make_assets.py
+#!/usr/bin/env python
+"""Generate every number, table and figure of the workshop paper from run records.
+
+Source of truth: `runs/runlog.jsonl`, records of kind "pilot" and "signal2" only.  Both kinds
+measure accuracy on a held-out 30% of the TRAIN split; the official test split is never read
+(and never appears in these records).
+
+Outputs (written to --out, default `paper/generated`):
+
+    numbers.tex      one \\newcommand per number quoted in the text
+    tab_main.tex     main accuracy table (booktabs, single column)
+    tab_pretrain.tex pretraining / probe gains per model
+    tab_stats_full.tex     paired tests: full fine-tune vs the two references
+    tab_stats_bestfm.tex   paired test: best FM arm vs best training-free baseline
+    tab_stats_pretrain.tex paired tests: pretraining and probe gains
+    tab_oracle.tex   oracle delta and W/T/L per model and budget
+    tab_equiv.tex    equivalence (TOST) and power per comparison, from scripts/paper/equivalence.py
+    fig_delta.pdf    per-dataset delta of the best FM arm vs the best training-free arm
+    fig_cost.pdf     accuracy vs GPU-hours per arm (full data, GPU arms only)
+    fig_cd.pdf       critical-difference diagram (both budgets)
+    provenance.md    sources, filters, record counts, definitions, missing cells
+
+Determinism: no timestamps, every iteration order sorted or fixed by a module constant.  The only
+RNG is the bootstrap, which uses `numpy.random.default_rng(0)` independently for every interval.
+The equivalence block is computed by `scripts/paper/equivalence.py` (imported, not re-implemented);
+its bootstrap and power simulation use their own fixed seeds.  Run:
+`python scripts/paper/make_assets.py --out paper/generated`.  Add `--strict` to exit non-zero
+when any data cell behind a paper table is missing (a failed attempt leaves a missing cell only
+when no sibling config succeeded; nothing is imputed).
+"""
+from __future__ import annotations
+
+import argparse
+import functools
+import hashlib
+import importlib.util
+import json
+import math
+import subprocess
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+from scipy.stats import friedmanchisquare, rankdata, studentized_range, wilcoxon  # noqa: E402
+
+KINDS = ("pilot", "signal2")
+WTL_MARGIN = 0.01
+BOOTSTRAP_RESAMPLES = 10000
+BOOTSTRAP_SEED = 0
+ALPHA = 0.05
+DEFAULT_RUNLOG = Path("runs/runlog.jsonl")
+DEFAULT_METADATA = Path("data/metadata.csv")
+
+# Run-log model names -> LaTeX label.  The macro suffix must stay letters-only.
+MODEL_LABEL = {
+[0m$ [0mgrep -n "argparse\|add_argument\|out\b\|output\|generated" /mnt5/home/hadar/tune-or-rocket/scripts/paper/make_assets.py | head -n 30
+5:measure accuracy on a held-out 30% of the TRAIN split; the official test split is never read
+8:Outputs (written to --out, default `paper/generated`):
+27:`python scripts/paper/make_assets.py --out paper/generated`.  Add `--strict` to exit non-zero
+33:import argparse
+126:# so a margin suffix is spelled out (0.02 -> "DTwo", 0.03 -> "DThree").
+380:            f"% Source: {source} (kinds pilot, signal2); accuracy on held-out 30% of TRAIN.",
+531:    """A p-value written out in running text: ``p<0.001`` or ``p=0.012``, never ``p=<...``."""
+1030:        "\\caption{Mean accuracy on the held-out 30\\% of the TRAIN split (exploratory) and mean "
+1084:    # Models without a scratch arm still have a full fine-tune cell: report it alone.
+1273:        "% Oracle = best of the six full-data grid configs on the held-out split (seed 0) minus the",
+1282:        "on the held-out split itself (seed 0), minus the seed-0 best training-free arm. At full "
+1287:        "and budget without grid cells.}",
+1340:        "percentile-bootstrap TOST (interval and matching tail fractions, a test about the "
+1341:        "mean) and \\emph{SR} the Wilcoxon signed-rank TOST (a test about the median shift). "
+1346:        "\\emph{inconcl.} = neither. All values are exploratory (held-out 30\\% of TRAIN).}",
+1408:    fig.tight_layout(pad=0.3)
+1581:    fig.tight_layout(pad=0.3)
+1591:        out = subprocess.run(["git", "log", "-1", "--format=%H", "--", str(path)],
+1592:                             capture_output=True, text=True, check=True).stdout.strip()
+1593:        return out or "not committed"
+1728:        "# Provenance of the generated paper assets",
+1740:        "- Measurement: accuracy on a held-out 30% of the TRAIN split. The official test split is "
+1758:        f"- Registered number macros: {len(book.items)}; macros without data (`--`): "
+1826:        "0, scored on the held-out 30% (optimistic; never used for a gate). At full data only "
+1851:        "## Per output",
+1892:        "that budget has at least one ok cell (denominators in the caption); a row without data "
+1904:        "- Fine-tune block: full vs scratch, paired cells; models without a scratch arm "
+1930:        "and budget without grid cells.",
+1945:        "fractions, a test about the mean) and by the Wilcoxon signed-rank test on d + delta "
+1946:        "(greater) and d - delta (less), a test about the median shift.",
+> build · mimo-v2.6-pro
+[0m$ [0mgrep -n -A 25 "argparse.ArgumentParser\|def parse_args\|def main" /mnt5/home/hadar/tune-or-rocket/scripts/paper/make_assets.py | head -n 60
+311:def main_models(cells: pd.DataFrame) -> tuple[str, ...]:
+312-    """Models present in the main table: every model with at least one full fine-tune cell."""
+313-    present = tuple(model for model in ALL_MODELS
+314-                    if not _sel(cells, model=model, arm="full").empty)
+315-    return present or BASE_MODELS
+316-
+317-
+318-def reference_table(cells: pd.DataFrame) -> pd.DataFrame:
+319-    """(dataset, budget, seed) -> rocketpfn / mr_hydra accuracy and their best."""
+320-    refs = cells[cells["arm"].isin(REF_ARMS)]
+321-    table = refs.pivot_table(index=["dataset", "budget", "seed"], columns="arm",
+322-                             values="accuracy", aggfunc="mean")
+323-    for arm in REF_ARMS:
+324-        if arm not in table.columns:
+325-            table[arm] = np.nan
+326-    table = table.dropna(subset=list(REF_ARMS)).reset_index()
+327-    table["best_free"] = table[list(REF_ARMS)].max(axis=1)
+328-    return table
+329-
+330-
+331-def per_dataset_mean(frame: pd.DataFrame, column: str) -> pd.Series:
+332-    """Average seeds first (one value per dataset), keeping the dataset index."""
+333-    if frame.empty:
+334-        return pd.Series(dtype=float)
+335-    return frame.groupby("dataset")[column].mean()
+336-
+--
+2039:def main(argv: list[str] | None = None) -> int:
+2040:    parser = argparse.ArgumentParser(description=__doc__)
+2041-    parser.add_argument("--out", type=Path, default=Path("paper/generated"))
+2042-    parser.add_argument("--runlog", type=Path, default=DEFAULT_RUNLOG)
+2043-    parser.add_argument("--metadata", type=Path, default=DEFAULT_METADATA)
+2044-    parser.add_argument("--strict", action="store_true",
+2045-                        help="exit non-zero when any data cell behind a paper table is missing")
+2046-    args = parser.parse_args(argv)
+2047-
+2048-    args.out.mkdir(parents=True, exist_ok=True)
+2049-    cells, summary = load_cells(args.runlog)
+2050-    metadata = pd.read_csv(args.metadata)
+2051-
+2052-    book, infos = build_numbers(cells, metadata)
+2053-    refs = reference_table(cells)
+2054-
+2055-    (args.out / "numbers.tex").write_text(
+2056-        book.render(f"{args.runlog} @ {_git_commit(args.runlog)}"), encoding="utf-8")
+2057-    (args.out / "tab_main.tex").write_text(table_main(cells), encoding="utf-8")
+2058-    (args.out / "tab_pretrain.tex").write_text(table_pretrain(cells), encoding="utf-8")
+2059-    (args.out / "tab_stats_full.tex").write_text(table_stats_full(infos), encoding="utf-8")
+2060-    (args.out / "tab_stats_bestfm.tex").write_text(table_stats_bestfm(infos), encoding="utf-8")
+2061-    (args.out / "tab_stats_pretrain.tex").write_text(table_stats_pretrain(infos), encoding="utf-8")
+2062-    (args.out / "tab_oracle.tex").write_text(table_oracle(infos["stats"]), encoding="utf-8")
+2063-    (args.out / "tab_equiv.tex").write_text(table_equiv(infos), encoding="utf-8")
+2064-    infos["fig_delta"] = figure_delta(cells, refs, args.out / "fig_delta.pdf")
+2065-    infos["fig_cost"] = figure_cost(cells, args.out / "fig_cost.pdf")
+[0m$ [0mls /mnt5/home/hadar/tune-or-rocket/experiments/reviews/ && ls /mnt5/home/hadar/tune-or-rocket/reports/baseline_validation/
+citation_check_r4.md
+oom-accum_impl.md
+paper-assets_fix3.md
+paper-assets_r1.md
+paper-assets_r2.md
+paper-assets_r3.md
+paper_r1.md
+paper_r2.md
+paper_r3.md
+paper_r4.md
+phase1-pilot_final_fix1.md
+phase1-pilot_final_r1.md
+phase1-pilot_final_r2.md
+phase1-pilot_r1.md
+phase1-pilot_r2.md
+phase1-pilot_r3.md
+phase1-pilot_r4.md
+phase1-pilot_r5.md
+phase1-pilot_r6.md
+phase1-pilot_r7.md
+phase1-pilot_task1_impl.md
+phase1-pilot_task2_impl.md
+phase1-pilot_task3_impl.md
+phase1-pilot_task4_impl.md
+phase1-pilot_task5_impl.md
+phase1-signal2_diag1.md
+phase1-signal2_diag2.md
+phase1-signal2_fix1.md
+phase1-signal2_fix3.md
+phase1-signal2_fix4.md
+phase1-signal2_impl.md
+phase1-signal2_r1.md
+phase1-signal2_r2.md
+phase1-signal2_r3.md
+phase1-signal2_r4.md
+phase1-signal2_r5.md
+phase1-signal2_r6.md
+phase1-signal2_r7.md
+phase1-signal2_r8.md
+cells.json
+stats.json
+summary.md
+> build · mimo-v2.6-pro
+[0m$ [0mmkdir -p /tmp/opencode/paper_r5 && cp -r /mnt5/home/hadar/tune-or-rocket/paper/generated /tmp/opencode/paper_r5/generated && ls /tmp/opencode/paper_r5/generated
+fig_cd.pdf
+fig_cost.pdf
+fig_delta.pdf
+numbers.tex
+provenance.md
+tab_equiv.tex
+tab_main.tex
+tab_oracle.tex
+tab_pretrain.tex
+tab_stats_bestfm.tex
+tab_stats_full.tex
+tab_stats_pretrain.tex
+> build · mimo-v2.6-pro
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python scripts/paper/make_assets.py --strict --out /tmp/opencode/paper_r5/generated; echo "EXIT_CODE=$?"
+wrote 12 files to /tmp/opencode/paper_r5/generated
+EXIT_CODE=0
+> build · mimo-v2.6-pro
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && diff -r paper/generated /tmp/opencode/paper_r5/generated | head -n 40; echo "DIFF_EXIT=$?"
+diff -r paper/generated/provenance.md /tmp/opencode/paper_r5/generated/provenance.md
+217c217
+< - Six comparisons in three families: best FM vs best free (two budgets), MantisV2 full vs RocketPFN and vs MR-Hydra (full data), MantisV2 and UniShape probe vs probe-random (full data).
+---
+> - 6 comparisons in three families: best FM vs best free (two budgets), MantisV2 full vs RocketPFN and vs MR-Hydra (full data), MantisV2 and UniShape probe vs probe-random (full data).
+222c222
+< - Macros: `\numEquivMde<Stem>` per comparison, `\numEquivMdeSmallest`/`\numEquivMdeLargest` across comparisons, `\numEquivBootstrapVerdict<Stem>DTwo`/`DThree` and `\numEquivSignedRankVerdict<Stem>DThree`/`DTwo` with their `\numEquiv*P*` Holm-adjusted p-values, and `\numEquivCountBootstrapDTwo`/`\numEquivCountSignedRankDTwo` (comparisons called equivalent at 0.02). Margins are spelled out because LaTeX control sequences are letters only (DTwo = 0.02).
+---
+> - Macros: `\numEquivMde<Stem>` per comparison, `\numEquivMdeSmallest`/`\numEquivMdeLargest` across comparisons, `\numEquivBootstrapVerdict<Stem>DTwo`/`DThree` and `\numEquivSignedRankVerdict<Stem>DTwo`/`DThree` with their `\numEquiv*P*` Holm-adjusted p-values, and `\numEquivCountBootstrapDTwo`/`\numEquivCountSignedRankDTwo` (comparisons called equivalent at 0.02). Margins are spelled out because LaTeX control sequences are letters only (DTwo = 0.02).
+DIFF_EXIT=0
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && git show HEAD:paper/generated/numbers.tex > /tmp/opencode/paper_r5/numbers_head.tex && diff /tmp/opencode/paper_r5/numbers_head.tex paper/generated/numbers.tex; echo "NUMBERS_DIFF_EXIT=$?"
+NUMBERS_DIFF_EXIT=0
+> build · mimo-v2.6-pro
+Assets regenerated. Now checking the provenance discrepancy and the numbers.tex macro comparison in more detail.
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -n "comparisons in three families\|SignedRankVerdict" scripts/paper/make_assets.py scripts/paper/equivalence.py | head
+scripts/paper/make_assets.py:777:        \\numEquivSignedRankVerdict<Stem>DThree   signed-rank TOST verdict at 0.03
+scripts/paper/make_assets.py:1939:        f"- {equiv_count} comparisons in three families: best FM vs best free (two budgets), "
+scripts/paper/make_assets.py:1959:        "`DThree` and `\\numEquivSignedRankVerdict<Stem>DTwo`/`DThree` with their "
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && git log --oneline -n 3 -- paper/generated/provenance.md && git diff HEAD --stat -- paper/generated/
+0c71538 paper v8: equivalence macros and appendix table wired through make_assets; limitations cite them
+a989831 paper assets: regenerate with strict mode after E2b recovery and E2c chain
+fa1e74e paper: regenerate assets after E1c
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -c "newcommand" /tmp/opencode/paper_r5/numbers_head.tex paper/generated/numbers.tex && diff <(grep -o '\\num[A-Za-z]*' /tmp/opencode/paper_r5/numbers_head.tex | sort -u) <(grep -o '\\num[A-Za-z]*' paper/generated/numbers.tex | sort -u); echo "MACROSET_EXIT=$?"
+/tmp/opencode/paper_r5/numbers_head.tex:368
+paper/generated/numbers.tex:368
+MACROSET_EXIT=0
+> build · mimo-v2.6-pro
+[0m$ [0msed -n 1935,1965p /mnt5/home/hadar/tune-or-rocket/scripts/paper/make_assets.py
+"- Computed by `scripts/paper/equivalence.py` (imported, not re-implemented) on the same "
+        "per-dataset differences as `\\numBestFmStat*`, `\\numFullDelta*` and `\\numProbeRand*`: "
+        "seeds averaged first on each side, then paired by dataset, datasets the resampling unit "
+        "(one value per dataset, `kinds` pilot and signal2 only, no oracle arm).",
+        f"- {equiv_count} comparisons in three families: best FM vs best free (two budgets), "
+        "MantisV2 full vs RocketPFN and vs MR-Hydra (full data), MantisV2 and UniShape probe vs "
+        "probe-random (full data).",
+        f"- Mean difference and its 90% percentile bootstrap interval ({BOOTSTRAP_RESAMPLES} "
+        "resamples over datasets, fixed seed; the same interval in both test versions); TOST at "
+        "margins 0.02 and 0.03 by the bootstrap (the interval plus the matching one-sided tail "
+        "fractions, a test about the mean) and by the Wilcoxon signed-rank test on d + delta "
+        "(greater) and d - delta (less), a test about the median shift.",
+        "- Holm adjustment is inside one family at one margin, separately per test version "
+        "(parity: two budgets; MantisV2 full: two references; probe gain: two models). Margins "
+        "are not corrected against each other: they are three sensitivity analyses of the same "
+        "data (0.01 is also computed but only shown in reports/equivalence/equivalence.md).",
+        "- Verdicts: `equivalent` when the Holm-adjusted TOST p < 0.05, `not equivalent` when "
+        "the 90% interval lies entirely outside [-delta, +delta], `inconclusive` otherwise. The "
+        "table abbreviates them equiv. / not equiv. / inconcl. with the Holm-adjusted p.",
+        "- MDE (t-test) = (t_{0.975,n-1} + t_{0.80,n-1}) * SD / sqrt(n) from the observed SD of "
+        "the paired differences, 80% power, alpha 0.05. The report's signed-rank MDE (a "
+        "shift-model simulation) is not tabulated here.",
+        "- Macros: `\\numEquivMde<Stem>` per comparison, `\\numEquivMdeSmallest`/"
+        "`\\numEquivMdeLargest` across comparisons, `\\numEquivBootstrapVerdict<Stem>DTwo`/"
+        "`DThree` and `\\numEquivSignedRankVerdict<Stem>DTwo`/`DThree` with their "
+        "`\\numEquiv*P*` Holm-adjusted p-values, and `\\numEquivCountBootstrapDTwo`/"
+        "`\\numEquivCountSignedRankDTwo` (comparisons called equivalent at 0.02). Margins are "
+        "spelled out because LaTeX control sequences are letters only (DTwo = 0.02).",
+        equiv_line,
+        "",
+        "### fig_delta.pdf",
+[0m$ [0msed -n 1,120p /mnt5/home/hadar/tune-or-rocket/experiments/reviews/paper-assets_fix3.md
+# paper assets — fix round 3 (FullDelta/FullStat unification, r3 minors, build, CD)
+
+Status: implemented, assets regenerated with `--strict`, fast tests green.
+
+## 1. `FullDelta*` vs `FullStat*Mean` (root cause and fix)
+
+**Cause.** The two macro families came from different code paths with different pairing.
+
+- `\numFullDelta*` was built by `with_reference()`: an inner merge of the `full`-arm cell with the
+  reference cell on the exact `(dataset, budget, seed)` tuple. When a model's `full` cells exist for
+  seed 0 only (MOMENT-large and UniShape were run in `signal2`, where `full` has seed 0) while the
+  pilot references have seeds 0–2 on the 5-per-class budget, the merge silently dropped the
+  reference's seeds 1 and 2. The "delta" then was `full@seed0 − ref@seed0`, and `_dataset_mean`
+  averaged those seed-0 differences over datasets.
+- `\numFullStat*Mean` (in `add_statistics`) used `dataset_seed_mean` on both sides and
+  `paired_delta` on the common dataset index: full seed mean (1 seed) − reference seed mean
+  (3 seeds).
+
+So the gap was the reference side: seed 0 only vs seed mean. Evidence on the real log:
+
+| macro | value |
+|---|---|
+| `\numFullDeltaUnishapeFiveRocketpfn` (old) | −0.066 |
+| `\numFullStatUnishapeFiveRocketpfnMean` | −0.059 |
+| `\numFullDeltaMomentlargeFiveRocketpfn` (old) | −0.071 |
+| `\numFullStatMomentlargeFiveRocketpfnMean` | −0.065 |
+
+Only 2 of the 20 `FullDelta*`/`FullStat*Mean` pairs were inconsistent (both 5-per-class, both
+models whose `full` arm is seed-0-only in `signal2`). The full-data pairs already agreed because
+at `fraction_1.0` both sides have seed 0 only on those cells. `tab_main` was already consistent
+with `tab_stats` for the base models (their `full` arm has seeds 0–2), and is unchanged.
+
+**Fix (one definition).** New helper `arm_reference_deltas(cells, arm, model, budget, ref)`:
+one accuracy per dataset per side (mean over that side's own seeds), paired on the common dataset
+index, difference per dataset, then the mean over datasets. It is now the only source for:
+
+- every `\numFullDelta*` macro (and the `info["full_delta"]` n / mean reporting),
+- every `FullStat*` mean/CI/p in `add_statistics`,
+- the `tab_main` delta columns (accuracy stays the arm's own seed mean; both are reported on the
+  common dataset block, as before).
+
+`with_reference()` was removed, so no seed-level delta path remains. `--strict` regenerates with
+exit 0 and all 20 pairs now satisfy `FullDelta* == FullStat*Mean` (checked programmatically; e.g.
+UniShape five/RocketPFN = −0.059, MOMENT-large five/RocketPFN = −0.065). Because the deltas changed,
+the p-values and CIs of those two (model, budget) full-vs-reference rows changed too; all values are
+regenerated from the run log, none typed.
+
+**Tests added (`tests/test_paper_assets.py`).**
+
+- `test_full_delta_and_full_stat_share_one_seed_mean_definition`: a log where `full` has one seed
+  and references three; asserts all 20 `FullDelta*` == `FullStat*Mean` pairs and the expected value.
+- `test_tab_main_full_row_matches_full_stat_definition`: parses the `full` rows of `tab_main.tex`
+  and asserts both delta columns equal the corresponding `FullDelta*` macros.
+
+## 2. The three r3 minors
+
+1. `paper/generated/provenance.md` "failed cells ... excluded per cell" is gone. `cells_frame` now
+   records, per failed config, whether a sibling config (same dataset/budget/model/arm/seed, only
+   `grad_ckpt` flipped) has an `ok` record. The text is derived from those counts:
+   67 failed attempts, 67 recovered by a sibling config, 0 leave a missing cell. This is also more
+   accurate than the reviewer's premise: 53 are OOM `grad_ckpt=False` attempts recovered by a
+   gradient-checkpointed retry, and 14 are `grad_ckpt=True` HandOutlines attempts whose
+   non-checkpointed sibling succeeded. The UniShape block says the same and "Missing cells: None"
+   is unchanged.
+2. `\numRocketpfnCpuCoreHours` removed (not used in `paper/main.tex`): CPU core-hours are defined
+   only for the CPU-only MR-Hydra arm. Macro count 296 → 295, no `--` macros.
+3. `FM_ARMS` removed from `scripts/paper/make_assets.py` (dead since R1; `tab_main` uses
+   `MAIN_ARMS`, the best-FM series uses `WTL_ARMS`).
+
+## 3. Build
+
+`latexmk` is **not installed** on this host (`/usr/bin/latexmk` absent). `pdflatex` exists, but the
+system TeX tree is `texlive-latex-base` only: `booktabs.sty`, `xcolor.sty` and hyperref's
+`pdftexcmds.sty` / `infwarerr.sty` are missing, and nothing may be installed. A faithful build was
+still possible without installing anything: a cached tectonic bundle on the host
+(`~/.cache/tectonic/bundles/data/…`, read-only) supplies the real `booktabs.sty` and hyperref's
+dependency chain; the system hyperref 7.00n is kept (the bundle's hyperref mismatches the system
+`hpdftex.def`), and only `xcolor.sty` is a no-op stub, which affects just the three `\todo` colour
+markers (text unchanged). Build in `/tmp/paperbuild2` (`pdflatex` → `bibtex` → `pdflatex` ×2);
+`paper/main.tex`, `paper/refs.bib` and `paper/generated/` untouched.
+
+- **Body:** 4 pages (pages 1–4, ending with Section 5, Limitations); `References` starts on
+  page 5; total PDF 6 pages.
+- **LaTeX errors:** none (`^!` count 0). No undefined `\num...` macros, no undefined citations.
+- **Undefined references:** 1 — `\ref{tab:stats}` (`paper/main.tex:81`) has no matching label; the
+  generated tables define `tab:stats-full`, `tab:stats-bestfm`, `tab:stats-pretrain`,
+  `tab:stats-oracle`. The fix is `tab:stats-full` (not applied: `main.tex` is off-limits in this task).
+- **Overfull boxes:** 0, so none >5 pt.
+
+Because `latexmk` is missing, `latexmk -pdf -interaction=nonstopmode main.tex` could not be run
+verbatim; the numbers above come from the equivalent `pdflatex`/`bibtex` sequence. No PDF was
+committed (the build tree is outside the repo).
+
+## 4. Critical-difference data and the 20-dataset selection
+
+`fig_cd.pdf` data, recomputed from `_cd_panel(cells, budget)` (seed-mean accuracy per dataset,
+ranks per dataset, average over the 20 common datasets; k = 7 methods, N = 20; α = 0.05, Nemenyi
+CD via the studentized range):
+
+**5 per class** — CD = 2.014, Friedman p = 0.00167
+
+| method | avg rank |
+|---|---|
+| Chronos-Bolt | 2.875 |
+| MOMENT-base | 3.400 |
+| MOMENT-large | 3.400 |
+| MantisV2 | 3.775 |
+| UniShape | 4.200 |
+| MR-Hydra | 5.125 |
+| RocketPFN | 5.225 |
+
+Within one CD of the best-ranked method (Chronos-Bolt): Chronos-Bolt, MOMENT-base, MOMENT-large,
+MantisV2, UniShape (all five FM arms). MR-Hydra (5.125) and RocketPFN (5.225) are not.
+
+**Full data** — CD = 2.014, Friedman p = 4.65e-07
+
+| method | avg rank |
+|---|---|
+| UniShape | 2.825 |
+| MOMENT-base | 2.975 |
+> build · mimo-v2.6-pro
+Now for the build step. Let me find the exact build workarounds from the previous reviews.
+[0m$ [0mgrep -rn "tectonic\|TEXINPUTS\|xcolor" /mnt5/home/hadar/tune-or-rocket/experiments/reviews/paper-assets_fix3.md /mnt5/home/hadar/tune-or-rocket/experiments/reviews/paper_r4.md | head -n 30
+/mnt5/home/hadar/tune-or-rocket/experiments/reviews/paper-assets_fix3.md:73:system TeX tree is `texlive-latex-base` only: `booktabs.sty`, `xcolor.sty` and hyperref's
+/mnt5/home/hadar/tune-or-rocket/experiments/reviews/paper-assets_fix3.md:75:still possible without installing anything: a cached tectonic bundle on the host
+/mnt5/home/hadar/tune-or-rocket/experiments/reviews/paper-assets_fix3.md:76:(`~/.cache/tectonic/bundles/data/…`, read-only) supplies the real `booktabs.sty` and hyperref's
+/mnt5/home/hadar/tune-or-rocket/experiments/reviews/paper-assets_fix3.md:78:`hpdftex.def`), and only `xcolor.sty` is a no-op stub, which affects just the three `\todo` colour
+/mnt5/home/hadar/tune-or-rocket/experiments/reviews/paper_r4.md:24:`paper/refs.bib`, `paper/generated/` copied in and `TEXINPUTS=/tmp/texdeps:` (the fix3 §3 workarounds:
+/mnt5/home/hadar/tune-or-rocket/experiments/reviews/paper_r4.md:25:tectonic-bundle `booktabs.sty` plus hyperref's dependency chain `pdftexcmds.sty`/`infwarerr.sty`/… from
+/mnt5/home/hadar/tune-or-rocket/experiments/reviews/paper_r4.md:26:the bundle dir, system hyperref 7.00n kept, `xcolor.sty` a no-op stub that only affects `\todo` colour
+[0m$ [0mls /tmp/paperbuild2 2>/dev/null; ls ~/.cache/tectonic/bundles/data 2>/dev/null | head; which pdflatex bibtex latexmk
+bib.log
+generated
+main.aux
+main.bbl
+main.blg
+main.log
+main.out
+main.pdf
+main.tex
+p1.log
+p2.log
+p3.log
+refs.bib
+6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c
+6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c.index
+https,58,,47,,47,relay.fullyjustified.net,47,default_bundle_v33.tar.prefetch
+/usr/bin/pdflatex
+/usr/bin/bibtex
+> build · mimo-v2.6-pro
+[0m$ [0msed -n 1,200p /mnt5/home/hadar/tune-or-rocket/experiments/reviews/paper_r4.md
+# paper_r4 — build + fact-check of `paper/main.tex` changes since `86fbf13` (round 4)
+
+Reviewer pass, 2026-12-01. Scope per task: build the PDF in a temp dir outside the repo with the
+`paper-assets_fix3.md` §3 workarounds; verify the `paper_r3.md` items; fact-check every sentence of
+`paper/main.tex` changed by `git diff 86fbf13 -- paper/main.tex` (two hunks: the Baselines sentence
+in Setup, the isiacik/jain sentences in Related work) against `experiments/reviews/citation_check_r4.md`
+and `paper/baseline_configs.md`; re-fact-check all all/every/none-quantifier claims against
+`paper/generated/*.tex` and `provenance.md`; TMLR-level review with ranked rejection reasons.
+`paper/main.tex`, code and generated assets untouched; no commits, no sub-agents, no GPU, no secrets.
+
+## BUILD
+
+BUILD: body 4 pages (pages 1–4, ending with Section 5 Limitations at the foot of page 4); References
+heading at the top of page 5, entries [1]–[19] across pages 5–6; appendix `tab_main` on page 7; total
+PDF 7 pages. LaTeX errors: none (`^!` count 0). Undefined references/citations/`\num...` macros: 0.
+Overfull boxes: 0 (so none > 5 pt); underfull 0. Editorial note from `refs.bib`: **none prints** —
+`refs.bib` (21 entries, 19 cited) has only author/title/journal/booktitle/year/volume/number/pages/
+doi/eprint/archivePrefix/primaryClass/url/series/howpublished fields: no `note`/`annote`, no TODO or
+comment content; the rendered bibliography contains no editorial text (the unused `\todo` macro never
+expands). bibtex 0 warnings, no rerun warnings.
+
+Build detail: `latexmk` is absent on this host (as in fix3 §3), so the faithful sequence
+`pdflatex → bibtex → pdflatex ×2` was run in a fresh `/tmp/paperbuild_r4` with `paper/main.tex`,
+`paper/refs.bib`, `paper/generated/` copied in and `TEXINPUTS=/tmp/texdeps:` (the fix3 §3 workarounds:
+tectonic-bundle `booktabs.sty` plus hyperref's dependency chain `pdftexcmds.sty`/`infwarerr.sty`/… from
+the bundle dir, system hyperref 7.00n kept, `xcolor.sty` a no-op stub that only affects `\todo` colour
+markers, of which there are none). The build tree is outside the repo; no PDF committed.
+
+## R3 ITEMS (against `experiments/reviews/paper_r3.md`; `55d1ee3` reviewed there, `86fbf13` is
+"paper v5 follow-up (r3 minors)", the current tip)
+
+- F1/R1 (CD sentence): stays FIXED — re-verified against current `numbers.tex` below (FACTS B17).
+  The standing instruction to re-check this sentence after every asset regeneration still stands;
+  assets were last regenerated at `a989831` (before both commits), so no drift.
+- F2/R5 (seeds): stays FIXED — unchanged sentence, TRUE (FACTS B5). Residual stands: if `tuned` is
+  ever reported, add the second seed exception (`tuned` remains unreported; `tab_main` rows are
+  probe/head/LoRA/full/FT-TabPFN + the two baselines).
+- F3/R5 (oracle training): stays FIXED — unchanged sentence, TRUE (FACTS B9).
+- R2 (inference rule consistency), R3 (head/LoRA reported), R6, R7, R8, R9, R13: stay FIXED
+  (sentences unchanged since `55d1ee3`; values re-checked in FACTS B18).
+- R10 (MR-Hydra citation): FIXED — `\cite{dempster2023hydra,tan2022multirocket}`, exactly the
+  citation set proposed by `citation_check_r4.md` §2 (dempster2023hydra lead).
+- R11 ("published defaults"): FIXED — replaced by the version- and component-scoped wording checked
+  in FACTS A2/A3.
+- R12 (related-work findings): FIXED — rewritten per `citation_check_r4.md` §1 (verdict
+  "overstated" for the old sentence resolved: isiacik's modest gains and jain's larger gains are now
+  separated, and the Chronos-Bolt contradiction is gone). See FACTS A4–A10.
+- R14 (stale ranks in `paper-assets_fix3.md` §4): mitigated, not rewritten — the file carries the
+  "Superseded 2026-12-01 … current ranks are in `paper/generated/numbers.tex`" note and a correction
+  paragraph, but §4's inverted rank lists still sit in the body and the correction's numbers predate
+  the E2c rank recomputation. The note points to the authority, so the risk is contained.
+- NEW ISSUE 1 (appendix float/heading inversion): partially fixed — `86fbf13` added `\clearpage`
+  before `\appendix`, so the appendix no longer interleaves with bibliography entries [15]–[19]
+  (they now end page 6; the appendix owns page 7), but `tab_main` still floats to the top of page 7
+  **above** its own section heading ("A All arms" typesets below the table on the same page).
+  Fix unchanged: `flafter`, `\FloatBarrier`, or `[h]`. Still open.
+- NEW ISSUE 2 ("all arms" wording): FIXED — "…(results for these arms in
+  Table~\ref{tab:main}, Appendix~\ref{app:main})", unambiguous.
+- NEW ISSUE 3 (MantisV2 gap direction): FIXED — "A scratch-trained MantisV2 trails its fine-tuned
+  counterpart by \numFtScratchMantisFullMean{} …", the suggested wording adopted.
+
+## FACTS
+
+FACTS: 28 checked; wrong: none.
+
+A. Sentences changed since `86fbf13` (10 claims; evidence: `citation_check_r4.md`,
+`paper/baseline_configs.md`):
+
+1. MR-Hydra cites `dempster2023hydra,tan2022multirocket` — TRUE; exactly the proposed set
+   (`citation_check_r4` §2: combination published in dempster2023hydra, MultiRocket component in
+   tan2022multirocket), lead entry correct.
+2. "with the feature construction and ridge head of aeon 1.6.0 at its defaults" — TRUE, and the
+   wording is **honest** (with a disclosure gap, REVIEW 6). Every feature-construction and ridge-head
+   hyperparameter equals aeon 1.6.0's values including `RidgeClassifierCV(alphas=logspace(-3,3,10))`
+   (`baseline_configs.md` §1 table: k=8, g=64, MultiRocket 6,250/32/4, scalers, alphas — all "equals
+   default" against aeon 1.6.0). The wording makes no false claim: it scopes to "feature construction
+   and ridge head **of aeon 1.6.0**" (the hand re-implementation reproduces exactly those, per
+   `baseline_configs.md`, not the classifier class), and no longer says "published defaults". Residual
+   (not wrong, one-sided): `n_jobs=40` and per-seed `random_state` are overridden (the latter changes
+   the random kernel draw), and the paper does not say the aeon classifier is re-implemented by hand.
+3. RocketPFN "with its published recipe (10 groups of 1{,}000 kernels, TabPFN~v2.5, 8 estimators)" —
+   TRUE (`baseline_configs.md` §2: G=10, k=1,000, TabPFN v2.5 default checkpoint, e=8, mean-probability
+   aggregation; `citation_check_r4` §4: "matches the published recipe, with e fixed to 8 rather than
+   the package 'auto' default"). All three parenthetical numbers match.
+4. isiacik "pretraining gains of 1.4--5.2 points (2.6 on average)" — TRUE (quote: "ranging from 1.43
+   to 5.19 percentage points, with an overall average gain of 2.58").
+5. "with only one model significant after correction" — TRUE (quote: "After Holm correction … only
+   NuTime remains statistically significant").
+6. "consistent with our probe results for MantisV2 and UniShape but not for MOMENT" — TRUE at the
+   level the audit supports: our probe gains are +0.006 (p=0.619) / +0.010 (p=0.342) for the two and
+   +0.049 / +0.083 (both significant) for MOMENT; isiacik's gains are small and mostly
+   non-significant, covering MOMENT and MantisV2 instances. Caveats (REVIEW 7): the audit's quotes
+   give only the cross-instance range (per-instance MantisV2/MOMENT values "not verified"), and
+   isiacik tests UniTS, not UniShape — the UniShape half of the clause is a consistency claim about
+   *our* result only. The old contradiction (Chronos-Bolt) is correctly dropped: isiacik has no
+   Chronos instance.
+7. jain "larger gains for its frozen forecasters (up to 23 points)" — TRUE (assessment: "up to 23
+   percentage points" over random-weight copies; larger than 1.4–5.2 ✓).
+8. "Chronos-Bolt among them" — TRUE as written (jain's frozen forecasters are exactly Reverso and
+   Chronos-Bolt); if read as "among the forecasters reaching ~23 points" the per-instance maximum is
+   "not verified" from the audit (REVIEW 7).
+9. "in line with ours for Chronos-Bolt" — TRUE (our probe gain +0.131 [+0.093,+0.168] five / +0.153
+   full, both significant — the old sentence's contradiction with jain is resolved).
+10. "their frozen representations still lose to the strongest non-pretrained baseline in most
+    settings" — TRUE (audit: "15 of 17 settings"; "most settings" is a safe weakening of the
+    proposed "15 of 17").
+
+B. All/every/none-quantifier re-check (18 grouped claims; evidence `numbers.tex`, `provenance.md`,
+generated tables):
+
+1. "No model is more accurate than RocketPFN at either budget" (abstract) — TRUE: all 10
+   `\numFullDelta*Five/FullRocketpfn` < 0 (−0.022…−0.083).
+2. "four of the five are significantly less accurate than RocketPFN with full data" — TRUE (Holm p
+   0.014/0.018/0.016/0.006; MantisV2 0.185).
+3. "large for Chronos-Bolt and MOMENT and indistinguishable from zero for MantisV2 and UniShape" —
+   TRUE (`\numProbeRand*`: +0.131 p=0.001 / +0.153 p=0.002 Chronos; +0.049 p=0.047 / +0.083 p<0.001 /
+   +0.078 p=0.013 MOMENTs; +0.006 p=0.619 / +0.010 p=0.342).
+4. "whose random-weight features are already the strongest of the five" — TRUE on the cited table
+   (`tab_pretrain`, full data: rand. MantisV2 0.842, UniShape 0.815 are the top two of five); the
+   five-per-class random-probe levels are not in any generated asset (REVIEW 8).
+5. "Every arm we report is run with \numNSeeds{} (3) seeds; the tuning sweep below uses one" — TRUE
+   (`provenance.md` Coverage: "Seeds present: pilot [0,1,2]; signal2 [0,1,2]. Grid and oracle settings
+   use seed 0 only"; r3 ledger check of all reported arms still stands; `tuned` seed-0-only and
+   unreported).
+6. "Every mean difference is negative" (Table 1) — TRUE (all 20 `tab_stats_full` Δ < 0).
+7. "It still trails the best baseline for every model at both budgets" — TRUE (all 10 `tab_oracle` Δ
+   < 0; `provenance.md` Oracle rows agree).
+8. "with full data the interval excludes zero for all five" — TRUE (CI hi −0.002/−0.015/−0.011/
+   −0.013/−0.006, all < 0).
+9. "Every setting that enters the oracle is trained on all training data of its budget (full-data
+   settings first fitted on an inner 80\% split were retrained on 100\%), and the sweep uses one
+   seed" — TRUE (`provenance.md` Oracle + `tab_oracle` caption: at full data only E1c/E1b 100%-pool
+   cells count, inner-80% excluded; at 5/class every grid cell is `no-inner`; seed 0).
+10. "For every model and budget we swept the learning rate (3×10⁻⁵, 10⁻⁴, 3×10⁻⁴) and the training
+    length (default and three times longer)" — TRUE in scope and shape (grid arm present for all five
+    models × both budgets; "3 learning rates x 2 epoch multipliers" = six settings per
+    `provenance.md` Oracle and the `tab_oracle` caption "best of six"); the three LR values
+    themselves are code-level and "not verified" from `paper/generated/` (no contradiction).
+11. "The two models that gain least from pretraining, MantisV2 and UniShape, are the two whose
+    random-weight features are strongest" — TRUE (gains +0.006/+0.010 are the two smallest; rand.
+    accuracies 0.842/0.815 top two at full data — same caveat as B4).
+12. "Averaged over models, a linear probe on a randomly initialised foundation model trails MR-Hydra
+    by \numRandomProbeMinusMrhydraMean{} (−0.124)" — TRUE (macro matches; definition "200 paired
+    dataset cells", all 10 per-model/budget values negative).
+13. Cost: "Across all datasets, budgets and seeds, full fine-tuning of the five models took 17.1
+    GPU-hours and the tuning sweep 89.2. RocketPFN took 7.9 GPU-hours and MR-Hydra at most 57.3 CPU
+    core-hours, with no GPU (… upper bound)" — TRUE (all four macros match `provenance.md`
+    GPU-hours per arm and the CPU-core-hour definition; "at most"/"upper bound" matches the
+    shared-host caveat; FT-TabPFN correctly excluded from totals per definition).
+14. Data rule: "drawn by a fixed rule before any model was run … if every class has at least eight
+    training examples after the split … stopping at \numNDatasets{} … official test splits are held
+    back" — TRUE (matches the committed rule verbatim in `paper-assets_fix3.md` §4 and
+    `provenance.md`: 20 datasets listed, "The official test split is never read").
+15. "Each method is trained on a stratified 70\% … evaluated on the remaining 30\%; the split is
+    fixed per dataset" — TRUE (`provenance.md` Measurement; the next sentence scopes the 5-per-class
+    draw correctly).
+16. "All trained arms share one recipe fixed before any accuracy was observed: AdamW …" — TRUE for
+    the five recipe arms and the scratch control as the paragraph defines them (recipe internals are
+    code-level, "not verified" from `paper/generated/`); literally over-broad if "trained arms" is
+    read to include the disclosed grid/tuned sweep, which varies LR and length by design (REVIEW 9).
+17. Rank/CD sentence — TRUE against current `numbers.tex` (assets @ `a989831`, lower = better):
+    full-data ranks RocketPFN 2.40 first, MantisV2 2.88, MR-Hydra 2.92; the other four in
+    [4.40 (Chronos-Bolt), 5.67 (UniShape)] exactly; Friedman p<0.001; gaps to RocketPFN 2.38 / 2.55 /
+    3.27 > CD 2.014 ("more than one critical difference"); Chronos-Bolt gap 2.000 < 2.014 "just
+    inside" (r3 facts 9–11 re-verified). `paper-assets_fix3.md` §4's inverted lists are the stale
+    ones, not the paper's.
+18. Remaining Results/Limitations numbers with quantifiers — TRUE: W/T/L 8/3/9 and 6/6/8 with the
+    ±0.01 tie band (`provenance.md` W/T/L definition); Spearman −0.362 p=0.117 / −0.192 p=0.418
+    ("no significant association" accurate); best-FM CIs −0.001 [−0.026,+0.026] / −0.008
+    [−0.024,+0.006] (both include 0 → "reaches parity" as reported); oracle best-model sentence
+    (MantisV2 full −0.017 [−0.036,−0.002], 4/20 wins — and it is the least negative of the ten
+    oracle means); pretraining-paragraph macros (+0.273 / +0.068 / +0.029 [+0.013,+0.048], one-sided
+    Holm p=0.006 — direction now explicit per NEW ISSUE 3 fix); "The from-scratch control exists for
+    three of the five models" (`provenance.md`: scratch only for mantisv2, moment-base,
+    chronos-bolt-base); "rather than every member" (scope disclaimer, true); "results for these arms
+    in Table~\ref{tab:main}" (tab_main lists exactly those five arms × 5 models + the baselines).
+
+## REVIEW
+
+TMLR-level review; items 1–5 are the ranked most-likely rejection reasons.
+
+1. [major] **Scope of the headline claim vs. evidence.** "No model beats RocketPFN" is established on
+   20 hash-selected univariate UCR datasets, on a held-out 30% of TRAIN (official test splits
+   deliberately untouched), 3 seeds. A TMLR reviewer will hold acceptance conditional on the
+   preregistered confirmatory study (full UCR/UEA, official test splits, larger dataset set) or
+   demand the claim be scoped in the title/abstract ("on 20 UCR datasets"). The paper is honest
+   about this in Limitations, but the abstract states the negative result unconditionally.
+2. [major] **Non-significance used as evidence of parity/zero.** "Reaches parity", "separates from
+   neither baseline", "not distinguishable from zero" are absence-of-evidence claims on N=20
+   datasets with Holm-corrected Wilcoxon; several headline conclusions rest on them. TMLR reviewers
+   commonly demand equivalence tests (TOST) or at least a power analysis for the "no difference"
+   claims; the bootstrap intervals help but do not license "parity".
+3. [major] **Baseline reproduction and recipe fairness.** Both baselines are the authors' own code:
+   MR-Hydra is a by-hand re-implementation of aeon 1.6.0's `MultiRocketHydraClassifier._fit`
+   (n_jobs=40, per-seed `random_state`), RocketPFN is reimplemented from the paper with no released
+   package (e=8 fixed vs. the package's "auto"). Even though the configuration tables show
+   parameter parity, reviewers will ask for validation runs against the official implementations
+   (or exact reproduction instructions + seeds). Relatedly, the FM arms get a shared recipe plus a
+   6-config sweep used only for an oracle, while the baselines run at defaults — a reviewer may ask
+   for symmetric tuning budgets or an explicit argument for why defaults are the right reference.
+[0m$ [0mls /tmp/texdeps 2>/dev/null; find ~/.cache/tectonic/bundles/data -maxdepth 3 -name "booktabs.sty" 2>/dev/null | head
+algorithmicx.sty
+algorithm.sty
+algpseudocode.sty
+amsbsy.sty
+amsfonts.sty
+amsgen.sty
+amsmath.sty
+amsopn.sty
+amssymb.sty
+amstext.sty
+array.sty
+article.cls
+atbegshi-ltx.sty
+atbegshi.sty
+atveryend-ltx.sty
+atveryend.sty
+auxhook.sty
+balance.sty
+bigintcalc.sty
+bitset.sty
+booktabs.sty
+caption3.sty
+caption.sty
+CaseFolding.txt
+ckx.map
+cmbsy10.tfm
+cmbsy5.tfm
+cmbsy7.tfm
+cmbx10.pfb
+cmbx10.tfm
+cmbx5.tfm
+cmbx7.tfm
+cmex10.pfb
+cmex10.tfm
+cmex7.tfm
+cmex8.tfm
+cmmi10.pfb
+cmmi10.tfm
+cmmi12.pfb
+cmmi12.tfm
+cmmi5.pfb
+cmmi5.tfm
+cmmi6.pfb
+cmmi6.tfm
+cmmi7.pfb
+cmmi7.tfm
+cmmi8.tfm
+cmmib10.pfb
+cmmib10.tfm
+cmmib5.tfm
+cmmib7.pfb
+cmmib7.tfm
+cmr10.pfb
+cmr10.tfm
+cmr12.tfm
+cmr5.pfb
+cmr5.tfm
+cmr6.tfm
+cmr7.pfb
+cmr7.tfm
+cmr8.tfm
+cmsy10.pfb
+cmsy10.tfm
+cmsy5.pfb
+cmsy5.tfm
+cmsy6.tfm
+cmsy7.pfb
+cmsy7.tfm
+cmsy8.tfm
+color.cfg
+color.sty
+dehyphn-x-2022-03-16.pat
+dehyphn-x-2022-03-16.tex
+dehypht-x-2022-03-16.pat
+dehypht-x-2022-03-16.tex
+dumyhyph.tex
+etexcmds.sty
+etoolbox.sty
+expl3-code.tex
+expl3.ltx
+expl3.sty
+float.sty
+fontmath.cfg
+fontmath.ltx
+fonttext.cfg
+fonttext.ltx
+geometry.sty
+gettitlestring.sty
+glyphlist.txt
+graphics.cfg
+graphics.sty
+graphicx.sty
+hxetex.def
+hycolor.sty
+hyph-af.tex
+hyph-as.tex
+hyph-be.tex
+hyph-bg.tex
+hyph-bn.tex
+hyph-ca.tex
+hyph-cop.tex
+hyph-cs.tex
+hyph-cu.tex
+hyph-cy.tex
+hyph-da.tex
+hyph-de-1901.tex
+hyph-de-1996.tex
+hyph-de-ch-1901.tex
+hyph-el-monoton.tex
+hyph-el-polyton.tex
+hyphen.cfg
+hyph-en-gb.tex
+hyphen.tex
+hyph-en-us.tex
+hyph-eo.tex
+hyph-es.tex
+hyph-et.tex
+hyph-eu.tex
+hyph-fi.tex
+hyph-fi-x-school.tex
+hyph-fr.tex
+hyph-fur.tex
+hyph-ga.tex
+hyph-gl.tex
+hyph-grc.tex
+hyph-gu.tex
+hyph-hi.tex
+hyph-hr.tex
+hyph-hsb.tex
+hyph-hu.tex
+hyph-hy.tex
+hyph-ia.tex
+hyph-id.tex
+hyph-is.tex
+hyph-it.tex
+hyph-ka.tex
+hyph-kmr.tex
+hyph-kn.tex
+hyph-la.tex
+hyph-la-x-classic.tex
+hyph-la-x-liturgic.tex
+hyph-lt.tex
+hyph-lv.tex
+hyph-mk.tex
+hyph-ml.tex
+hyph-mn-cyrl.tex
+hyph-mn-cyrl-x-lmc.tex
+hyph-mr.tex
+hyph-mul-ethi.tex
+hyph-nb.tex
+hyph-nl.tex
+hyph-nn.tex
+hyph-no.tex
+hyph-oc.tex
+hyph-or.tex
+hyph-pa.tex
+hyph-pi.tex
+hyph-pl.tex
+hyph-pms.tex
+hyph-pt.tex
+hyph-quote-af.tex
+hyph-quote-be.tex
+hyph-quote-fr.tex
+hyph-quote-fur.tex
+hyph-quote-it.tex
+hyph-quote-oc.tex
+hyph-quote-pms.tex
+hyph-quote-rm.tex
+hyph-quote-uk.tex
+hyph-rm.tex
+hyph-ro.tex
+hyph-ru.tex
+hyph-sa.tex
+hyph-sh-cyrl.tex
+hyph-sh-latn.tex
+hyph-sk.tex
+hyph-sl.tex
+hyph-sv.tex
+hyph-ta.tex
+hyph-te.tex
+hyph-th.tex
+hyph-tk.tex
+hyph-tr.tex
+hyph-uk.tex
+hyph-zh-latn-pinyin.tex
+ibyhyph.tex
+iftex.sty
+ifthen.sty
+ifvtex.sty
+infwarerr.sty
+intcalc.sty
+kanjix.map
+keyval.sty
+kvdefinekeys.sty
+kvoptions.sty
+kvsetkeys.sty
+l3backend-xetex.def
+l3keys2e.sty
+language.dat
+latex2e-first-aid-for-external-files.ltx
+latex.ltx
+lcircle10.tfm
+lcirclew10.tfm
+letltxmacro.sty
+line10.tfm
+linew10.tfm
+lmmono10-regular.otf
+lmroman10-bolditalic.otf
+lmroman10-bold.otf
+lmroman10-italic.otf
+lmroman10-regular.otf
+lmroman12-bold.otf
+lmroman12-regular.otf
+lmroman17-regular.otf
+lmroman8-regular.otf
+lmroman9-bold.otf
+lmroman9-regular.otf
+loadhyph-af.tex
+loadhyph-as.tex
+loadhyph-be.tex
+loadhyph-bg.tex
+loadhyph-bn.tex
+loadhyph-ca.tex
+loadhyph-cop.tex
+loadhyph-cs.tex
+loadhyph-cu.tex
+loadhyph-cy.tex
+loadhyph-da.tex
+loadhyph-de-1901.tex
+loadhyph-de-1996.tex
+loadhyph-de-ch-1901.tex
+loadhyph-el-monoton.tex
+loadhyph-el-polyton.tex
+loadhyph-en-gb.tex
+loadhyph-en-us.tex
+loadhyph-eo.tex
+loadhyph-es.tex
+loadhyph-et.tex
+loadhyph-eu.tex
+loadhyph-fi.tex
+loadhyph-fi-x-school.tex
+loadhyph-fr.tex
+loadhyph-fur.tex
+loadhyph-ga.tex
+loadhyph-gl.tex
+loadhyph-grc.tex
+loadhyph-gu.tex
+loadhyph-hi.tex
+loadhyph-hr.tex
+loadhyph-hsb.tex
+loadhyph-hu.tex
+loadhyph-hy.tex
+loadhyph-ia.tex
+loadhyph-id.tex
+loadhyph-is.tex
+loadhyph-it.tex
+loadhyph-ka.tex
+loadhyph-kmr.tex
+loadhyph-kn.tex
+loadhyph-la.tex
+loadhyph-la-x-classic.tex
+loadhyph-la-x-liturgic.tex
+loadhyph-lt.tex
+loadhyph-lv.tex
+loadhyph-mk.tex
+loadhyph-ml.tex
+loadhyph-mn-cyrl.tex
+loadhyph-mn-cyrl-x-lmc.tex
+loadhyph-mr.tex
+loadhyph-mul-ethi.tex
+loadhyph-nb.tex
+loadhyph-nl.tex
+loadhyph-nn.tex
+loadhyph-oc.tex
+loadhyph-or.tex
+loadhyph-pa.tex
+loadhyph-pi.tex
+loadhyph-pl.tex
+loadhyph-pms.tex
+loadhyph-pt.tex
+loadhyph-rm.tex
+loadhyph-ro.tex
+loadhyph-ru.tex
+loadhyph-sa.tex
+loadhyph-sk.tex
+loadhyph-sl.tex
+loadhyph-sr-cyrl.tex
+loadhyph-sr-latn.tex
+loadhyph-sv.tex
+loadhyph-ta.tex
+loadhyph-te.tex
+loadhyph-th.tex
+loadhyph-tk.tex
+loadhyph-tr.tex
+loadhyph-uk.tex
+loadhyph-zh-latn-pinyin.tex
+load-unicode-data.tex
+ltxcmds.sty
+msam10.tfm
+msam5.tfm
+msam7.tfm
+msbm10.tfm
+msbm5.tfm
+msbm7.tfm
+nameref.sty
+natbib.sty
+needspace.sty
+omlcmm.fd
+omlenc.def
+omscmsy.fd
+omsenc.def
+omxcmex.fd
+ot1cmr.fd
+ot1cmss.fd
+ot1cmtt.fd
+ot1enc.def
+pd1enc.def
+pdfescape.sty
+pdfglyphlist.txt
+pdftexcmds.sty
+pdftex.map
+preload.cfg
+preload.ltx
+puenc.def
+pzdr.tfm
+refcount.sty
+rerunfilecheck.sty
+siunitx.sty
+size10.clo
+SpecialCasing.txt
+stringenc.sty
+subcaption.sty
+t1cmr.fd
+t1enc.def
+tectonic-format-latex.tex
+texglyphlist.txt
+texsys.cfg
+tex-text.tec
+translations-basic-dictionary-english.trsl
+translations.sty
+trig.sty
+ts1cmr.fd
+ts1enc.def
+ts1lmr.fd
+tuenc.def
+tulmr.fd
+tulmss.fd
+tulmtt.fd
+ucmr.fd
+umsa.fd
+umsb.fd
+UnicodeData.txt
+uniquecounter.sty
+unsrtnat.bst
+url.sty
+xcolor.sty
+xebabel.def
+xelatex.ini
+xetex.def
+zerohyph.tex
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/booktabs.sty
+> build · mimo-v2.6-pro
+`/tmp/texdeps` from the earlier rounds is intact. Replicating the fix3 §3 / r4 build in a fresh temp dir:
+[0m$ [0mhead -n 5 /tmp/texdeps/xcolor.sty
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{xcolor}[2026/11/27 local stub for a TeX install without xcolor]
+\newcommand{\textcolor}[2]{#2}
+\newcommand{\color}[2][]{}
+\newcommand{\definecolor}[3]{}
+[0m$ [0mmkdir -p /tmp/opencode/paper_r5/build && cd /tmp/opencode/paper_r5/build && cp /mnt5/home/hadar/tune-or-rocket/paper/main.tex /mnt5/home/hadar/tune-or-rocket/paper/refs.bib . && cp -r /mnt5/home/hadar/tune-or-rocket/paper/generated . && ls
+generated
+main.tex
+refs.bib
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/paper_r5/build && TEXINPUTS=/tmp/texdeps: pdflatex -interaction=nonstopmode main.tex > p1.log 2>&1; echo "PASS1=$?"; bibtex main > bib.log 2>&1; echo "BIBTEX=$?"; TEXINPUTS=/tmp/texdeps: pdflatex -interaction=nonstopmode main.tex > p2.log 2>&1; echo "PASS2=$?"; TEXINPUTS=/tmp/texdeps: pdflatex -interaction=nonstopmode main.tex > p3.log 2>&1; echo "PASS3=$?"
+PASS1=0
+BIBTEX=0
+PASS2=0
+PASS3=0
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/paper_r5/build && grep -c '^!' main.log; grep -n "Undefined\|undefined\|multiply defined\|Error" main.log | head -n 20; grep -n "Overfull\|Underfull" main.log | head -n 20
+0
+386:Overfull \hbox (40.92235pt too wide) in paragraph at lines 12--26
+[0m$ [0mcd /tmp/opencode/paper_r5/build && grep -n "Warning" main.log bib.log | head -n 20; grep -n "Output written\|No file" main.log
+418:Output written on main.pdf (8 pages, 264253 bytes).
+> build · mimo-v2.6-pro
+One overfull box (40.9pt) — need to locate it. Checking log context and page layout:
+[0m$ [0mcd /tmp/opencode/paper_r5/build && sed -n 375,400p main.log
+<use generated/fig_delta.pdf>
+Package pdftex.def Info: generated/fig_delta.pdf  used on input line 122.
+(pdftex.def)             Requested size: 225.4804pt x 142.22574pt.
+<generated/fig_cd.pdf, id=106, 234.8775pt x 303.534pt>
+File: generated/fig_cd.pdf Graphic file (type pdf)
+<use generated/fig_cd.pdf>
+Package pdftex.def Info: generated/fig_cd.pdf  used on input line 123.
+(pdftex.def)             Requested size: 225.4804pt x 291.38931pt.
+ (./generated/tab_oracle.tex) [3 <./generated/fig_delta.pdf> <./generated/fig_c
+d.pdf>] (./generated/tab_pretrain.tex)
+[4] (./main.bbl [5]) [6] (./generated/tab_main.tex) (./generated/tab_equiv.tex
+Overfull \hbox (40.92235pt too wide) in paragraph at lines 12--26
+ [][] 
+ []
+
+) [7
+
+] [8] (./main.aux)
+Package rerunfilecheck Info: File `main.out' has not changed.
+(rerunfilecheck)             Checksum: D11FF9BD4FB6B909A16B00F9125ED145;695.
+ ) 
+Here is how much of TeX's memory you used:
+ 10262 strings out of 480247
+ 161340 string characters out of 5896150
+ 468303 words of memory out of 5000000
+ 28041 multiletter control sequences out of 15000+600000
+[0m$ [0mcd /tmp/opencode/paper_r5/build && python3 - <<'EOF'
+import re
+log = open('main.log', errors='replace').read()
+# find file boundaries via parenthesis tracking is messy; instead print lines with .tex filenames near the overfull
+idx = log.find('Overfull')
+seg = log[max(0,idx-3000):idx]
+files = re.findall(r'\(\./([\w./-]+\.tex|\w+\.sty|generated/[\w.]+)', seg)
+print("recent opened files before overfull:", files[-8:])
+EOF
+recent opened files before overfull: ['generated/tab_stats_full.tex', 'generated/tab_oracle.tex', 'generated/tab_pretrain.tex', 'generated/tab_main.tex', 'generated/tab_equiv.tex']
+> build · mimo-v2.6-pro
+The overfull is in `generated/tab_equiv.tex` (40.9pt). Now checking page layout and float placement from the PDF:
+[0m$ [0mwhich pdftotext pdftoppm; python3 -c "import pypdf" 2>&1; /mnt5/home/hadar/envs/tor/bin/python -c "import pypdf; print('tor pypdf ok')" 2>&1 | tail -n 1
+/usr/bin/pdftotext
+/usr/bin/pdftoppm
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'pypdf'
+ModuleNotFoundError: No module named 'pypdf'
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/paper_r5/build && pdftotext -layout main.pdf main.txt && python3 - <<'EOF'
+pages = open('main.txt', errors='replace').read().split('\f')
+print("pages:", len(pages))
+for i, p in enumerate(pages, 1):
+    lines = [l.strip() for l in p.splitlines() if l.strip()]
+    print(f"--- page {i}: first lines: {lines[:3]}")
+    print(f"    last lines: {lines[-3:]}")
+EOF
+pages: 9
+--- page 1: first lines: ['Pretrained or Random? Fine-Tuned Time-Series Foundation', 'Models', 'Against Random-Feature Classifiers']
+    last lines: ['70%: five examples per class, and all of it. Every arm we report is run with 3 seeds; the tuning sweep below', 'uses one. Accuracies are averaged over seeds and then compared per dataset.', '1']
+--- page 2: first lines: ['Table 1: Full fine-tuning against the two training-free baselines. ∆ is the mean per-dataset accuracy difference', '(95% bootstrap CI over datasets); p is the paired two-sided Wilcoxon signed-rank test, Holm-adjusted over', 'the 5 models × 2 references × 2 budgets family.']
+    last lines: ['from the baselines (the interval contains zero; this is not a test of equivalence, see Limitations):-0.001', '[−0.026, +0.026] with five labels per class and -0.008 [−0.024, +0.006] with full data. Counting datasets, it', '2']
+--- page 3: first lines: ['5 per class: Friedman p < 0.001, CD=2.01 (k=7, N=20)', 'CD = 2.01', 'RocketPFN']
+    last lines: ['base +0.068. A scratch-trained MantisV2 trails its fine-tuned counterpart by +0.029 [+0.013, +0.048]: small', 'but significant.', '3']
+--- page 4: first lines: ['Table 2: Oracle: the best of six learning-rate and training-length grid settings chosen on the held-out split', 'itself (seed 0), minus the seed-0 best training-free arm. At full data only settings trained on 100% of the', 'training pool enter, never the settings trained on an inner 80% of it. ∆ is the mean per-dataset accuracy']
+    last lines: ['equivalence analysis (Appendix B) of six such comparisons, at a margin of two accuracy points, finds the', 'bootstrap TOST equivalent in 0 and the signed-rank TOST in 2; with 20 datasets the minimum detectable', '4']
+--- page 5: first lines: ['effect at 80% power ranges from 0.024 to 0.069. Both baselines are our own code: the MR-Hydra arm gave', 'predictions identical to aeon’s MultiRocketHydraClassifier in a check on six datasets and three seeds,', 'and no official RocketPFN code was available to compare against. Scores come from a held-out part of the']
+    last lines: ['Weizhu Chen. LoRA: Low-rank adaptation of large language models. In International Conference on', 'Learning Representations (ICLR), 2022.', '5']
+--- page 6: first lines: ['[13] Pinar Sungu Isiacik and Georgiana Ifrim. Random initialization as a baseline for time series foundation', 'models, 2026.', '[14] Rishit Jain, Rishit Kar, Chetashri Bhadane, and Nilesh Patil. Big models, small gains: Frozen forecasters']
+    last lines: ['Mikhail Khodak. Specialized foundation models struggle to beat supervised baselines. In International', 'Conference on Learning Representations (ICLR), 2025.', '6']
+--- page 7: first lines: ['Table 4: Mean accuracy on the held-out 30% of the TRAIN split (exploratory) and mean accuracy difference', 'vs. RocketPFN, at 5 examples per class and with the full training split. Average over seeds, then datasets', '(n = 20 datasets at 5 per class, n = 20 with full data).']
+    last lines: ['A     All arms', 'B     Equivalence and power', '7']
+--- page 8: first lines: ['Table 5: Exploratory equivalence (TOST) and power. ∆ is the mean per-dataset accuracy difference with its', '90% percentile-bootstrap interval over n = 20 datasets; MDE is the minimum detectable effect of the paired', 't-test at 80% power, α = 0.05. Every comparison is tested at margins δ = 0.02 and δ = 0.03 by two versions:']
+    last lines: ['MantisV2 probe − probe-random (full data) +0.006 [-0.022, +0.039]     0.056   inconcl. (0.438)   inconcl. (0.179) inconcl. (0.213) inconcl. (0.057)', 'UniShape probe − probe-random (full data) +0.010 [-0.029, +0.045]     0.069   inconcl. (0.438)   inconcl. (0.622) inconcl. (0.213) inconcl. (0.435)', '8']
+--- page 9: first lines: []
+    last lines: []
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/paper_r5/build && python3 - <<'EOF'
+pages = open('main.txt', errors='replace').read().split('\f')
+for n in (5, 7):
+    print(f"===== PAGE {n} =====")
+    print(pages[n-1])
+EOF
+===== PAGE 5 =====
+effect at 80% power ranges from 0.024 to 0.069. Both baselines are our own code: the MR-Hydra arm gave
+predictions identical to aeon’s MultiRocketHydraClassifier in a check on six datasets and three seeds,
+and no official RocketPFN code was available to compare against. Scores come from a held-out part of the
+training split; the official test splits are reserved for a preregistered confirmatory study on a larger set of
+datasets. The from-scratch control exists for three of the five models.
+
+
+References
+ [1] Abdul Fatir Ansari, Lorenzo Stella, Caner Turkmen, Xiyuan Zhang, Pedro Mercado, Huibin Shen, Olek-
+     sandr Shchur, Syama Sundar Rangapuram, Sebastian Pineda Arango, Shubham Kapoor, Jasper Zschieg-
+     ner, Danielle C. Maddix, Hao Wang, Michael W. Mahoney, Kari Torkkola, Andrew Gordon Wilson,
+     Michael Bohlke-Schneider, and Yuyang Wang. Chronos: Learning the language of time series. Trans-
+     actions on Machine Learning Research, 2024. URL https://openreview.net/forum?id=gerNCVqqtR.
+ [2] Abdul Fatir Ansari, Lorenzo Stella, Caner Turkmen, Xiyuan Zhang, Pedro Mercado, Huibin Shen,
+     Oleksandr Shchur, Syama Sundar Rangapuram, Sebastian Pineda Arango, Shubham Kapoor, Jasper
+     Zschiegner, Danielle C. Maddix, Hao Wang, Michael W. Mahoney, Kari Torkkola, Andrew Gordon
+     Wilson, Michael Bohlke-Schneider, and Yuyang Wang. Chronos-Bolt: A family of pretrained time series
+     forecasting models. Model card, https://huggingface.co/amazon/chronos-bolt-base, 2024.
+ [3] Andreas Auer, Daniel Klotz, Sebastinan Böck, and Sepp Hochreiter. Pre-trained forecasting models:
+     Strong zero-shot feature extractors for time series classification, 2025.
+ [4] Hoang Anh Dau, Anthony Bagnall, Kaveh Kamgar, Chin-Chia Michael Yeh, Yan Zhu, Shaghayegh
+     Gharghabi, Chotirat Ann Ratanamahatana, and Eamonn Keogh. The UCR time series archive.
+     IEEE/CAA Journal of Automatica Sinica, 6(6):1293–1305, 2019. doi: 10.1109/JAS.2019.1911747.
+ [5] Angus Dempster, François Petitjean, and Geoffrey I. Webb. ROCKET: Exceptionally fast and accurate
+     time series classification using random convolutional kernels. Data Mining and Knowledge Discovery,
+     34(5):1454–1495, 2020. doi: 10.1007/s10618-020-00701-z.
+ [6] Angus Dempster, Daniel F. Schmidt, and Geoffrey I. Webb. MINIROCKET: A very fast (almost) deter-
+     ministic transform for time series classification. In Proceedings of the 27th ACM SIGKDD Conference
+     on Knowledge Discovery & Data Mining, pages 248–257, 2021. doi: 10.1145/3447548.3467231.
+ [7] Angus Dempster, Daniel F. Schmidt, and Geoffrey I. Webb. HYDRA: competing convolutional kernels
+     for fast and accurate time series classification. Data Mining and Knowledge Discovery, 37(5):1779–1805,
+     2023. doi: 10.1007/s10618-023-00939-3.
+ [8] Vasilii Feofanov, Songkang Wen, Shifeng Xie, Simon Roschmann, Marius Alonso, Hongbo Guo, Ro-
+     main Ilbert, Malik Tiomoko, Quentin Bouniot, Zeynep Akata, Lujia Pan, Jianfeng Zhang, and Ievgen
+     Redko. Mantis: Lightweight foundation model for time series classification. In Proceedings of the 43rd
+     International Conference on Machine Learning, Seoul, South Korea, PMLR 306, 2026.
+ [9] Vasilii Feofanov, Songkang Wen, Jianfeng Zhang, Lujia Pan, and Ievgen Redko. MantisV2: Closing the
+     zero-shot gap in time series classification with synthetic data and test-time strategies, 2026.
+[10] Mononito Goswami, Konrad Szafer, Arjun Choudhry, Yifu Cai, Shuo Li, and Artur Dubrawski. MO-
+     MENT: A family of open time-series foundation models. In International Conference on Machine
+     Learning (ICML), 2024.
+[11] Noah Hollmann, Samuel Müller, Lennart Purucker, Arjun Krishnakumar, Max Körfer, Shi Bin Hoo,
+     Robin Tibor Schirrmeister, and Frank Hutter. Accurate predictions on small data with a tabular
+     foundation model. Nature, 637(8045):319–326, 2025. doi: 10.1038/s41586-024-08328-6.
+[12] Edward J. Hu, Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu, Yuanzhi Li, Shean Wang, Lu Wang, and
+     Weizhu Chen. LoRA: Low-rank adaptation of large language models. In International Conference on
+     Learning Representations (ICLR), 2022.
+
+
+                                                      5
+
+===== PAGE 7 =====
+Table 4: Mean accuracy on the held-out 30% of the TRAIN split (exploratory) and mean accuracy difference
+vs. RocketPFN, at 5 examples per class and with the full training split. Average over seeds, then datasets
+(n = 20 datasets at 5 per class, n = 20 with full data).
+                                                  5 per class      Full data
+                                   Arm           Acc.        ∆    Acc.         ∆
+                                   MantisV2
+                                   probe         0.696   -0.074   0.848   -0.068
+                                   head          0.682   -0.088   0.809   -0.107
+                                   LoRA          0.729   -0.041   0.873   -0.043
+                                   full          0.735   -0.035   0.894   -0.022
+                                   FT-TabPFN     0.737   -0.033   0.892   -0.024
+                                   Moment-base
+                                   probe       0.687     -0.083   0.825   -0.091
+                                   head        0.615     -0.156   0.695   -0.221
+                                   LoRA        0.712     -0.058   0.843   -0.073
+                                   full        0.712     -0.058   0.858   -0.057
+                                   FT-TabPFN 0.711       -0.060   0.859   -0.057
+                                   Chronos-Bolt
+                                   probe        0.709    -0.062   0.856   -0.059
+                                   head         0.669    -0.101   0.776   -0.140
+                                   LoRA         0.710    -0.060   0.862   -0.054
+                                   full         0.694    -0.076   0.873   -0.043
+                                   FT-TabPFN 0.697       -0.073   0.876   -0.040
+                                   Moment-Large
+                                   probe       0.695     -0.075   0.852   -0.064
+                                   head        0.638     -0.133   0.704   -0.212
+                                   LoRA        0.708     -0.062   0.847   -0.069
+                                   full        0.690     -0.080   0.846   -0.070
+                                   FT-TabPFN 0.698       -0.072   0.846   -0.069
+                                   UniShape
+                                   probe         0.666   -0.104   0.825   -0.091
+                                   head          0.673   -0.097   0.838   -0.078
+                                   LoRA          0.698   -0.072   0.844   -0.072
+                                   full          0.702   -0.069   0.833   -0.083
+                                   FT-TabPFN     0.661   -0.109   0.866   -0.049
+                                   Training-free
+                                   MR-Hydra      0.768   -0.002   0.896   -0.020
+                                   RocketPFN     0.770    0.000   0.916    0.000
+
+
+
+A     All arms
+B     Equivalence and power
+
+
+
+
+                                                         7
+> build · mimo-v2.6-pro
+Build layout is clear. Now step 3 — the main.tex changes since `6f3dea5`:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && git diff 6f3dea5 -- paper/main.tex | head -n 250
+diff --git a/paper/main.tex b/paper/main.tex
+index fa7721f..dee43d9 100644
+--- a/paper/main.tex
++++ b/paper/main.tex
+@@ -104,7 +104,7 @@ baseline; its mean gap to RocketPFN is about two points.
+ 
+ The most favourable comparison we can construct picks, for every dataset, the best of all fine-tuned
+ configurations (full, LoRA, and TabPFN on fine-tuned features, across five models) and sets it against
+-the better of the two baselines. The selection favours the foundation models and reaches parity: \numBestFmStatFiveMean{} \ci{\numBestFmStatFiveCiLo}{\numBestFmStatFiveCiHi} with five labels
++the better of the two baselines. The selection favours the foundation models and shows no detectable difference from the baselines (the interval contains zero; this is not a test of equivalence, see Limitations):\numBestFmStatFiveMean{} \ci{\numBestFmStatFiveCiLo}{\numBestFmStatFiveCiHi} with five labels
+ per class and \numBestFmStatFullMean{} \ci{\numBestFmStatFullCiLo}{\numBestFmStatFullCiHi} with full
+ data. Counting datasets, it wins, ties and loses \numWinsFive/\numTiesFive/\numLossesFive{} and
+ \numWinsFull/\numTiesFull/\numLossesFull{} (Figure~\ref{fig:delta}, left; ties within $\pm0.01$). The
+@@ -185,7 +185,14 @@ well-tuned supervised baselines.
+ \section{Limitations}
+ 
+ Twenty datasets give limited power; the corrected tests carry our claims and the intervals show their
+-size.
++size. Where we report no detectable difference (best configuration against the baselines, MantisV2 against
++MR-Hydra, the pretraining gain of MantisV2 and UniShape), we do not claim equivalence. An exploratory equivalence analysis
++(Appendix~\ref{app:equiv}) of six such comparisons, at a margin of two accuracy points, finds the bootstrap TOST
++equivalent in \numEquivCountBootstrapDTwo{} and the signed-rank TOST in \numEquivCountSignedRankDTwo{};
++with 20 datasets the minimum detectable effect at 80\% power ranges from \numEquivMdeSmallest{} to
++\numEquivMdeLargest{}. Both baselines are our own code: the MR-Hydra arm gave
++predictions identical to aeon's \texttt{MultiRocketHydraClassifier} in a check on six datasets and three
++seeds, and no official RocketPFN code was available to compare against.
+ Scores come from a held-out part of the training split; the official test splits are reserved for a
+ preregistered confirmatory study on a larger set of datasets. The from-scratch control exists for three
+ of the five models.
+@@ -197,4 +204,7 @@ of the five models.
+ \appendix
+ \section{All arms}\label{app:main}
+ \input{generated/tab_main}
++
++\section{Equivalence and power}\label{app:equiv}
++\input{generated/tab_equiv}
+ \end{document}
+> build · mimo-v2.6-pro
+Now the fact-check evidence. Reading the relevant assets and reports:
+[0m$ [0msed -n 200,280p /mnt5/home/hadar/tune-or-rocket/experiments/reviews/paper_r4.md
+for symmetric tuning budgets or an explicit argument for why defaults are the right reference.
+4. [minor] **Pretraining attribution depth.** "The architecture, not the pretrained weights, carries
+   most of the representation" rests on one probe type (linear) and one scratch arm per model (3 of
+   5; disclosed). The isiacik/jain comparison is condensed to two sentences; the paper's probe
+   control is methodologically stronger than both, which deserves space (and would preempt a
+   "related work is thin" objection). MOMENT-large/UniShape scratch runs (or a statement of why they
+   are infeasible) would close the remaining hole.
+5. [minor] **Reproducibility and presentation.** No code/data/seeds availability statement in the
+   paper; per-seed variance is never reported (only seed means); the oracle is scored on the
+   evaluation split (transparently labeled, but a reviewer will re-ask); `tab_main` floats above its
+   own appendix heading (page 7) and omits the scratch/probe-random control arms despite the "All
+   arms" title; "+0.273 behind"/"+0.029 … trails by" print signed values after directional verbs.
+
+Additional items:
+
+6. [minor] MR-Hydra "of aeon 1.6.0 at its defaults" is honest but one-sided: it does not disclose
+   the `n_jobs`/per-seed `random_state` overrides (the kernel draw differs per seed) or that the
+   classifier is assembled by hand. One clause ("threading and per-seed kernel seeds aside; the
+   classifier is re-assembled from aeon's transformers") would make it fully honest and
+   reviewer-proof.
+7. [minor] "(up to 23 points, Chronos-Bolt among them)" — ambiguous attachment: Chronos-Bolt is
+   certainly among jain's two frozen forecasters, but whether the ~23-point maximum belongs to
+   Chronos-Bolt is "not verified" from `citation_check_r4.md`. Likewise "consistent with our probe
+   results for MantisV2 and UniShape" pairs isiacik's aggregate range with per-model claims the
+   audit does not isolate (and isiacik's UniTS ≠ UniShape). Rewording to "among its two frozen
+   forecasters" and "consistent in direction with" removes both.
+8. [minor] Abstract "whose random-weight features are already the strongest of the five" is
+   evidenced at full data only (`tab_pretrain`); no generated asset shows the five-per-class
+   random-probe levels. Either qualify ("with full data") or add the five-per-class column.
+9. [minor] "All trained arms share one recipe" is literally false for the disclosed sweep arms
+   (grid/tuned vary LR and length by design) and for FT-TabPFN (fitted, not AdamW-trained); the
+   intended reading ("the five arms above, plus the scratch control") is recoverable but a reviewer
+   may quibble. "For MantisV2 the gap is +0.029" style is fixed, but "is +0.273 behind" still prints
+   a signed number after a directional verb.
+10. [minor] Appendix float/heading inversion persists (r3 NEW ISSUE 1): `tab_main` precedes "A All
+    arms" on page 7 despite the `\clearpage`. Fix: `flafter` / `\FloatBarrier` / `[h]`.
+11. [minor] `paper-assets_fix3.md` §4 remains inverted/stale in its body (superseding note present);
+    anyone reading §4 without the note gets the wrong rank direction and pre-E2c values.
+[0m$ [0msed -n 1,60p /mnt5/home/hadar/tune-or-rocket/reports/baseline_validation/summary.md
+# MR-Hydra baseline validation: our arm vs upstream aeon
+
+Generated by `scripts/validation/baseline_check.py` (fit mode) and its `--summary` mode from `cells.json`. Read-only w.r.t. `runs/`, `tor/`, `paper/`; official test splits never loaded (`tor.data.load_train` only).
+
+## What was compared
+
+- **ours** — `make_pipeline(MRHydraFeatures(threads, random_state=seed), RidgeClassifierCV(alphas=logspace(-3,3,10)))`, i.e. exactly the arm the paper cells use (`tor/baselines.py:44-86`, called from `tor/signal/pilot.py:219-227`).
+- **aeon** — upstream `aeon.classification.convolution_based.MultiRocketHydraClassifier` (aeon 1.6.0) at its default configuration with `random_state=seed`; only `n_jobs=16` is set (thread count, not a model parameter).
+- **recorded** — the accuracy of the already-existing `pilot` `mr_hydra` cell for the same dataset/seed/full-data budget in `runs/runlog.jsonl` (read only).
+
+Split and rows: the paper's pilot 70/30 TRAIN split (`splits/pilot/<dataset>.json`) and the same full-data support draw (`support_draw(y[pool], ('fraction', 1.0), seed, dataset)`, which returns `np.arange(len(y))`, so the training set is the whole 70 % pool). Accuracy is on the held-out 30 % of TRAIN. Every cell's `n_heldout` matches the recorded cell (`split_mismatch` flags: 0).
+
+Environment: Python 3.11.17, aeon 1.6.0, numpy 2.3.5, scikit-learn 1.9.0, scipy 1.17.1; TOR_MAX_CORES=16 (`n_jobs=16`).
+
+## Per-cell accuracies
+
+| dataset | seed | n_train | n_heldout | classes | ours | aeon | recorded | ours−aeon | ours−recorded |
+|---|---|---|---|---|---|---|---|---|---|
+| TwoLeadECG | 0 | 16 | 7 | 2 | 0.8571 | 0.8571 | 0.8571 | +0.0000 | +0.0000 |
+| TwoLeadECG | 1 | 16 | 7 | 2 | 0.8571 | 0.8571 | 0.8571 | +0.0000 | +0.0000 |
+| TwoLeadECG | 2 | 16 | 7 | 2 | 0.8571 | 0.8571 | 0.8571 | +0.0000 | +0.0000 |
+| GunPoint | 0 | 35 | 15 | 2 | 1.0000 | 1.0000 | 1.0000 | +0.0000 | +0.0000 |
+| GunPoint | 1 | 35 | 15 | 2 | 1.0000 | 1.0000 | 1.0000 | +0.0000 | +0.0000 |
+| GunPoint | 2 | 35 | 15 | 2 | 1.0000 | 1.0000 | 1.0000 | +0.0000 | +0.0000 |
+| Car | 0 | 42 | 18 | 4 | 1.0000 | 1.0000 | 1.0000 | +0.0000 | +0.0000 |
+| Car | 1 | 42 | 18 | 4 | 1.0000 | 1.0000 | 1.0000 | +0.0000 | +0.0000 |
+| Car | 2 | 42 | 18 | 4 | 1.0000 | 1.0000 | 1.0000 | +0.0000 | +0.0000 |
+| WormsTwoClass | 0 | 126 | 55 | 2 | 0.7091 | 0.7091 | 0.7091 | +0.0000 | +0.0000 |
+| WormsTwoClass | 1 | 126 | 55 | 2 | 0.7273 | 0.7273 | 0.7273 | +0.0000 | +0.0000 |
+| WormsTwoClass | 2 | 126 | 55 | 2 | 0.6727 | 0.6727 | 0.6727 | +0.0000 | +0.0000 |
+| SemgHandGenderCh2 | 0 | 210 | 90 | 2 | 0.9333 | 0.9333 | 0.9333 | +0.0000 | +0.0000 |
+| SemgHandGenderCh2 | 1 | 210 | 90 | 2 | 0.9333 | 0.9333 | 0.9333 | +0.0000 | +0.0000 |
+| SemgHandGenderCh2 | 2 | 210 | 90 | 2 | 0.9444 | 0.9444 | 0.9444 | +0.0000 | +0.0000 |
+| ScreenType | 0 | 261 | 114 | 3 | 0.6930 | 0.6930 | 0.6930 | +0.0000 | +0.0000 |
+| ScreenType | 1 | 261 | 114 | 3 | 0.7018 | 0.7018 | 0.7018 | +0.0000 | +0.0000 |
+| ScreenType | 2 | 261 | 114 | 3 | 0.6754 | 0.6754 | 0.6754 | +0.0000 | +0.0000 |
+
+Dataset groups: small = TwoLeadECG, GunPoint, Car; medium = WormsTwoClass, SemgHandGenderCh2, ScreenType (HandOutlines and ElectricDevices excluded as the two largest pilot datasets).
+
+## Agreement statistics
+
+| comparison | n cells | mean diff | mean abs diff | max abs diff | Pearson r | paired Wilcoxon p |
+|---|---|---|---|---|---|---|
+| ours − aeon | 18 | +0.000000 | 0.000000 | 0.000000 | 1.000000 | 1 |
+| ours − recorded | 18 | +0.000000 | 0.000000 | 0.000000 | n/a | 1 |
+
+Wilcoxon detail: ours vs aeon — all paired differences exactly zero; ours vs recorded — all paired differences exactly zero (scipy `wilcoxon`, two-sided, no zero-method correction; all zero differences -> p = 1).
+
+Per-dataset mean/max |ours − aeon|: TwoLeadECG: mean diff +0.0000, max |diff| 0.0000; GunPoint: mean diff +0.0000, max |diff| 0.0000; Car: mean diff +0.0000, max |diff| 0.0000; WormsTwoClass: mean diff +0.0000, max |diff| 0.0000; SemgHandGenderCh2: mean diff +0.0000, max |diff| 0.0000; ScreenType: mean diff +0.0000, max |diff| 0.0000.
+
+Identical predicted labels (ours vs aeon) on the held-out rows: 18/18 cells — every cell.
+
+## Verdict
+
+Mean absolute difference between our arm and upstream aeon is 0.000000 (mean signed difference +0.000000), maximum absolute difference 0.000000, paired Wilcoxon p = 1, and the recorded paper-cell accuracies reproduce to 0.000000 max absolute difference; the two implementations are statistically and practically indistinguishable (|mean difference| < 0.005).
+
+## Official RocketPFN code
+
+No official RocketPFN package or source release was found: the arXiv abstract page (https://arxiv.org/abs/2606.21786) carries no code link and the full text (https://arxiv.org/html/2606.21786v1) contains no GitHub/GitLab/Zenodo/PyPI reference to the authors' code (only arXiv/LaTeXML boilerplate links). `RocketPFNArm` in `tor/tabpfn_arms.py` is therefore our own re-implementation of the paper's recipe, not a wrapped upstream package.
+[0m$ [0msed -n 1,80p /mnt5/home/hadar/tune-or-rocket/paper/generated/tab_equiv.tex
+% Generated by scripts/paper/make_assets.py -- do not edit by hand.
+% Equivalence (TOST) and power, computed by scripts/paper/equivalence.py and imported.
+% Per-dataset differences (seeds averaged first), 90% percentile bootstrap interval,
+% TOST at margins 0.02 and 0.03 by bootstrap and by paired Wilcoxon signed-rank.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Exploratory equivalence (TOST) and power. $\Delta$ is the mean per-dataset accuracy difference with its 90\% percentile-bootstrap interval over $n=20$ datasets; MDE is the minimum detectable effect of the paired $t$-test at 80\% power, $\alpha=0.05$. Every comparison is tested at margins $\delta=0.02$ and $\delta=0.03$ by two versions: \emph{boot} is the percentile-bootstrap TOST (interval and matching tail fractions, a test about the mean) and \emph{SR} the Wilcoxon signed-rank TOST (a test about the median shift). Within each margin, Holm is applied over one comparison family: the two budgets of best FM vs.\ best free, the two references of MantisV2 full, and the two probe-gain models. Cells give the verdict with its Holm-adjusted $p$: \emph{equiv.} = $p<0.05$, \emph{not equiv.} = the interval lies entirely outside $[-\delta,+\delta]$, \emph{inconcl.} = neither. All values are exploratory (held-out 30\% of TRAIN).}
+\label{tab:equiv}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & & & \multicolumn{2}{c}{$\delta=0.02$} & \multicolumn{2}{c}{$\delta=0.03$} \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Comparison & $\Delta$ [90\% CI] & MDE & boot & SR & boot & SR \\
+\midrule
+Best FM $-$ best baseline (Full data) & -0.008 [-0.021, +0.004] & 0.024 & inconcl. (0.131) & equiv. (0.021) & equiv. (0.012) & equiv. (0.011) \\
+Best FM $-$ best baseline (5 per class) & -0.001 [-0.022, +0.021] & 0.040 & inconcl. (0.131) & inconcl. (0.084) & equiv. (0.012) & equiv. (0.024) \\
+MantisV2 full $-$ MR-Hydra (full data) & -0.002 [-0.019, +0.016] & 0.032 & inconcl. (0.073) & equiv. (0.033) & equiv. (0.005) & equiv. (0.008) \\
+MantisV2 full $-$ RocketPFN (full data) & -0.022 [-0.042, -0.005] & 0.035 & inconcl. (0.538) & inconcl. (0.175) & inconcl. (0.226) & equiv. (0.034) \\
+MantisV2 probe $-$ probe-random (full data) & +0.006 [-0.022, +0.039] & 0.056 & inconcl. (0.438) & inconcl. (0.179) & inconcl. (0.213) & inconcl. (0.057) \\
+UniShape probe $-$ probe-random (full data) & +0.010 [-0.029, +0.045] & 0.069 & inconcl. (0.438) & inconcl. (0.622) & inconcl. (0.213) & inconcl. (0.435) \\
+\bottomrule
+\end{tabular}
+\end{table}
+> build · mimo-v2.6-pro
+Reading the paper prose and the relevant number macros:
+[0m$ [0msed -n 60,135p /mnt5/home/hadar/tune-or-rocket/paper/main.tex
+class, and all of it. Every arm we report is run with \numNSeeds{} seeds; the tuning sweep below uses one. Accuracies are averaged over
+seeds and then compared per dataset.
+
+\paragraph{Foundation models.} MantisV2~\cite{feofanov2026mantisv2}, MOMENT-base and
+MOMENT-large~\cite{goswami2024moment}, Chronos-Bolt-base~\cite{ansari2024chronosbolt}, and
+UniShape~\cite{liu2026unishape}. For each we train a linear probe on frozen features, a classification
+head on a frozen backbone, LoRA adapters~\cite{hu2022lora}, and the full network, and we fit
+TabPFN~\cite{hollmann2025tabpfn} on the features of the fully fine-tuned network (results for these arms in
+Table~\ref{tab:main}, Appendix~\ref{app:main}). The probe, head, LoRA and full-training arms and the scratch control share
+one recipe fixed before any accuracy was observed: AdamW with weight decay 0.01, 10\% linear warm-up and
+cosine decay; learning rate $10^{-3}$ for the head, $5\times10^{-4}$ for LoRA and $10^{-4}$ for full
+training; $\min(100,\max(10,\lceil 500/s\rceil))$ epochs for $s$ steps per epoch. The final epoch is
+evaluated; no early stopping.
+
+\paragraph{Controls.} Two controls isolate pretraining. The \emph{scratch} control trains the same
+architecture from random initialisation with the full-training recipe (MantisV2, MOMENT-base,
+Chronos-Bolt). The \emph{random-probe} control fits the linear probe on the same architecture with
+random, frozen weights (all five models).
+
+\paragraph{Baselines and statistics.} MultiRocket-Hydra (MR-Hydra)~\cite{dempster2023hydra,tan2022multirocket}, with the feature construction and ridge head of aeon 1.6.0 at its defaults (re-assembled from aeon's transformers; only threading and per-seed kernel seeds differ), and
+RocketPFN~\cite{orourke2026rocketpfn} with its published recipe (10 groups of 1{,}000 kernels, TabPFN~v2.5, 8 estimators). Differences are paired by
+dataset. We report means with 95\% bootstrap intervals over datasets (10{,}000 resamples) and Wilcoxon
+signed-rank tests, two-sided for comparisons with the baselines and one-sided for the pretraining
+controls, Holm-corrected within each family. Claims of a difference rest on the corrected test; the
+intervals show its size. Of the ROCKET family we test MR-Hydra, among the most accurate methods in a
+recent large benchmark~\cite{middlehurst2024bakeoff}, and RocketPFN, which adds a tabular foundation
+model on top of random-convolution features, rather than every member.
+
+\section{Results}
+
+\paragraph{No foundation model beats the random-feature baselines.} Table~\ref{tab:stats-full} compares the
+full fine-tune of each model with both baselines. Every mean difference is negative. Against RocketPFN
+with full data, MOMENT-base (\numFullStatMomentbaseFullRocketpfnMean{}, $p=\numFullStatMomentbaseFullRocketpfnP$),
+MOMENT-large (\numFullStatMomentlargeFullRocketpfnMean{}, $p=\numFullStatMomentlargeFullRocketpfnP$),
+Chronos-Bolt (\numFullStatChronosboltFullRocketpfnMean{}, $p=\numFullStatChronosboltFullRocketpfnP$) and
+UniShape (\numFullStatUnishapeFullRocketpfnMean{}, $p=\numFullStatUnishapeFullRocketpfnP$) are
+significantly worse after correction. MantisV2 is the closest: \numFullStatMantisFullRocketpfnMean{}
+\ci{\numFullStatMantisFullRocketpfnCiLo}{\numFullStatMantisFullRocketpfnCiHi} against RocketPFN and
+\numFullStatMantisFullMrhydraMean{}
+\ci{\numFullStatMantisFullMrhydraCiLo}{\numFullStatMantisFullMrhydraCiHi} against MR-Hydra. Its
+interval against RocketPFN excludes zero, but the corrected test separates MantisV2 from neither
+baseline; its mean gap to RocketPFN is about two points.
+
+\input{generated/tab_stats_full}
+
+The most favourable comparison we can construct picks, for every dataset, the best of all fine-tuned
+configurations (full, LoRA, and TabPFN on fine-tuned features, across five models) and sets it against
+the better of the two baselines. The selection favours the foundation models and shows no detectable difference from the baselines (the interval contains zero; this is not a test of equivalence, see Limitations):\numBestFmStatFiveMean{} \ci{\numBestFmStatFiveCiLo}{\numBestFmStatFiveCiHi} with five labels
+per class and \numBestFmStatFullMean{} \ci{\numBestFmStatFullCiLo}{\numBestFmStatFullCiHi} with full
+data. Counting datasets, it wins, ties and loses \numWinsFive/\numTiesFive/\numLossesFive{} and
+\numWinsFull/\numTiesFull/\numLossesFull{} (Figure~\ref{fig:delta}, left; ties within $\pm0.01$). The
+per-dataset difference shows no significant association with the size of the training split (Spearman
+$\rho=\numSpearmanBestFmNTrainFive$, $p=\numSpearmanBestFmNTrainFiveP$, and
+$\rho=\numSpearmanBestFmNTrainFull$, $p=\numSpearmanBestFmNTrainFullP$). Ranked per dataset with full data (Figure~\ref{fig:delta}, right), RocketPFN comes
+first (average rank \numRankRocketpfnFull), followed by MantisV2 (\numRankMantisFull) and MR-Hydra
+(\numRankMrhydraFull); the other four models rank between \numRankChronosboltFull{} and
+\numRankUnishapeFull{} (Friedman $p\numFriedmanPFull$). MOMENT-base, MOMENT-large and UniShape are more
+than one critical difference behind RocketPFN (Nemenyi, $\text{CD}=\numCdValueFull$); Chronos-Bolt
+(\numRankChronosboltFull) is just inside it.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.48\linewidth]{generated/fig_delta.pdf}\hfill
+\includegraphics[width=0.48\linewidth]{generated/fig_cd.pdf}
+\caption{Left: per-dataset accuracy of the best fine-tuned configuration minus the best random-feature
+baseline, sorted, at both budgets. Right: average ranks over datasets (1 = most accurate) with five
+labels per class and with full data; methods joined by a bar are not significantly different
+(Nemenyi, $\alpha=0.05$).}
+\label{fig:delta}
+\end{figure}
+
+\paragraph{Tuning does not close the gap.} A shared recipe invites the objection that the foundation
+models were undertrained. For every model and budget we swept the learning rate
+($3\times10^{-5}, 10^{-4}, 3\times10^{-4}$) and the training length (default and three times longer) of
+the full fine-tune, and kept, per dataset, the setting with the best accuracy \emph{on the evaluation
+split}. Every setting that enters the oracle is trained on all training data of its budget (full-data
+[0m$ [0mgrep -n "BestFmStat\|EquivCount\|EquivMdeSmallest\|EquivMdeLargest\|Mrhydra\|ProbeRand" /mnt5/home/hadar/tune-or-rocket/paper/generated/numbers.tex | head -n 50
+9:\newcommand{\numFullDeltaMantisFiveMrhydra}{-0.033}
+11:\newcommand{\numFullDeltaMantisFullMrhydra}{-0.002}
+13:\newcommand{\numFullDeltaMomentbaseFiveMrhydra}{-0.056}
+15:\newcommand{\numFullDeltaMomentbaseFullMrhydra}{-0.037}
+17:\newcommand{\numFullDeltaChronosboltFiveMrhydra}{-0.074}
+19:\newcommand{\numFullDeltaChronosboltFullMrhydra}{-0.023}
+21:\newcommand{\numFullDeltaMomentlargeFiveMrhydra}{-0.078}
+23:\newcommand{\numFullDeltaMomentlargeFullMrhydra}{-0.049}
+25:\newcommand{\numFullDeltaUnishapeFiveMrhydra}{-0.066}
+27:\newcommand{\numFullDeltaUnishapeFullMrhydra}{-0.063}
+40:\newcommand{\numRandomProbeMinusMrhydraChronosboltFull}{-0.171}
+41:\newcommand{\numRandomProbeMinusMrhydraChronosboltFive}{-0.212}
+42:\newcommand{\numRandomProbeMinusMrhydraMantisFull}{-0.054}
+43:\newcommand{\numRandomProbeMinusMrhydraMantisFive}{-0.079}
+44:\newcommand{\numRandomProbeMinusMrhydraMomentbaseFull}{-0.120}
+45:\newcommand{\numRandomProbeMinusMrhydraMomentbaseFive}{-0.143}
+46:\newcommand{\numRandomProbeMinusMrhydraMomentlargeFull}{-0.127}
+47:\newcommand{\numRandomProbeMinusMrhydraMomentlargeFive}{-0.152}
+48:\newcommand{\numRandomProbeMinusMrhydraUnishapeFull}{-0.081}
+49:\newcommand{\numRandomProbeMinusMrhydraUnishapeFive}{-0.105}
+50:\newcommand{\numRandomProbeMinusMrhydraMean}{-0.124}
+63:\newcommand{\numGpuHoursProbeRandom}{5.2}
+67:\newcommand{\numMrhydraCpuCoreHours}{57.3}
+74:\newcommand{\numBestFmStatFiveMean}{-0.001}
+75:\newcommand{\numBestFmStatFiveCiLo}{-0.026}
+76:\newcommand{\numBestFmStatFiveCiHi}{+0.026}
+77:\newcommand{\numBestFmStatFiveP}{1.000}
+78:\newcommand{\numBestFmStatFullMean}{-0.008}
+79:\newcommand{\numBestFmStatFullCiLo}{-0.024}
+80:\newcommand{\numBestFmStatFullCiHi}{+0.006}
+81:\newcommand{\numBestFmStatFullP}{1.000}
+86:\newcommand{\numFullStatMantisFiveMrhydraMean}{-0.033}
+87:\newcommand{\numFullStatMantisFiveMrhydraCiLo}{-0.072}
+88:\newcommand{\numFullStatMantisFiveMrhydraCiHi}{+0.005}
+89:\newcommand{\numFullStatMantisFiveMrhydraP}{0.185}
+94:\newcommand{\numFullStatMantisFullMrhydraMean}{-0.002}
+95:\newcommand{\numFullStatMantisFullMrhydraCiLo}{-0.022}
+96:\newcommand{\numFullStatMantisFullMrhydraCiHi}{+0.019}
+97:\newcommand{\numFullStatMantisFullMrhydraP}{0.679}
+102:\newcommand{\numFullStatMomentbaseFiveMrhydraMean}{-0.056}
+103:\newcommand{\numFullStatMomentbaseFiveMrhydraCiLo}{-0.095}
+104:\newcommand{\numFullStatMomentbaseFiveMrhydraCiHi}{-0.017}
+105:\newcommand{\numFullStatMomentbaseFiveMrhydraP}{0.085}
+110:\newcommand{\numFullStatMomentbaseFullMrhydraMean}{-0.037}
+111:\newcommand{\numFullStatMomentbaseFullMrhydraCiLo}{-0.061}
+112:\newcommand{\numFullStatMomentbaseFullMrhydraCiHi}{-0.013}
+113:\newcommand{\numFullStatMomentbaseFullMrhydraP}{0.075}
+118:\newcommand{\numFullStatChronosboltFiveMrhydraMean}{-0.074}
+119:\newcommand{\numFullStatChronosboltFiveMrhydraCiLo}{-0.118}
+120:\newcommand{\numFullStatChronosboltFiveMrhydraCiHi}{-0.037}
+> build · mimo-v2.6-pro
+Now verifying the remaining macros used by the changed sentences:
+[0m$ [0mgrep -n "EquivCount\|EquivMdeSmallest\|EquivMdeLargest\|FullStatMantisFullRocketpfn\|ProbeRandMantis\|ProbeRandUnishape\|BestFmStat" /mnt5/home/hadar/tune-or-rocket/paper/generated/numbers.tex
+74:\newcommand{\numBestFmStatFiveMean}{-0.001}
+75:\newcommand{\numBestFmStatFiveCiLo}{-0.026}
+76:\newcommand{\numBestFmStatFiveCiHi}{+0.026}
+77:\newcommand{\numBestFmStatFiveP}{1.000}
+78:\newcommand{\numBestFmStatFullMean}{-0.008}
+79:\newcommand{\numBestFmStatFullCiLo}{-0.024}
+80:\newcommand{\numBestFmStatFullCiHi}{+0.006}
+81:\newcommand{\numBestFmStatFullP}{1.000}
+90:\newcommand{\numFullStatMantisFullRocketpfnMean}{-0.022}
+91:\newcommand{\numFullStatMantisFullRocketpfnCiLo}{-0.047}
+92:\newcommand{\numFullStatMantisFullRocketpfnCiHi}{-0.003}
+93:\newcommand{\numFullStatMantisFullRocketpfnP}{0.185}
+186:\newcommand{\numProbeRandMantisFiveMean}{+0.007}
+187:\newcommand{\numProbeRandMantisFiveCiLo}{-0.027}
+188:\newcommand{\numProbeRandMantisFiveCiHi}{+0.041}
+189:\newcommand{\numProbeRandMantisFiveP}{0.619}
+190:\newcommand{\numProbeRandMantisFullMean}{+0.006}
+191:\newcommand{\numProbeRandMantisFullCiLo}{-0.027}
+192:\newcommand{\numProbeRandMantisFullCiHi}{+0.045}
+193:\newcommand{\numProbeRandMantisFullP}{0.619}
+218:\newcommand{\numProbeRandUnishapeFiveMean}{+0.003}
+219:\newcommand{\numProbeRandUnishapeFiveCiLo}{-0.047}
+220:\newcommand{\numProbeRandUnishapeFiveCiHi}{+0.047}
+221:\newcommand{\numProbeRandUnishapeFiveP}{0.597}
+222:\newcommand{\numProbeRandUnishapeFullMean}{+0.010}
+223:\newcommand{\numProbeRandUnishapeFullCiLo}{-0.037}
+224:\newcommand{\numProbeRandUnishapeFullCiHi}{+0.051}
+225:\newcommand{\numProbeRandUnishapeFullP}{0.342}
+369:\newcommand{\numEquivCountBootstrapDTwo}{0}
+370:\newcommand{\numEquivCountSignedRankDTwo}{2}
+371:\newcommand{\numEquivMdeSmallest}{0.024}
+372:\newcommand{\numEquivMdeLargest}{0.069}
+[0m$ [0mgrep -rn "Mantis\|UniShape\|probe\|Best" /mnt5/home/hadar/tune-or-rocket/paper/generated/tab_stats_pretrain.tex /mnt5/home/hadar/tune-or-rocket/paper/generated/tab_stats_bestfm.tex | head -n 25
+/mnt5/home/hadar/tune-or-rocket/paper/generated/tab_stats_pretrain.tex:9:\caption{Pretraining effect. ``FT $-$ scratch'' is full fine-tuning minus the same architecture trained from scratch (three base models); ``probe $-$ random'' is the pretrained linear probe minus the random-initialised probe (five models). $\Delta$ is the mean per-dataset difference with a 95\% bootstrap CI; $p$ is the one-sided paired Wilcoxon signed-rank test (greater), Holm-adjusted within each family.}
+/mnt5/home/hadar/tune-or-rocket/paper/generated/tab_stats_pretrain.tex:16:MantisV2 & 5 per class & +0.011 [-0.016, +0.037] & 0.167 \\
+/mnt5/home/hadar/tune-or-rocket/paper/generated/tab_stats_pretrain.tex:17:MantisV2 & Full data & +0.029 [+0.013, +0.048] & 0.006 \\
+/mnt5/home/hadar/tune-or-rocket/paper/generated/tab_stats_pretrain.tex:23:\multicolumn{4}{@{}l}{\emph{Pretrained probe $-$ random probe}} \\
+/mnt5/home/hadar/tune-or-rocket/paper/generated/tab_stats_pretrain.tex:24:MantisV2 & 5 per class & +0.007 [-0.027, +0.041] & 0.619 \\
+/mnt5/home/hadar/tune-or-rocket/paper/generated/tab_stats_pretrain.tex:25:MantisV2 & Full data & +0.006 [-0.027, +0.045] & 0.619 \\
+/mnt5/home/hadar/tune-or-rocket/paper/generated/tab_stats_pretrain.tex:32:UniShape & 5 per class & +0.003 [-0.047, +0.047] & 0.597 \\
+/mnt5/home/hadar/tune-or-rocket/paper/generated/tab_stats_pretrain.tex:33:UniShape & Full data & +0.010 [-0.037, +0.051] & 0.342 \\
+/mnt5/home/hadar/tune-or-rocket/paper/generated/tab_stats_bestfm.tex:9:\caption{Best fine-tuned arm vs best training-free baseline, with the same definition as the W/T/L counts (each candidate scored by its seed mean, then the maximum over full/LoRA/FT-TabPFN and all five models). $p$ is the paired two-sided Wilcoxon signed-rank test, Holm-adjusted over the two budgets.}
+> build · mimo-v2.6-pro
+All fact-check numbers are in hand. Now checking R4 item statuses — first, what the Baselines sentence looked like at `6f3dea5` and what the abstract says:
+[0m$ [0msed -n 1,58p /mnt5/home/hadar/tune-or-rocket/paper/main.tex
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs,graphicx,amsmath,xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\ci}[2]{$[#1,\,#2]$}
+\input{generated/numbers}
+
+\title{Pretrained or Random? Fine-Tuned Time-Series Foundation Models\\Against Random-Feature Classifiers}
+\author{Anonymous}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Random-convolution classifiers of the ROCKET family need no gradient training and are among the most
+accurate methods on the UCR archive. We ask whether fine-tuning a pretrained time-series foundation
+model beats them, and what pretraining contributes when it does well. We fine-tune five public models
+(MantisV2, MOMENT-base, MOMENT-large, Chronos-Bolt, UniShape) on \numNDatasets{} UCR datasets with five
+labels per class and with full training data, and compare them with MultiRocket-Hydra and RocketPFN.
+No model is more accurate than RocketPFN at either budget; four of the five are significantly less
+accurate than RocketPFN with full data. A learning-rate and length sweep scored on the evaluation data, an upper bound
+on what tuning can achieve, does not change this. Two controls, the same architecture trained from
+scratch and the same architecture with random frozen weights, show that the value of pretraining
+differs sharply between models. On frozen features it is large for Chronos-Bolt and MOMENT and
+indistinguishable from zero for MantisV2 and UniShape, whose random-weight features are already the
+strongest of the five with full data.
+\end{abstract}
+
+\section{Introduction}
+
+ROCKET~\cite{dempster2020rocket} and its successors~\cite{dempster2021minirocket,tan2022multirocket,dempster2023hydra}
+classify time series with features from thousands of random convolution kernels and a linear head.
+They are fast and hard to beat on the UCR archive~\cite{middlehurst2024bakeoff}. RocketPFN~\cite{orourke2026rocketpfn}
+replaces the linear head with a tabular foundation model. Time-series foundation
+models~\cite{goswami2024moment,feofanov2026mantis,ansari2024chronos,liu2026unishape} offer a different
+route: pretrain a large network once and fine-tune it on each task.
+
+Whether that route pays off for classification is not settled. We run a controlled comparison, with
+one recipe for all models, two label budgets and two controls for pretraining, and address three
+questions.
+\begin{enumerate}
+\item Does a fine-tuned foundation model beat a strong random-feature classifier, with few labels or
+with many?
+\item Is the answer an artefact of the training recipe?
+\item How much of a foundation model's accuracy is due to pretraining rather than to its architecture?
+\end{enumerate}
+
+\section{Setup}
+
+\paragraph{Data and protocol.} We use \numNDatasets{} univariate UCR datasets~\cite{dau2019ucr},
+drawn by a fixed rule before any model was run: among equal-length datasets without missing values,
+of length at least 16 and with 2 to 10 classes, excluding the synthetic ShapeletSim, we order names by a hash and accept them in that order
+if every class has at least eight training examples after the split below, stopping at
+\numNDatasets{}. The official test splits are held back for a later preregistered study. Each
+method is trained on a stratified 70\% of the official training split and evaluated on the remaining
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && git show 6f3dea5:paper/main.tex | grep -n "re-assembled\|at its defaults\|published defaults" 
+79:\paragraph{Baselines and statistics.} MultiRocket-Hydra (MR-Hydra)~\cite{dempster2023hydra,tan2022multirocket}, with the feature construction and ridge head of aeon 1.6.0 at its defaults (re-assembled from aeon's transformers; only threading and per-seed kernel seeds differ), and
+> build · mimo-v2.6-pro
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && git show 6f3dea5:paper/main.tex | grep -n "strongest of the five\|All trained arms\|share one recipe\|0.273\|behind" | head; echo ---; grep -n "0.273\|behind\|strongest of the five\|share one recipe" paper/main.tex
+29:strongest of the five with full data.
+117:than one critical difference behind RocketPFN (Nemenyi, $\text{CD}=\numCdValueFull$); Chronos-Bolt
+154:\numFtScratchChronosboltFullMean{} behind its fine-tuned counterpart and MOMENT-base
+---
+29:strongest of the five with full data.
+117:than one critical difference behind RocketPFN (Nemenyi, $\text{CD}=\numCdValueFull$); Chronos-Bolt
+154:\numFtScratchChronosboltFullMean{} behind its fine-tuned counterpart and MOMENT-base
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && git diff fd65f72 6f3dea5 --stat -- paper/main.tex; git diff 0c71538 --stat
+paper/main.tex | 9 ++-------
+ 1 file changed, 2 insertions(+), 7 deletions(-)
+> build · mimo-v2.6-pro
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && sed -n 148,185p paper/main.tex && grep -n "FtScratch" paper/generated/numbers.tex
+Chronos-Bolt by \numProbeRandChronosboltFullMean{}
+\ci{\numProbeRandChronosboltFullCiLo}{\numProbeRandChronosboltFullCiHi}, of MOMENT-large by
+\numProbeRandMomentlargeFullMean{} and of MOMENT-base by \numProbeRandMomentbaseFullMean{}. For MantisV2
+(\numProbeRandMantisFullMean{}, $p=\numProbeRandMantisFullP$) and UniShape
+(\numProbeRandUnishapeFullMean{}, $p=\numProbeRandUnishapeFullP$) the improvement is not distinguishable
+from zero. Fine-tuning shows the same ordering. A Chronos-Bolt trained from scratch is
+\numFtScratchChronosboltFullMean{} behind its fine-tuned counterpart and MOMENT-base
+\numFtScratchMomentbaseFullMean{}. A scratch-trained MantisV2 trails its fine-tuned counterpart by \numFtScratchMantisFullMean{}
+\ci{\numFtScratchMantisFullCiLo}{\numFtScratchMantisFullCiHi}: small but significant.
+
+The two models that gain least from pretraining, MantisV2 and UniShape, are the two whose random-weight
+features are strongest (Table~\ref{tab:pretrain}). For them the architecture, not the pretrained
+weights, carries most of the representation. Random weights alone do not explain the result, however.
+Averaged over models, a linear probe on a randomly initialised foundation model trails MR-Hydra by
+\numRandomProbeMinusMrhydraMean{}. As a random feature map, a stack of random convolutions is far
+better than a random transformer.
+
+\input{generated/tab_pretrain}
+
+\paragraph{Cost.} Across all datasets, budgets and seeds, full fine-tuning of the five models took
+\numGpuHoursFull{} GPU-hours and the tuning sweep \numGpuHoursGrid{}. RocketPFN took
+\numGpuHoursRocketpfn{} GPU-hours and MR-Hydra at most \numMrhydraCpuCoreHours{} CPU core-hours, with
+no GPU (measured on a shared host, so an upper bound).
+
+\section{Related work}
+
+Two recent studies apply the random-weight control to frozen time-series foundation models, on the UEA
+multivariate archive~\cite{isiacik2026random} and on large MONSTER datasets~\cite{jain2026bigmodels}.
+The first finds pretraining gains of 1.4--5.2 points (2.6 on average, with only one model significant after
+correction), consistent in direction with our probe results for MantisV2 and UniShape but not for MOMENT; the second finds larger gains for its
+frozen forecasters (up to 23 points; its two forecasters include Chronos-Bolt), in line with ours for Chronos-Bolt, yet their frozen
+representations still lose to the strongest non-pretrained baseline in most settings. We add full fine-tuning, a from-scratch
+control, a low-label regime, an oracle bound on tuning, and RocketPFN as the reference.
+\citet{auer2025pretrained} use frozen forecasting models as zero-shot feature extractors, and
+\citet{xu2025specialized} report that specialised foundation models in several domains do not beat
+well-tuned supervised baselines.
+
+\section{Limitations}
+162:\newcommand{\numFtScratchMantisFiveMean}{+0.011}
+163:\newcommand{\numFtScratchMantisFiveCiLo}{-0.016}
+164:\newcommand{\numFtScratchMantisFiveCiHi}{+0.037}
+165:\newcommand{\numFtScratchMantisFiveP}{0.167}
+166:\newcommand{\numFtScratchMantisFullMean}{+0.029}
+167:\newcommand{\numFtScratchMantisFullCiLo}{+0.013}
+168:\newcommand{\numFtScratchMantisFullCiHi}{+0.048}
+169:\newcommand{\numFtScratchMantisFullP}{0.006}
+170:\newcommand{\numFtScratchMomentbaseFiveMean}{+0.089}
+171:\newcommand{\numFtScratchMomentbaseFiveCiLo}{+0.046}
+172:\newcommand{\numFtScratchMomentbaseFiveCiHi}{+0.134}
+173:\newcommand{\numFtScratchMomentbaseFiveP}{0.003}
+174:\newcommand{\numFtScratchMomentbaseFullMean}{+0.068}
+175:\newcommand{\numFtScratchMomentbaseFullCiLo}{+0.029}
+176:\newcommand{\numFtScratchMomentbaseFullCiHi}{+0.115}
+177:\newcommand{\numFtScratchMomentbaseFullP}{0.003}
+178:\newcommand{\numFtScratchChronosboltFiveMean}{+0.197}
+179:\newcommand{\numFtScratchChronosboltFiveCiLo}{+0.121}
+180:\newcommand{\numFtScratchChronosboltFiveCiHi}{+0.274}
+181:\newcommand{\numFtScratchChronosboltFiveP}{<0.001}
+182:\newcommand{\numFtScratchChronosboltFullMean}{+0.273}
+183:\newcommand{\numFtScratchChronosboltFullCiLo}{+0.195}
+184:\newcommand{\numFtScratchChronosboltFullCiHi}{+0.349}
+185:\newcommand{\numFtScratchChronosboltFullP}{<0.001}
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -n "23 points\|consistent with our probe\|frozen forecasters\|isiacik\|jain" paper/main.tex
+175:multivariate archive~\cite{isiacik2026random} and on large MONSTER datasets~\cite{jain2026bigmodels}.
+178:frozen forecasters (up to 23 points; its two forecasters include Chronos-Bolt), in line with ours for Chronos-Bolt, yet their frozen
+> build · mimo-v2.6-pro
+The Related-work text needs a closer look — checking what `6f3dea5` actually contains there:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && git show 6f3dea5:paper/main.tex | sed -n 172,182p; echo ===; git show 86fbf13:paper/main.tex | sed -n 172,182p
+\section{Related work}
+
+Two recent studies apply the random-weight control to frozen time-series foundation models, on the UEA
+multivariate archive~\cite{isiacik2026random} and on large MONSTER datasets~\cite{jain2026bigmodels}.
+The first finds pretraining gains of 1.4--5.2 points (2.6 on average, with only one model significant after
+correction), consistent in direction with our probe results for MantisV2 and UniShape but not for MOMENT; the second finds larger gains for its
+frozen forecasters (up to 23 points; its two forecasters include Chronos-Bolt), in line with ours for Chronos-Bolt, yet their frozen
+representations still lose to the strongest non-pretrained baseline in most settings. We add full fine-tuning, a from-scratch
+control, a low-label regime, an oracle bound on tuning, and RocketPFN as the reference.
+\citet{auer2025pretrained} use frozen forecasting models as zero-shot feature extractors, and
+\citet{xu2025specialized} report that specialised foundation models in several domains do not beat
+===
+\section{Related work}
+
+Two recent studies apply the random-weight control to frozen time-series foundation models, on the UEA
+multivariate archive~\cite{isiacik2026random} and on large MONSTER datasets~\cite{jain2026bigmodels}.
+Both find that pretrained weights add little beyond the architecture, consistent with our probe results
+for MantisV2 and UniShape but not for Chronos-Bolt and MOMENT. We add full fine-tuning, a from-scratch
+control, a low-label regime, an oracle bound on tuning, and RocketPFN as the reference.
+\citet{auer2025pretrained} use frozen forecasting models as zero-shot feature extractors, and
+\citet{xu2025specialized} report that specialised foundation models in several domains do not beat
+well-tuned supervised baselines.
+> build · mimo-v2.6-pro
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && git show 6f3dea5:paper/main.tex | grep -n "trained arms\|share\b\|scratch control" | head; echo ===86fbf13===; git show 86fbf13:paper/main.tex | grep -n "trained arms\|scratch control share\|strongest of the five" | head
+68:Table~\ref{tab:main}, Appendix~\ref{app:main}). The probe, head, LoRA and full-training arms and the scratch control share
+190:preregistered confirmatory study on a larger set of datasets. The from-scratch control exists for three
+===86fbf13===
+29:strongest of the five.
+68:Table~\ref{tab:main}, Appendix~\ref{app:main}). All trained arms share
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && git diff fd65f72 0c71538 --stat; git diff fd65f72 --stat
+experiments/logs/next-11-equiv-assets.out          | 1095 ++++++++++++++++++++
+ experiments/specs/next-11-equiv-assets.prompt.md   |    3 +
+ .../specs/next-12-paper-factcheck-r5.prompt.md     |    6 +
+ paper/generated/numbers.tex                        |   58 ++
+ paper/generated/provenance.md                      |   15 +-
+ paper/generated/tab_equiv.tex                      |   26 +
+ paper/main.tex                                     |   11 +-
+ scripts/paper/make_assets.py                       |  245 ++++-
+ tests/test_paper_assets.py                         |   86 +-
+ 9 files changed, 1537 insertions(+), 8 deletions(-)
+ experiments/logs/next-11-equiv-assets.out          | 1095 ++++++++++++++++++++
+ experiments/specs/next-11-equiv-assets.prompt.md   |    3 +
+ .../specs/next-12-paper-factcheck-r5.prompt.md     |    6 +
+ paper/generated/numbers.tex                        |   58 ++
+ paper/generated/provenance.md                      |   15 +-
+ paper/generated/tab_equiv.tex                      |   26 +
+ paper/main.tex                                     |   11 +-
+ scripts/paper/make_assets.py                       |  245 ++++-
+ tests/test_paper_assets.py                         |   86 +-
+ 9 files changed, 1537 insertions(+), 8 deletions(-)
+> build · mimo-v2.6-pro
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -n "parity\|indistinguishable\|distinguishable" paper/main.tex
+28:indistinguishable from zero for MantisV2 and UniShape, whose random-weight features are already the
+152:(\numProbeRandUnishapeFullMean{}, $p=\numProbeRandUnishapeFullP$) the improvement is not distinguishable
+[0m$ [0mcd /tmp/opencode/paper_r5/build && grep -n "Warning\|warning" bib.log | head -n 5; grep -c "Underfull" main.log
+0
+> build · mimo-v2.6-pro
+One last verification pass for the ASSETS summary (macro accounting):
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -c "newcommand{\\\\numEquiv" paper/generated/numbers.tex; git diff fd65f72 HEAD -- paper/generated/numbers.tex | grep "^+" | grep -v "^+++" | grep -vc "numEquiv"; git diff fd65f72 HEAD -- paper/generated/numbers.tex | grep "^-" | grep -v "^---" | wc -l
+58
+0
+0
+> build · mimo-v2.6-pro
+All checks complete. Writing the review file:
+[0m← [0mWrite experiments/reviews/paper_r5.md
+Created file successfully: experiments/reviews/paper_r5.md
+> build · mimo-v2.6-pro
+Written to `experiments/reviews/paper_r5.md`.
+
+**BUILD:** body 4 full pages + 5 body lines onto page 5 (References begins mid-page 5) — exceeds the 4-body-page limit; LaTeX errors 0; undefined refs/cites/macros 0; overfull >5pt: 1 (tab_equiv.tex, 40.9pt too wide); appendix floats: `tab_main` still prints ABOVE its heading "A All arms" (both headings pushed to page-7 foot), `tab_equiv` prints after its heading but orphaned onto page 8. Total PDF 8 pages.
+
+**ASSETS:** `make_assets.py --strict` into temp copy: exit 0, 12 files; regeneration is byte-identical to the working tree for all 11 .tex/.pdf outputs, `provenance.md` differs on 2 cosmetic hand-edited lines (non-reproducible minor). `git show HEAD:paper/generated/numbers.tex` vs working tree: diff **empty** — byte-identical, 368 `\newcommand` each (58 `\numEquiv*` macros came in at HEAD itself; `fd65f72→HEAD` = +58 lines, all `\numEquiv*`, 0 deletions).
+
+**FACTS:** 15 checked; wrong: 1 — "of six such comparisons" (only five of the six tab_equiv comparisons are no-detectable-difference cases; the sixth, MantisV2 vs RocketPFN, has interval [−0.042, −0.005] excluding zero and is correctly absent from the named list, which otherwise checks out: all three named cases contain zero and are non-significant; TOST counts 0/2, MDE 0.024–0.069, MR-Hydra validation 6×3 identical all TRUE).
+
+**Counts (new REVIEW items):** major 1 (body > 4 pages), minor 4 ("six such comparisons"; tab_equiv overfull 40.9pt; missing space "…Limitations):-0.001"; provenance.md not reproducible). R4: majors 1 open / 1 mostly-fixed / 1 fixed; minors 6,7,8 fixed, 9 partial, 10 open.

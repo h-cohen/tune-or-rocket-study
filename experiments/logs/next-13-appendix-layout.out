@@ -1,0 +1,1532 @@
+[0m
+> build · deepseek-v4.1-flash
+I'll start by reading the relevant files.
+[0m→ [0mRead experiments/reviews/paper_r5.md 
+[0m→ [0mRead scripts/paper/make_assets.py 
+> build · deepseek-v4.1-flash
+[0m→ [0mRead scripts/paper/make_assets.py [90m[offset=1108, limit=1100][0m
+> build · deepseek-v4.1-flash
+[0m→ [0mRead tests/test_paper_assets.py 
+[0m→ [0mRead scripts/paper/make_assets.py [90m[offset=2068][0m
+> build · deepseek-v4.1-flash
+[0m→ [0mRead paper/generated/tab_equiv.tex 
+[0m→ [0mRead experiments/reviews/paper-assets_fix3.md 
+> build · deepseek-v4.1-flash
+[0m✱ [0mGrep "appendix|All arms|Equivalence and power|clearpage" [90min paper/main.tex · 4 matches[0m
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && git status --short && echo "---" && git log --oneline -n 3
+M paper/main.tex
+?? experiments/logs/next-13-appendix-layout.out
+?? experiments/logs/paper_r5.out
+?? experiments/reviews/paper_r5.md
+?? experiments/specs/next-13-appendix-layout.prompt.md
+---
+0c71538 paper v8: equivalence macros and appendix table wired through make_assets; limitations cite them
+fd65f72 paper v7: scope parity claims, equivalence analysis, MR-Hydra validation vs aeon
+6f3dea5 paper v6: baseline configs record, citation check r4, related-work fix, fact-check r4, handoff
+> build · deepseek-v4.1-flash
+[0m→ [0mRead paper/main.tex [90m[offset=185, limit=30][0m
+[0m→ [0mRead paper/generated/provenance.md [90m[offset=205, limit=30][0m
+> build · deepseek-v4.1-flash
+[0m→ [0mRead paper/main.tex [90m[limit=60][0m
+[0m→ [0mRead paper/generated/tab_main.tex 
+> build · deepseek-v4.1-flash
+[0m$ [0mls ~/.cache/tectonic/bundles/ 2>/dev/null; which pdflatex bibtex; ls /usr/share/texlive/texmf-dist/tex/latex/ 2>/dev/null | head -20
+data
+hashes
+/usr/bin/pdflatex
+/usr/bin/bibtex
+ae
+amscls
+amsfonts
+amsmath
+atveryend
+auxhook
+babelbib
+base
+bookmark
+carlisle
+colortbl
+epstopdf-pkg
+etex-pkg
+fancyhdr
+firstaid
+fix2col
+geometry
+graphics
+graphics-cfg
+graphics-def
+[0m$ [0mls /tmp/opencode/ 2>/dev/null; echo "---texdeps---"; ls /tmp/texdeps 2>/dev/null; echo "---texdeps2---"; ls -d /tmp/*/texdeps /tmp/opencode/*/texdeps 2>/dev/null
+2402.03885v3.pdf
+2402.03885v3.txt
+2403.07815v3.pdf
+2403.07815v3.txt
+agg_complete
+agg_partial
+agg_test
+a.html
+analyze_e2b.py
+arx.xml
+assemble_h3.py
+assets_after
+assets_after2
+assets_before
+assets_check
+assets_check2
+assets_now
+asym_probe.py
+bag.html
+bag.xml
+bake.pdf
+bake.txt
+baseline_check.log
+baseline_check.pid
+bench2.py
+bench3.py
+bench_eigh.out
+bench_eigh.py
+bench_gpu.py
+block_probe.py
+bv_try
+check_e2_cfgs.py
+check_ppv.py
+check_prefix_sensitivity.py
+citation_out.log
+citation_prompt.txt
+cmp_pack.py
+d1_before_ci.csv
+d1_before.csv
+d1dry.log
+d2dry.log
+d3dry.log
+d4_missing.log
+dedupe_jsonl.py
+diag2.py
+diag3.py
+diag4.py
+diag5.py
+diag6.py
+diag7.py
+diag_d2_dry.log
+diag_d2_dryrun_before.csv
+diag_d2_dryrun_ci_before.csv
+diag_d4_dry
+diaggate
+diag_r2.py
+diag_r3_diff.txt
+diag_r3.py
+diag_r4.py
+diag_ridge.py
+diag_r.py
+diag_x23.py
+dmkd.html
+dmkd.pdf
+dry_p1.log
+dry_p2.log
+dry_p4.log
+dry.py
+dsads.html
+dupcheck.py
+e2c
+e2c_exact.txt
+e2c_verify.py
+eigh_probe2.py
+eigh_probe.py
+envtest.out
+eq
+eq_sum1
+equiv_check
+f_a1.log
+f_a3.log
+f_d2.log
+f_d5.log
+f_gate.log
+fig_cd-1.png
+fig_cost-1.png
+fig_cost2-1.png
+fig_cost3-1.png
+fig_delta-1.png
+fix_hr.py
+full_tests_cache.log
+full_tests.log
+gate_dry.log
+gate_missing.txt
+gate_out.txt
+gate_partial.txt
+gate_test
+gate_test2
+gate_v2_check.json
+genb
+gen.log
+gen_test
+gift.pdf
+gift.txt
+gpu_free.py
+har70.html
+helpers.sh
+inspect33.py
+inspect_dupes.py
+inspect_retries.py
+job_ridge.json
+kuf.json
+kuhar.html
+ku_ids.txt
+latex1.log
+latex2.log
+locktest.csv
+lock_test.py
+md5_before.txt
+model_tests.log
+ms.md
+n1
+n1_r2_smoke
+n1_r2_smoke.py
+n1_synth
+n1_synth_missing
+n1_timing
+n2jobs
+n4_gpus_now.json
+n4_grabmyo_o0_s0.json
+n4_grabmyo_o0_s0.log
+n4_grabmyo_o1_s0.json
+n4_grabmyo_o1_s0.log
+n4_grabmyo_r_diag
+n4_har_o1_s0.json
+n4_mtimes_after.txt
+n4_mtimes_before.txt
+n4_torch_probe.py
+n5_cuda_rows.txt
+n5_e1_summary.py
+n5_fix_diag_cuda.py
+n5_fix_diag.py
+n5_fix_e1b_compare.py
+n5_fix_e2_compare.py
+n5_fix_t6detail.py
+n5_fix_testsearch2.py
+n5_fix_testsearch3.py
+n5_fix_testsearch.py
+n5_gcv_diag2.py
+n5_gcv_diag3.py
+n5_gcv_diag.py
+n5_rank_dry
+n5_review_dry
+n5rfix_probe.py
+n6_report_gen.py
+n7_agg.json
+n7_agg.py
+n8_dry3.log
+new_names.txt
+nn.txt
+now.log
+numbers_before.tex
+old_names.txt
+one_ridge.py
+p1_shards.txt
+p1_smoke
+p2_before.md5
+p2chain_args.txt
+p2_collect_time.txt
+p2_moment_smoke
+p2_moment_smoke_scratch
+p2_readouts_premomentfix.py
+p2_shardA.txt
+p2_shardB.txt
+p4_smoke
+p5_diag2.py
+p5_diag.py
+p5_loo_all.py
+p5_loo_refit.py
+p5_smoke
+p5_stack_diag2.py
+p5_stack_diag.py
+pack_prod_check.py
+paperassets
+paper-assets-r2-out.txt
+paperbuild
+paperbuild2
+paper_r5
+pass1.txt
+pass2.txt
+patch1.js
+patch1.py
+patch_cpu2.py
+patch_cpu.py
+patch_dispatch.py
+patch_gcv.py
+patch_pos2.py
+patch_pos.py
+patch_report.py
+patch_shared.py
+pca_agree2.py
+pca_agree3.py
+pca_agree4.py
+pca_agree.py
+pdfa
+pdfb
+ph2h
+phase0_dry
+phase0_locks
+phase0_measure
+phase0_p2
+phase0_r2_diff.txt
+phase0_timing
+phase2_h
+probe_signal2_oom.json
+probe_signal2_oom.py
+prof_ds.py
+profile_x19.py
+provenance_before.md
+__pycache__
+pytest_final2.log
+pytest_final.log
+pytest_r7.log
+r2_check
+r6_diff.txt
+r8
+recompute_r3.py
+regen
+registry_923c85d.csv
+registry_test.csv
+reg_test.csv
+rerun.log
+retry_exact.txt
+rev2
+review
+rock.html
+run.log
+s2_diff.txt
+signal2_help.txt
+sim_runlog.jsonl
+simulate.py
+slow_grabmyo.log
+slow_wisdm.log
+smoke1.py
+smoke2.py
+smoke_d5_t2u16_s0
+smoke_d5_t2u64_s0
+smoke_production_k16.py
+ss.json
+starter
+strict_check
+strict.log
+survey
+survey_out.txt
+survey_prompt.md
+sym_probe.py
+t1.pdf
+t2.pdf
+t2_timing_b_out
+t2_timing_b.yaml
+t2_timing_out
+t2_timing.yaml
+t2u_before.md5
+tabcheck
+trim_notes.py
+t.xml
+verify2.py
+verify_e2b.py
+verify_e2c.py
+verify_plans.py
+verify_tables.py
+verify_task_out.log
+verify_task_out.txt
+verify_task_prompt.md
+wait_gpu.py
+wave0b.sh
+wave0.sh
+wave1a.sh
+wave1b.sh
+wave1c.sh
+wave1d.sh
+wave2.sh
+wave3.sh
+wave4.sh
+wave5build.sh
+wave6.sh
+wave7.sh
+wave8.sh
+wave9.sh
+waveR1.sh
+waveR2.sh
+waveR3.sh
+waveR4.sh
+waveR5.sh
+x10_dry_report.md
+x10_dry_results
+x14_gpu_np_check.py
+x14_wave1.sh
+x14_wave.sh
+x21_gpu_0.lock
+x21_gpu_1.lock
+x21_gpu_2.lock
+x21_gpu_3.lock
+x21_gpu_4.lock
+x21_gpu_5.lock
+x21_gpu_acdb7bbc75c8fe2905977db4eaefb248.lock
+x21_mm_acdb7bbc75c8fe2905977db4eaefb248.lock
+x24_dry_wall_K1.json
+x24_dry_wall_K2.json
+x24_dry_wx_K1.json
+x24_dry_wx_K2.json
+x25_cache
+x26_kids.txt
+x3_dry_results
+---texdeps---
+algorithmicx.sty
+algorithm.sty
+algpseudocode.sty
+amsbsy.sty
+amsfonts.sty
+amsgen.sty
+amsmath.sty
+amsopn.sty
+amssymb.sty
+amstext.sty
+array.sty
+article.cls
+atbegshi-ltx.sty
+atbegshi.sty
+atveryend-ltx.sty
+atveryend.sty
+auxhook.sty
+balance.sty
+bigintcalc.sty
+bitset.sty
+booktabs.sty
+caption3.sty
+caption.sty
+CaseFolding.txt
+ckx.map
+cmbsy10.tfm
+cmbsy5.tfm
+cmbsy7.tfm
+cmbx10.pfb
+cmbx10.tfm
+cmbx5.tfm
+cmbx7.tfm
+cmex10.pfb
+cmex10.tfm
+cmex7.tfm
+cmex8.tfm
+cmmi10.pfb
+cmmi10.tfm
+cmmi12.pfb
+cmmi12.tfm
+cmmi5.pfb
+cmmi5.tfm
+cmmi6.pfb
+cmmi6.tfm
+cmmi7.pfb
+cmmi7.tfm
+cmmi8.tfm
+cmmib10.pfb
+cmmib10.tfm
+cmmib5.tfm
+cmmib7.pfb
+cmmib7.tfm
+cmr10.pfb
+cmr10.tfm
+cmr12.tfm
+cmr5.pfb
+cmr5.tfm
+cmr6.tfm
+cmr7.pfb
+cmr7.tfm
+cmr8.tfm
+cmsy10.pfb
+cmsy10.tfm
+cmsy5.pfb
+cmsy5.tfm
+cmsy6.tfm
+cmsy7.pfb
+cmsy7.tfm
+cmsy8.tfm
+color.cfg
+color.sty
+dehyphn-x-2022-03-16.pat
+dehyphn-x-2022-03-16.tex
+dehypht-x-2022-03-16.pat
+dehypht-x-2022-03-16.tex
+dumyhyph.tex
+etexcmds.sty
+etoolbox.sty
+expl3-code.tex
+expl3.ltx
+expl3.sty
+float.sty
+fontmath.cfg
+fontmath.ltx
+fonttext.cfg
+fonttext.ltx
+geometry.sty
+gettitlestring.sty
+glyphlist.txt
+graphics.cfg
+graphics.sty
+graphicx.sty
+hxetex.def
+hycolor.sty
+hyph-af.tex
+hyph-as.tex
+hyph-be.tex
+hyph-bg.tex
+hyph-bn.tex
+hyph-ca.tex
+hyph-cop.tex
+hyph-cs.tex
+hyph-cu.tex
+hyph-cy.tex
+hyph-da.tex
+hyph-de-1901.tex
+hyph-de-1996.tex
+hyph-de-ch-1901.tex
+hyph-el-monoton.tex
+hyph-el-polyton.tex
+hyphen.cfg
+hyph-en-gb.tex
+hyphen.tex
+hyph-en-us.tex
+hyph-eo.tex
+hyph-es.tex
+hyph-et.tex
+hyph-eu.tex
+hyph-fi.tex
+hyph-fi-x-school.tex
+hyph-fr.tex
+hyph-fur.tex
+hyph-ga.tex
+hyph-gl.tex
+hyph-grc.tex
+hyph-gu.tex
+hyph-hi.tex
+hyph-hr.tex
+hyph-hsb.tex
+hyph-hu.tex
+hyph-hy.tex
+hyph-ia.tex
+hyph-id.tex
+hyph-is.tex
+hyph-it.tex
+hyph-ka.tex
+hyph-kmr.tex
+hyph-kn.tex
+hyph-la.tex
+hyph-la-x-classic.tex
+hyph-la-x-liturgic.tex
+hyph-lt.tex
+hyph-lv.tex
+hyph-mk.tex
+hyph-ml.tex
+hyph-mn-cyrl.tex
+hyph-mn-cyrl-x-lmc.tex
+hyph-mr.tex
+hyph-mul-ethi.tex
+hyph-nb.tex
+hyph-nl.tex
+hyph-nn.tex
+hyph-no.tex
+hyph-oc.tex
+hyph-or.tex
+hyph-pa.tex
+hyph-pi.tex
+hyph-pl.tex
+hyph-pms.tex
+hyph-pt.tex
+hyph-quote-af.tex
+hyph-quote-be.tex
+hyph-quote-fr.tex
+hyph-quote-fur.tex
+hyph-quote-it.tex
+hyph-quote-oc.tex
+hyph-quote-pms.tex
+hyph-quote-rm.tex
+hyph-quote-uk.tex
+hyph-rm.tex
+hyph-ro.tex
+hyph-ru.tex
+hyph-sa.tex
+hyph-sh-cyrl.tex
+hyph-sh-latn.tex
+hyph-sk.tex
+hyph-sl.tex
+hyph-sv.tex
+hyph-ta.tex
+hyph-te.tex
+hyph-th.tex
+hyph-tk.tex
+hyph-tr.tex
+hyph-uk.tex
+hyph-zh-latn-pinyin.tex
+ibyhyph.tex
+iftex.sty
+ifthen.sty
+ifvtex.sty
+infwarerr.sty
+intcalc.sty
+kanjix.map
+keyval.sty
+kvdefinekeys.sty
+kvoptions.sty
+kvsetkeys.sty
+l3backend-xetex.def
+l3keys2e.sty
+language.dat
+latex2e-first-aid-for-external-files.ltx
+latex.ltx
+lcircle10.tfm
+lcirclew10.tfm
+letltxmacro.sty
+line10.tfm
+linew10.tfm
+lmmono10-regular.otf
+lmroman10-bolditalic.otf
+lmroman10-bold.otf
+lmroman10-italic.otf
+lmroman10-regular.otf
+lmroman12-bold.otf
+lmroman12-regular.otf
+lmroman17-regular.otf
+lmroman8-regular.otf
+lmroman9-bold.otf
+lmroman9-regular.otf
+loadhyph-af.tex
+loadhyph-as.tex
+loadhyph-be.tex
+loadhyph-bg.tex
+loadhyph-bn.tex
+loadhyph-ca.tex
+loadhyph-cop.tex
+loadhyph-cs.tex
+loadhyph-cu.tex
+loadhyph-cy.tex
+loadhyph-da.tex
+loadhyph-de-1901.tex
+loadhyph-de-1996.tex
+loadhyph-de-ch-1901.tex
+loadhyph-el-monoton.tex
+loadhyph-el-polyton.tex
+loadhyph-en-gb.tex
+loadhyph-en-us.tex
+loadhyph-eo.tex
+loadhyph-es.tex
+loadhyph-et.tex
+loadhyph-eu.tex
+loadhyph-fi.tex
+loadhyph-fi-x-school.tex
+loadhyph-fr.tex
+loadhyph-fur.tex
+loadhyph-ga.tex
+loadhyph-gl.tex
+loadhyph-grc.tex
+loadhyph-gu.tex
+loadhyph-hi.tex
+loadhyph-hr.tex
+loadhyph-hsb.tex
+loadhyph-hu.tex
+loadhyph-hy.tex
+loadhyph-ia.tex
+loadhyph-id.tex
+loadhyph-is.tex
+loadhyph-it.tex
+loadhyph-ka.tex
+loadhyph-kmr.tex
+loadhyph-kn.tex
+loadhyph-la.tex
+loadhyph-la-x-classic.tex
+loadhyph-la-x-liturgic.tex
+loadhyph-lt.tex
+loadhyph-lv.tex
+loadhyph-mk.tex
+loadhyph-ml.tex
+loadhyph-mn-cyrl.tex
+loadhyph-mn-cyrl-x-lmc.tex
+loadhyph-mr.tex
+loadhyph-mul-ethi.tex
+loadhyph-nb.tex
+loadhyph-nl.tex
+loadhyph-nn.tex
+loadhyph-oc.tex
+loadhyph-or.tex
+loadhyph-pa.tex
+loadhyph-pi.tex
+loadhyph-pl.tex
+loadhyph-pms.tex
+loadhyph-pt.tex
+loadhyph-rm.tex
+loadhyph-ro.tex
+loadhyph-ru.tex
+loadhyph-sa.tex
+loadhyph-sk.tex
+loadhyph-sl.tex
+loadhyph-sr-cyrl.tex
+loadhyph-sr-latn.tex
+loadhyph-sv.tex
+loadhyph-ta.tex
+loadhyph-te.tex
+loadhyph-th.tex
+loadhyph-tk.tex
+loadhyph-tr.tex
+loadhyph-uk.tex
+loadhyph-zh-latn-pinyin.tex
+load-unicode-data.tex
+ltxcmds.sty
+msam10.tfm
+msam5.tfm
+msam7.tfm
+msbm10.tfm
+msbm5.tfm
+msbm7.tfm
+nameref.sty
+natbib.sty
+needspace.sty
+omlcmm.fd
+omlenc.def
+omscmsy.fd
+omsenc.def
+omxcmex.fd
+ot1cmr.fd
+ot1cmss.fd
+ot1cmtt.fd
+ot1enc.def
+pd1enc.def
+pdfescape.sty
+pdfglyphlist.txt
+pdftexcmds.sty
+pdftex.map
+preload.cfg
+preload.ltx
+puenc.def
+pzdr.tfm
+refcount.sty
+rerunfilecheck.sty
+siunitx.sty
+size10.clo
+SpecialCasing.txt
+stringenc.sty
+subcaption.sty
+t1cmr.fd
+t1enc.def
+tectonic-format-latex.tex
+texglyphlist.txt
+texsys.cfg
+tex-text.tec
+translations-basic-dictionary-english.trsl
+translations.sty
+trig.sty
+ts1cmr.fd
+ts1enc.def
+ts1lmr.fd
+tuenc.def
+tulmr.fd
+tulmss.fd
+tulmtt.fd
+ucmr.fd
+umsa.fd
+umsb.fd
+UnicodeData.txt
+uniquecounter.sty
+unsrtnat.bst
+url.sty
+xcolor.sty
+xebabel.def
+xelatex.ini
+xetex.def
+zerohyph.tex
+---texdeps2---
+> build · deepseek-v4.1-flash
+[0m$ [0mls -la /tmp/opencode/paper_r5/ 2>/dev/null; ls /tmp/opencode/paper_r5/build 2>/dev/null | head; echo "--- xcolor stub ---"; cat /tmp/texdeps/xcolor.sty; echo "--- head booktabs ---"; head -3 /tmp/texdeps/booktabs.sty
+total 44
+drwxrwxr-x  4 hadar hadar  4096 Dec  2 01:22 .
+drwxrwxr-x 65 hadar hadar 12288 Dec  2 01:21 ..
+drwxrwxr-x  3 hadar hadar  4096 Dec  2 01:23 build
+drwxrwxr-x  2 hadar hadar  4096 Dec  2 01:21 generated
+-rw-rw-r--  1 hadar hadar 19508 Dec  2 01:21 numbers_head.tex
+bib.log
+generated
+main.aux
+main.bbl
+main.blg
+main.log
+main.out
+main.pdf
+main.tex
+main.txt
+--- xcolor stub ---
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{xcolor}[2026/11/27 local stub for a TeX install without xcolor]
+\newcommand{\textcolor}[2]{#2}
+\newcommand{\color}[2][]{}
+\newcommand{\definecolor}[3]{}
+\newcommand{\colorlet}[2]{}
+--- head booktabs ---
+%%
+%% This is file `booktabs.sty',
+%% generated with the docstrip utility.
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && rm -rf /tmp/opencode/next13 && mkdir -p /tmp/opencode/next13/base && cp paper/main.tex paper/refs.bib /tmp/opencode/next13/base/ && cp -r paper/generated /tmp/opencode/next13/base/ && ls /tmp/opencode/next13/base /tmp/opencode/next13/base/generated
+/tmp/opencode/next13/base:
+generated
+main.tex
+refs.bib
+
+/tmp/opencode/next13/base/generated:
+fig_cd.pdf
+fig_cost.pdf
+fig_delta.pdf
+numbers.tex
+provenance.md
+tab_equiv.tex
+tab_main.tex
+tab_oracle.tex
+tab_pretrain.tex
+tab_stats_bestfm.tex
+tab_stats_full.tex
+tab_stats_pretrain.tex
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /tmp/opencode/next13/base && export TEXINPUTS=/tmp/texdeps: && pdflatex -interaction=nonstopmode main.tex > p1.log 2>&1; bibtex main > b.log 2>&1; pdflatex -interaction=nonstopmode main.tex > p2.log 2>&1; pdflatex -interaction=nonstopmode main.tex > p3.log 2>&1; echo "exit=$?"; ls -la main.pdf; grep -c '^!' main.log
+exit=0
+-rw-rw-r-- 1 hadar hadar 264047 Dec  2 01:33 main.pdf
+0
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /tmp/opencode/next13/base && which pdftotext pdfinfo; pdfinfo main.pdf | head -20; grep -n "Overfull" main.log | head -20
+/usr/bin/pdftotext
+/usr/bin/pdfinfo
+Title:           
+Subject:         
+Keywords:        
+Author:          
+Creator:         LaTeX with hyperref
+Producer:        pdfTeX-1.40.22
+CreationDate:    Wed Dec  2 01:33:25 2026 IST
+ModDate:         Wed Dec  2 01:33:25 2026 IST
+Custom Metadata: yes
+Metadata Stream: no
+Tagged:          no
+UserProperties:  no
+Suspects:        no
+Form:            none
+JavaScript:      no
+Pages:           8
+Encrypted:       no
+Page size:       612 x 792 pts (letter)
+Page rot:        0
+File size:       264047 bytes
+386:Overfull \hbox (40.92235pt too wide) in paragraph at lines 12--26
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /tmp/opencode/next13/base && for p in 1 2 3 4 5 6 7 8; do echo "=== page $p ==="; pdftotext -f $p -l $p -layout main.pdf - | head -8; echo "... [tail]"; pdftotext -f $p -l $p -layout main.pdf - | tail -4; done
+=== page 1 ===
+      Pretrained or Random? Fine-Tuned Time-Series Foundation
+                              Models
+                  Against Random-Feature Classifiers
+                                                  Anonymous
+
+
+                                                     Abstract
+          Random-convolution classifiers of the ROCKET family need no gradient training and are among the
+... [tail]
+
+
+                                                         1
+=== page 2 ===
+Table 1: Full fine-tuning against the two training-free baselines. ∆ is the mean per-dataset accuracy difference
+(95% bootstrap CI over datasets); p is the paired two-sided Wilcoxon signed-rank test, Holm-adjusted over
+the 5 models × 2 references × 2 budgets family.
+                                                      vs RocketPFN                    vs MR-Hydra
+                   Model          Budget                 ∆ [95% CI]        p              ∆ [95% CI]       p
+                   MantisV2       5 per class -0.035 [-0.063, -0.005]   0.133 -0.033 [-0.072, +0.005] 0.185
+                   MantisV2       Full data   -0.022 [-0.047, -0.003]   0.185 -0.002 [-0.022, +0.019] 0.679
+                   Moment-base    5 per class -0.058 [-0.091, -0.024]   0.075   -0.056 [-0.095, -0.017] 0.085
+... [tail]
+
+
+                                                              2
+=== page 3 ===
+                                                                                                      5 per class: Friedman p < 0.001, CD=2.01 (k=7, N=20)
+                                                                                                  CD = 2.01
+
+                                                                                                                RocketPFN
+
+                                                                                                                 MR-Hydra
+
+                                                                                                                             UniShape
+... [tail]
+
+
+                                                                                              3
+=== page 4 ===
+Table 2: Oracle: the best of six learning-rate and training-length grid settings chosen on the held-out split
+itself (seed 0), minus the seed-0 best training-free arm. At full data only settings trained on 100% of the
+training pool enter, never the settings trained on an inner 80% of it. ∆ is the mean per-dataset accuracy
+difference with a 95% bootstrap CI; W/T/L counts datasets with ∆ > 0.01, |∆| ≤ 0.01, ∆ < −0.01. “–”
+marks a model and budget without grid cells.
+                                              5 per class                             Full data
+                     Model                     ∆ [95% CI]    W/T/L                    ∆ [95% CI]      W/T/L
+                     MantisV2     -0.035 [-0.080, +0.011]        5/2/13    -0.017 [-0.036, -0.002]    4/5/11
+... [tail]
+
+
+                                                             4
+=== page 5 ===
+and three seeds; no official RocketPFN code was available. Scores come from a held-out part of the training
+split; the official test splits are reserved for a preregistered confirmatory study. The from-scratch control
+exists for three of the five models.
+
+
+References
+ [1] Abdul Fatir Ansari, Lorenzo Stella, Caner Turkmen, Xiyuan Zhang, Pedro Mercado, Huibin Shen, Olek-
+     sandr Shchur, Syama Sundar Rangapuram, Sebastian Pineda Arango, Shubham Kapoor, Jasper Zschieg-
+... [tail]
+
+
+                                                     5
+=== page 6 ===
+[13] Pinar Sungu Isiacik and Georgiana Ifrim. Random initialization as a baseline for time series foundation
+     models, 2026.
+[14] Rishit Jain, Rishit Kar, Chetashri Bhadane, and Nilesh Patil. Big models, small gains: Frozen forecasters
+     as classifiers on MONSTER, 2026.
+
+[15] Zhen Liu, Yucheng Wang, Boyuan Li, Junhao Zheng, Emadeldeen Eldele, Min Wu, and Qianli Ma.
+     A unified shape-aware foundation model for time series classification. In Proceedings of the AAAI
+     Conference on Artificial Intelligence, 2026.
+... [tail]
+
+
+                                                      6
+=== page 7 ===
+Table 4: Mean accuracy on the held-out 30% of the TRAIN split (exploratory) and mean accuracy difference
+vs. RocketPFN, at 5 examples per class and with the full training split. Average over seeds, then datasets
+(n = 20 datasets at 5 per class, n = 20 with full data).
+                                                  5 per class      Full data
+                                   Arm           Acc.        ∆    Acc.         ∆
+                                   MantisV2
+                                   probe         0.696   -0.074   0.848   -0.068
+                                   head          0.682   -0.088   0.809   -0.107
+... [tail]
+
+
+                                                         7
+=== page 8 ===
+Table 5: Exploratory equivalence (TOST) and power. ∆ is the mean per-dataset accuracy difference with its
+90% percentile-bootstrap interval over n = 20 datasets; MDE is the minimum detectable effect of the paired
+t-test at 80% power, α = 0.05. Every comparison is tested at margins δ = 0.02 and δ = 0.03 by two versions:
+boot is the percentile-bootstrap TOST (interval and matching tail fractions, a test about the mean) and SR
+the Wilcoxon signed-rank TOST (a test about the median shift). Within each margin, Holm is applied over
+one comparison family: the two budgets of best FM vs. best free, the two references of MantisV2 full, and
+the two probe-gain models. Cells give the verdict with its Holm-adjusted p: equiv. = p < 0.05, not equiv.
+= the interval lies entirely outside [−δ, +δ], inconcl. = neither. All values are exploratory (held-out 30% of
+... [tail]
+
+
+                                                                8
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /tmp/opencode/next13/base && pdftotext -f 7 -l 7 -layout main.pdf - | tail -20; echo "=== page 8 tail ==="; pdftotext -f 8 -l 8 -layout main.pdf - | tail -12
+UniShape
+                                   probe         0.666   -0.104   0.825   -0.091
+                                   head          0.673   -0.097   0.838   -0.078
+                                   LoRA          0.698   -0.072   0.844   -0.072
+                                   full          0.702   -0.069   0.833   -0.083
+                                   FT-TabPFN     0.661   -0.109   0.866   -0.049
+                                   Training-free
+                                   MR-Hydra      0.768   -0.002   0.896   -0.020
+                                   RocketPFN     0.770    0.000   0.916    0.000
+
+
+
+A     All arms
+B     Equivalence and power
+
+
+
+
+                                                         7
+=== page 8 tail ===
+Best FM − best baseline (Full data)        -0.008 [-0.021, +0.004]    0.024   inconcl. (0.131)     equiv. (0.021)   equiv. (0.012)   equiv. (0.011)
+Best FM − best baseline (5 per class)      -0.001 [-0.022, +0.021]    0.040   inconcl. (0.131)   inconcl. (0.084)   equiv. (0.012)   equiv. (0.024)
+MantisV2 full − MR-Hydra (full data)       -0.002 [-0.019, +0.016]    0.032   inconcl. (0.073)     equiv. (0.033)   equiv. (0.005)   equiv. (0.008)
+MantisV2 full − RocketPFN (full data)       -0.022 [-0.042, -0.005]   0.035   inconcl. (0.538)   inconcl. (0.175) inconcl. (0.226)   equiv. (0.034)
+MantisV2 probe − probe-random (full data) +0.006 [-0.022, +0.039]     0.056   inconcl. (0.438)   inconcl. (0.179) inconcl. (0.213) inconcl. (0.057)
+UniShape probe − probe-random (full data) +0.010 [-0.029, +0.045]     0.069   inconcl. (0.438)   inconcl. (0.622) inconcl. (0.213) inconcl. (0.435)
+
+
+
+
+                                                                8
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /tmp/opencode/next13/base && for p in 1 2 3 4 5 6 7 8; do echo -n "page $p: "; pdftotext -f $p -l $p main.pdf - | grep -o "Table [0-9]*:" | tr '\n' ' '; echo; done; echo "--- inputs in main.tex ---"; grep -n "input{" /tmp/opencode/next13/base/main.tex
+page 1: 
+page 2: Table 1: 
+page 3: 
+page 4: Table 2: Table 3: 
+page 5: 
+page 6: 
+page 7: Table 4: 
+page 8: Table 5: 
+--- inputs in main.tex ---
+8:\input{generated/numbers}
+103:\input{generated/tab_stats_full}
+144:\input{generated/tab_oracle}
+165:\input{generated/tab_pretrain}
+203:\input{generated/tab_main}
+206:\input{generated/tab_equiv}
+> build · deepseek-v4.1-flash
+Now I understand the three problems. Let me make the generator edits.
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -1022,9 +1022,10 @@
+             }
+ 
+     lines = [
+         "% Generated by scripts/paper/make_assets.py -- do not edit by hand.",
+-        "\\begin{table}[t]",
++        # Placed right after its appendix heading: [h] first, then top/bottom/float page.
++        "\\begin{table}[!htbp]",
+         "\\centering",
+         "\\scriptsize",
+         "\\setlength{\\tabcolsep}{4pt}",
+         "\\caption{Mean accuracy on the held-out 30\\% of the TRAIN split (exploratory) and mean "
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -1328,9 +1328,10 @@
+         "% Equivalence (TOST) and power, computed by scripts/paper/equivalence.py and imported.",
+         "% Per-dataset differences (seeds averaged first), 90% percentile bootstrap interval,",
+         "% TOST at margins 0.02 and 0.03 by bootstrap and by paired Wilcoxon signed-rank.",
+         "",
+-        "\\begin{table}[t]",
++        # Placed right after its appendix heading: [h] first, then top/bottom/float page.
++        "\\begin{table}[!htbp]",
+         "\\centering",
+         "\\scriptsize",
+         "\\setlength{\\tabcolsep}{3pt}",
+         "\\caption{Exploratory equivalence (TOST) and power. $\\Delta$ is the mean per-dataset "
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -1346,8 +1346,11 @@
+         "models. Cells give the verdict with its Holm-adjusted $p$: \\emph{equiv.} = $p<0.05$, "
+         "\\emph{not equiv.} = the interval lies entirely outside $[-\\delta,+\\delta]$, "
+         "\\emph{inconcl.} = neither. All values are exploratory (held-out 30\\% of TRAIN).}",
+         "\\label{tab:equiv}",
++        # Scale the tabular down to the text width; no cell content, number or column order
++        # changes (the table is wider than \\linewidth at \\scriptsize).
++        "\\resizebox{\\linewidth}{!}{%",
+         "\\begin{tabular}{@{}lrrrrrr@{}}",
+         "\\toprule",
+         " & & & \\multicolumn{2}{c}{$\\delta=0.02$} & \\multicolumn{2}{c}{$\\delta=0.03$} \\\\",
+         "\\cmidrule(lr){4-5}\\cmidrule(lr){6-7}",
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -1371,9 +1371,9 @@
+                                              ("wilcoxon_verdict", "wilcoxon_p_holm")):
+                 cells_row.append(_verdict_cell(entry[verdict_column], entry[p_column])
+                                  if entry is not None and enough else "--")
+         lines.append(" & ".join(cells_row) + " \\\\")
+-    lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
++    lines += ["\\bottomrule", "\\end{tabular}}", "\\end{table}"]
+     return "\n".join(lines) + "\n"
+ 
+ 
+ # ---------------------------------------------------------------- figures
+
+> build · deepseek-v4.1-flash
+Now the provenance wording:
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -1940,9 +1940,10 @@
+         "- Computed by `scripts/paper/equivalence.py` (imported, not re-implemented) on the same "
+         "per-dataset differences as `\\numBestFmStat*`, `\\numFullDelta*` and `\\numProbeRand*`: "
+         "seeds averaged first on each side, then paired by dataset, datasets the resampling unit "
+         "(one value per dataset, `kinds` pilot and signal2 only, no oracle arm).",
+-        f"- {equiv_count} comparisons in three families: best FM vs best free (two budgets), "
++        f"- {_count_word(equiv_count)} comparisons in three families: best FM vs best free "
++        "(two budgets), "
+         "MantisV2 full vs RocketPFN and vs MR-Hydra (full data), MantisV2 and UniShape probe vs "
+         "probe-random (full data).",
+         f"- Mean difference and its 90% percentile bootstrap interval ({BOOTSTRAP_RESAMPLES} "
+         "resamples over datasets, fixed seed; the same interval in both test versions); TOST at "
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -1961,9 +1961,9 @@
+         "the paired differences, 80% power, alpha 0.05. The report's signed-rank MDE (a "
+         "shift-model simulation) is not tabulated here.",
+         "- Macros: `\\numEquivMde<Stem>` per comparison, `\\numEquivMdeSmallest`/"
+         "`\\numEquivMdeLargest` across comparisons, `\\numEquivBootstrapVerdict<Stem>DTwo`/"
+-        "`DThree` and `\\numEquivSignedRankVerdict<Stem>DTwo`/`DThree` with their "
++        "`DThree` and `\\numEquivSignedRankVerdict<Stem>DThree`/`DTwo` with their "
+         "`\\numEquiv*P*` Holm-adjusted p-values, and `\\numEquivCountBootstrapDTwo`/"
+         "`\\numEquivCountSignedRankDTwo` (comparisons called equivalent at 0.02). Margins are "
+         "spelled out because LaTeX control sequences are letters only (DTwo = 0.02).",
+         equiv_line,
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -540,8 +540,17 @@
+         return "--"
+     return ACC_FMT.format(value)
+ 
+ 
++NUMBER_WORDS = ("No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
++                "Ten")
++
++
++def _count_word(count: int) -> str:
++    """A small count spelled out, for provenance prose (``Six comparisons``, not ``6``)."""
++    return NUMBER_WORDS[count] if 0 <= count < len(NUMBER_WORDS) else str(count)
++
++
+ def wtl_counts(deltas: pd.Series, margin: float = WTL_MARGIN) -> dict:
+     """Wins/ties/losses per dataset; ties are inclusive at +-margin (1e-9 float guard)."""
+     eps = 1e-9
+     wins = int((deltas > margin + eps).sum())
+
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && rm -rf /tmp/opencode/next13/gen && /mnt5/home/hadar/envs/tor/bin/python scripts/paper/make_assets.py --out /tmp/opencode/next13/gen --strict; echo "strict exit=$?"; echo "--- diffs vs repo ---"; for f in /tmp/opencode/next13/gen/*; do b=$(basename $f); if cmp -s $f paper/generated/$b; then echo "same  $b"; else echo "DIFF  $b"; fi; done
+wrote 12 files to /tmp/opencode/next13/gen
+strict exit=0
+--- diffs vs repo ---
+same  fig_cd.pdf
+same  fig_cost.pdf
+same  fig_delta.pdf
+same  numbers.tex
+same  provenance.md
+DIFF  tab_equiv.tex
+DIFF  tab_main.tex
+same  tab_oracle.tex
+same  tab_pretrain.tex
+same  tab_stats_bestfm.tex
+same  tab_stats_full.tex
+same  tab_stats_pretrain.tex
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && diff paper/generated/tab_equiv.tex /tmp/opencode/next13/gen/tab_equiv.tex; echo "=== main ==="; diff paper/generated/tab_main.tex /tmp/opencode/next13/gen/tab_main.tex
+6c6
+< \begin{table}[t]
+---
+> \begin{table}[!htbp]
+11a12
+> \resizebox{\linewidth}{!}{%
+25c26
+< \end{tabular}
+---
+> \end{tabular}}
+=== main ===
+2c2
+< \begin{table}[t]
+---
+> \begin{table}[!htbp]
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && cp /tmp/opencode/next13/gen/tab_equiv.tex /tmp/opencode/next13/gen/tab_main.tex /tmp/opencode/next13/base/generated/ && cd /tmp/opencode/next13/base && rm -f main.aux main.bbl main.blg main.log main.out main.pdf && export TEXINPUTS=/tmp/texdeps: && pdflatex -interaction=nonstopmode main.tex > p1.log 2>&1; bibtex main > b.log 2>&1; pdflatex -interaction=nonstopmode main.tex > p2.log 2>&1; pdflatex -interaction=nonstopmode main.tex > p3.log 2>&1; echo "build done"; grep -c '^!' main.log; echo "--- overfull/underfull ---"; grep -n "Overfull\|Underfull" main.log
+build done
+0
+--- overfull/underfull ---
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /tmp/opencode/next13/base && pdfinfo main.pdf | grep Pages; echo "--- undefined/rerun ---"; grep -n "undefined\|Rerun\|Citation\|Reference" main.log | head -20; echo "--- warnings ---"; grep -c "Warning" main.log; grep -n "Warning" main.log | head -20
+Pages:           8
+--- undefined/rerun ---
+257:Package: rerunfilecheck 2019/12/05 v1.9 Rerun checks for auxiliary files (HO)
+--- warnings ---
+0
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /tmp/opencode/next13/base && for p in 4 5 6 7 8; do echo "=== page $p ==="; pdftotext -f $p -l $p -layout main.pdf - | head -6; echo "...[tail]"; pdftotext -f $p -l $p -layout main.pdf - | tail -6; done
+=== page 4 ===
+Table 2: Oracle: the best of six learning-rate and training-length grid settings chosen on the held-out split
+itself (seed 0), minus the seed-0 best training-free arm. At full data only settings trained on 100% of the
+training pool enter, never the settings trained on an inner 80% of it. ∆ is the mean per-dataset accuracy
+difference with a 95% bootstrap CI; W/T/L counts datasets with ∆ > 0.01, |∆| ≤ 0.01, ∆ < −0.01. “–”
+marks a model and budget without grid cells.
+                                              5 per class                             Full data
+...[tail]
+rank TOST in 2, and the minimum detectable effect at 80% power is 0.024 to 0.069. Both baselines are our
+own code: MR-Hydra gave predictions identical to aeon’s MultiRocketHydraClassifier on six datasets
+
+
+                                                             4
+=== page 5 ===
+and three seeds; no official RocketPFN code was available. Scores come from a held-out part of the training
+split; the official test splits are reserved for a preregistered confirmatory study. The from-scratch control
+exists for three of the five models.
+
+
+References
+...[tail]
+     Learning Representations (ICLR), 2022.
+
+
+
+                                                     5
+=== page 6 ===
+[13] Pinar Sungu Isiacik and Georgiana Ifrim. Random initialization as a baseline for time series foundation
+     models, 2026.
+[14] Rishit Jain, Rishit Kar, Chetashri Bhadane, and Nilesh Patil. Big models, small gains: Frozen forecasters
+     as classifiers on MONSTER, 2026.
+
+[15] Zhen Liu, Yucheng Wang, Boyuan Li, Junhao Zheng, Emadeldeen Eldele, Min Wu, and Qianli Ma.
+...[tail]
+
+
+
+
+                                                      6
+=== page 7 ===
+A     All arms
+
+Table 4: Mean accuracy on the held-out 30% of the TRAIN split (exploratory) and mean accuracy difference
+vs. RocketPFN, at 5 examples per class and with the full training split. Average over seeds, then datasets
+(n = 20 datasets at 5 per class, n = 20 with full data).
+                                                  5 per class      Full data
+...[tail]
+
+
+
+
+                                                         7
+=== page 8 ===
+Table 5: Exploratory equivalence (TOST) and power. ∆ is the mean per-dataset accuracy difference with its
+90% percentile-bootstrap interval over n = 20 datasets; MDE is the minimum detectable effect of the paired
+t-test at 80% power, α = 0.05. Every comparison is tested at margins δ = 0.02 and δ = 0.03 by two versions:
+boot is the percentile-bootstrap TOST (interval and matching tail fractions, a test about the mean) and SR
+the Wilcoxon signed-rank TOST (a test about the median shift). Within each margin, Holm is applied over
+one comparison family: the two budgets of best FM vs. best free, the two references of MantisV2 full, and
+...[tail]
+
+
+
+
+                                                                      8
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /tmp/opencode/next13/base && echo "=== page 7 full ==="; pdftotext -f 7 -l 7 -layout main.pdf -; echo "=== page 8 full ==="; pdftotext -f 8 -l 8 -layout main.pdf -
+=== page 7 full ===
+A     All arms
+
+Table 4: Mean accuracy on the held-out 30% of the TRAIN split (exploratory) and mean accuracy difference
+vs. RocketPFN, at 5 examples per class and with the full training split. Average over seeds, then datasets
+(n = 20 datasets at 5 per class, n = 20 with full data).
+                                                  5 per class      Full data
+                                   Arm           Acc.        ∆    Acc.         ∆
+                                   MantisV2
+                                   probe         0.696   -0.074   0.848   -0.068
+                                   head          0.682   -0.088   0.809   -0.107
+                                   LoRA          0.729   -0.041   0.873   -0.043
+                                   full          0.735   -0.035   0.894   -0.022
+                                   FT-TabPFN     0.737   -0.033   0.892   -0.024
+                                   Moment-base
+                                   probe       0.687     -0.083   0.825   -0.091
+                                   head        0.615     -0.156   0.695   -0.221
+                                   LoRA        0.712     -0.058   0.843   -0.073
+                                   full        0.712     -0.058   0.858   -0.057
+                                   FT-TabPFN 0.711       -0.060   0.859   -0.057
+                                   Chronos-Bolt
+                                   probe        0.709    -0.062   0.856   -0.059
+                                   head         0.669    -0.101   0.776   -0.140
+                                   LoRA         0.710    -0.060   0.862   -0.054
+                                   full         0.694    -0.076   0.873   -0.043
+                                   FT-TabPFN 0.697       -0.073   0.876   -0.040
+                                   Moment-Large
+                                   probe       0.695     -0.075   0.852   -0.064
+                                   head        0.638     -0.133   0.704   -0.212
+                                   LoRA        0.708     -0.062   0.847   -0.069
+                                   full        0.690     -0.080   0.846   -0.070
+                                   FT-TabPFN 0.698       -0.072   0.846   -0.069
+                                   UniShape
+                                   probe         0.666   -0.104   0.825   -0.091
+                                   head          0.673   -0.097   0.838   -0.078
+                                   LoRA          0.698   -0.072   0.844   -0.072
+                                   full          0.702   -0.069   0.833   -0.083
+                                   FT-TabPFN     0.661   -0.109   0.866   -0.049
+                                   Training-free
+                                   MR-Hydra      0.768   -0.002   0.896   -0.020
+                                   RocketPFN     0.770    0.000   0.916    0.000
+
+
+
+
+B     Equivalence and power
+
+
+
+
+                                                         7
+=== page 8 full ===
+Table 5: Exploratory equivalence (TOST) and power. ∆ is the mean per-dataset accuracy difference with its
+90% percentile-bootstrap interval over n = 20 datasets; MDE is the minimum detectable effect of the paired
+t-test at 80% power, α = 0.05. Every comparison is tested at margins δ = 0.02 and δ = 0.03 by two versions:
+boot is the percentile-bootstrap TOST (interval and matching tail fractions, a test about the mean) and SR
+the Wilcoxon signed-rank TOST (a test about the median shift). Within each margin, Holm is applied over
+one comparison family: the two budgets of best FM vs. best free, the two references of MantisV2 full, and
+the two probe-gain models. Cells give the verdict with its Holm-adjusted p: equiv. = p < 0.05, not equiv.
+= the interval lies entirely outside [−δ, +δ], inconcl. = neither. All values are exploratory (held-out 30% of
+TRAIN).
+                                                                                          δ = 0.02                            δ = 0.03
+Comparison                                              ∆ [90% CI] MDE                   boot                SR              boot               SR
+Best FM − best baseline (Full data)        -0.008 [-0.021, +0.004]    0.024   inconcl. (0.131)     equiv. (0.021)   equiv. (0.012)   equiv. (0.011)
+Best FM − best baseline (5 per class)      -0.001 [-0.022, +0.021]    0.040   inconcl. (0.131)   inconcl. (0.084)   equiv. (0.012)   equiv. (0.024)
+MantisV2 full − MR-Hydra (full data)       -0.002 [-0.019, +0.016]    0.032   inconcl. (0.073)     equiv. (0.033)   equiv. (0.005)   equiv. (0.008)
+MantisV2 full − RocketPFN (full data)       -0.022 [-0.042, -0.005]   0.035   inconcl. (0.538)   inconcl. (0.175) inconcl. (0.226)   equiv. (0.034)
+MantisV2 probe − probe-random (full data) +0.006 [-0.022, +0.039]     0.056   inconcl. (0.438)   inconcl. (0.179) inconcl. (0.213) inconcl. (0.057)
+UniShape probe − probe-random (full data) +0.010 [-0.029, +0.045]     0.069   inconcl. (0.438)   inconcl. (0.622) inconcl. (0.213) inconcl. (0.435)
+
+
+
+
+                                                                      8
+> build · deepseek-v4.1-flash
+Table 4 is fixed, but heading B is still orphaned at the foot of page 7. Let me make each appendix section start a fresh page so its table sits directly under the heading.
+[0m→ [0mRead scripts/paper/make_assets.py [90m[limit=14, offset=1060][0m
+> build · deepseek-v4.1-flash
+[0m← [0mEdit scripts/paper/make_assets.py
+Index: scripts/paper/make_assets.py
+===================================================================
+--- scripts/paper/make_assets.py
++++ scripts/paper/make_assets.py
+@@ -1074,8 +1074,11 @@
+             delta = fmt_delta(entry["delta"])
+             cells_row += [acc, delta]
+         lines.append(f"{REF_LABEL[arm]} & " + " & ".join(cells_row) + " \\\\")
+     lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
++    # One appendix table per page: end the page here so the next appendix section heading
++    # starts a fresh page and its own table prints directly below that heading.
++    lines.append("\\clearpage")
+     return "\n".join(lines) + "\n"
+ 
+ 
+ def table_pretrain(cells: pd.DataFrame) -> str:
+
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && rm -rf /tmp/opencode/next13/gen && /mnt5/home/hadar/envs/tor/bin/python scripts/paper/make_assets.py --out /tmp/opencode/next13/gen --strict; echo "strict exit=$?"; for f in /tmp/opencode/next13/gen/*; do b=$(basename $f); cmp -s $f paper/generated/$b && echo "same  $b" || echo "DIFF  $b"; done; echo "--- tab_main tail ---"; tail -3 /tmp/opencode/next13/gen/tab_main.tex
+wrote 12 files to /tmp/opencode/next13/gen
+strict exit=0
+same  fig_cd.pdf
+same  fig_cost.pdf
+same  fig_delta.pdf
+same  numbers.tex
+same  provenance.md
+DIFF  tab_equiv.tex
+DIFF  tab_main.tex
+same  tab_oracle.tex
+same  tab_pretrain.tex
+same  tab_stats_bestfm.tex
+same  tab_stats_full.tex
+same  tab_stats_pretrain.tex
+--- tab_main tail ---
+\end{tabular}
+\end{table}
+\clearpage
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /tmp/opencode/next13/base && cp /tmp/opencode/next13/gen/tab_equiv.tex /tmp/opencode/next13/gen/tab_main.tex generated/ && rm -f main.aux main.bbl main.blg main.log main.out main.pdf && export TEXINPUTS=/tmp/texdeps: && pdflatex -interaction=nonstopmode main.tex > p1.log 2>&1; bibtex main > b.log 2>&1; pdflatex -interaction=nonstopmode main.tex > p2.log 2>&1; pdflatex -interaction=nonstopmode main.tex > p3.log 2>&1; pdfinfo main.pdf | grep Pages; echo "--- errors/warnings/overfull ---"; grep -c '^!' main.log; grep -c "Overfull\|Underfull" main.log; grep -n "Overfull\|Underfull\|^!" main.log | head
+Pages:           8
+--- errors/warnings/overfull ---
+0
+0
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /tmp/opencode/next13/base && echo "=== p5 head ==="; pdftotext -f 5 -l 5 -layout main.pdf - | head -5; echo "=== p7 (heading/table order) ==="; pdftotext -f 7 -l 7 -layout main.pdf - | head -4; echo ".. tail .."; pdftotext -f 7 -l 7 -layout main.pdf - | tail -5; echo "=== p8 ==="; pdftotext -f 8 -l 8 -layout main.pdf - | head -3; echo ".. tail .."; pdftotext -f 8 -l 8 -layout main.pdf - | tail -5
+=== p5 head ===
+and three seeds; no official RocketPFN code was available. Scores come from a held-out part of the training
+split; the official test splits are reserved for a preregistered confirmatory study. The from-scratch control
+exists for three of the five models.
+
+
+=== p7 (heading/table order) ===
+A     All arms
+
+Table 4: Mean accuracy on the held-out 30% of the TRAIN split (exploratory) and mean accuracy difference
+vs. RocketPFN, at 5 examples per class and with the full training split. Average over seeds, then datasets
+.. tail ..
+
+
+
+                                                         7
+=== p8 ===
+B       Equivalence and power
+
+Table 5: Exploratory equivalence (TOST) and power. ∆ is the mean per-dataset accuracy difference with its
+.. tail ..
+
+
+
+                                                                      8
+> build · deepseek-v4.1-flash
+Body is 4 pages + 3 lines on page 5. Now let me add tests for the new behavior.
+[0m← [0mEdit tests/test_paper_assets.py
+Index: tests/test_paper_assets.py
+===================================================================
+--- tests/test_paper_assets.py
++++ tests/test_paper_assets.py
+@@ -645,8 +645,81 @@
+                  "tab_equiv.tex", "provenance.md"):
+         assert "p=<" not in (first / name).read_text(), name
+ 
+ 
++def test_appendix_table_files_place_the_float_right_after_the_heading():
++    """Appendix layout (paper_r5 items 1-2): each table prints after its own section heading.
++
++    ``[t]`` let tab_main print above ``\\section{All arms}`` and orphaned tab_equiv from its
++    heading, and tab_equiv was ~41pt wider than ``\\linewidth``.  Neither fix may touch a value.
++    """
++    records = [
++        record(ds, budget, model, arm, 0, 0.60 + 0.001 * index)
++        for index, ds in enumerate(("A", "B", "C"))
++        for model in make_assets.BASE_MODELS
++        for budget in make_assets.BUDGETS
++        for arm in make_assets.MAIN_ARMS
++    ] + [
++        record(ds, budget, "none", ref, 0, 0.55)
++        for budget in make_assets.BUDGETS
++        for ds in ("A", "B", "C")
++        for ref in make_assets.REF_ARMS
++    ]
++    cells, _ = cells_of(records)
++    _, info, _ = numbers(cells, meta(("A", 100.0), ("B", 200.0), ("C", 300.0)))
++
++    main_tex = make_assets.table_main(cells)
++    assert "\\begin{table}[!htbp]" in main_tex
++    assert "\\begin{table}[t]" not in main_tex
++    # The next appendix section heading must start a fresh page, so its table follows it.
++    assert main_tex.rstrip().endswith("\\clearpage")
++
++    equiv_tex = make_assets.table_equiv(info)
++    assert "\\begin{table}[!htbp]" in equiv_tex
++    # The tabular is scaled to the text width, never clipped or reordered.
++    assert "\\resizebox{\\linewidth}{!}{%" in equiv_tex
++    assert "\\end{tabular}}" in equiv_tex
++    assert equiv_tex.count("\\begin{tabular}") == equiv_tex.count("\\end{tabular}}") == 1
++    # Scaling is a box operation around the tabular: every row and cell is still there.
++    body = equiv_tex.split("\\midrule", 1)[1].split("\\bottomrule", 1)[0]
++    rows = [line for line in body.splitlines() if line.strip().endswith("\\\\")]
++    assert len(rows) == 6
++    assert all("&" in row for row in rows)
++
++
++def test_provenance_states_the_equivalence_count_and_macro_order(tmp_path):
++    """provenance.md is reproducible: the two formerly hand-edited lines come from the generator."""
++    assert make_assets._count_word(0) == "No"
++    assert make_assets._count_word(6) == "Six"
++    assert make_assets._count_word(11) == "11"
++
++    datasets = ("A", "B", "C")
++    records = []
++    for ds in datasets:
++        for budget in make_assets.BUDGETS:
++            for model in make_assets.ALL_MODELS:
++                records.append(record(ds, budget, model, "full", 0, 0.60))
++                records.append(record(ds, budget, model, "probe", 0, 0.62))
++                records.append(record(ds, budget, model, "probe_random", 0, 0.55))
++            for ref in make_assets.REF_ARMS:
++                records.append(record(ds, budget, "none", ref, 0, 0.58))
++    runlog = tmp_path / "runlog.jsonl"
++    runlog.write_text("\n".join(json.dumps(row) for row in records) + "\n", encoding="utf-8")
++    metadata = tmp_path / "metadata.csv"
++    metadata.write_text("name,n_train\n" + "".join(f"{ds},100\n" for ds in datasets),
++                        encoding="utf-8")
++
++    out = tmp_path / "out"
++    assert make_assets.main(["--out", str(out), "--runlog", str(runlog),
++                             "--metadata", str(metadata)]) == 0
++    provenance = (out / "provenance.md").read_text()
++    assert "- Six comparisons in three families: best FM vs best free (two budgets), " in provenance
++    assert ("`\\numEquivSignedRankVerdict<Stem>DThree`/`DTwo` with their `\\numEquiv*P*` "
++            "Holm-adjusted p-values") in provenance
++    assert "Six comparisons" in provenance
++    assert "- 6 comparisons in three families" not in provenance
++
++
+ def test_strict_fails_on_missing_paper_cell(tmp_path):
+     datasets = ("A", "B", "C", "D")
+     records = []
+     for ds in datasets:
+
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python -m pytest tests/test_paper_assets.py -q 2>&1 | tail -15
+.............................                                            [100%]
+29 passed in 21.62s
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && ls tests/ | grep -i "paper\|equiv"
+test_equivalence.py
+test_paper_assets.py
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && md5sum paper/generated/*.tex paper/generated/*.md > /tmp/opencode/next13/before.md5 && /mnt5/home/hadar/envs/tor/bin/python scripts/paper/make_assets.py --strict; echo "strict exit=$?"; echo "--- changed files ---"; md5sum -c /tmp/opencode/next13/before.md5 2>/dev/null | grep -v ": OK"
+wrote 12 files to paper/generated
+strict exit=0
+--- changed files ---
+paper/generated/tab_equiv.tex: FAILED
+paper/generated/tab_main.tex: FAILED
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python scripts/paper/make_assets.py --strict >/dev/null; echo "second strict exit=$?"; md5sum -c /tmp/opencode/next13/before.md5 2>/dev/null | grep -v ": OK" | wc -l; echo "--- git status ---"; git status --short; echo "--- diff tab_equiv ---"; git diff --stat -- paper/generated/
+second strict exit=0
+2
+--- git status ---
+ M paper/generated/tab_equiv.tex
+ M paper/generated/tab_main.tex
+ M paper/main.tex
+ M scripts/paper/make_assets.py
+ M tests/test_paper_assets.py
+?? experiments/logs/next-13-appendix-layout.out
+?? experiments/logs/paper_r5.out
+?? experiments/reviews/paper_r5.md
+?? experiments/specs/next-13-appendix-layout.prompt.md
+--- diff tab_equiv ---
+ paper/generated/tab_equiv.tex | 5 +++--
+ paper/generated/tab_main.tex  | 3 ++-
+ 2 files changed, 5 insertions(+), 3 deletions(-)
+> build · deepseek-v4.1-flash
+Now the final verification build from the regenerated repo assets:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && rm -rf /tmp/opencode/next13/final && mkdir -p /tmp/opencode/next13/final && cp paper/main.tex paper/refs.bib /tmp/opencode/next13/final/ && cp -r paper/generated /tmp/opencode/next13/final/ && cd /tmp/opencode/next13/final && export TEXINPUTS=/tmp/texdeps: && pdflatex -interaction=nonstopmode main.tex > p1.log 2>&1; bibtex main > b.log 2>&1; pdflatex -interaction=nonstopmode main.tex > p2.log 2>&1; pdflatex -interaction=nonstopmode main.tex > p3.log 2>&1; echo "passes done"; pdfinfo main.pdf | grep Pages; echo -n "errors(^!): "; grep -c '^!' main.log; echo -n "overfull total: "; grep -c "Overfull" main.log; echo -n "underfull: "; grep -c "Underfull" main.log; echo -n "undefined refs/cites: "; grep -ci "undefined" main.log; echo -n "bibtex warnings: "; grep -c "Warning" main.blg
+passes done
+Pages:           8
+errors(^!): 0
+overfull total: 0
+underfull: 0
+undefined refs/cites: 0
+bibtex warnings: 0
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /tmp/opencode/next13/final && echo "--- page 5 first 6 lines (layout) ---"; pdftotext -f 5 -l 5 -layout main.pdf - | head -6 | cat -A | sed 's/\$$//' | head -6; echo; echo "--- where References starts ---"; pdftotext -f 5 -l 5 -layout main.pdf - | grep -n "References"
+--- page 5 first 6 lines (layout) ---
+and three seeds; no official RocketPFN code was available. Scores come from a held-out part of the training
+split; the official test splits are reserved for a preregistered confirmatory study. The from-scratch control
+exists for three of the five models.
+
+
+References
+
+--- where References starts ---
+6:References
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && /mnt5/home/hadar/envs/tor/bin/python -m pytest tests/test_equivalence.py tests/test_paper_assets.py -q 2>&1 | tail -3; echo "--- numbers.tex unchanged? ---"; git status --short paper/generated/
+.........................................                                [100%]
+41 passed in 22.34s
+--- numbers.tex unchanged? ---
+ M paper/generated/tab_equiv.tex
+ M paper/generated/tab_main.tex
+> build · deepseek-v4.1-flash
+- **strict exit code:** 0 (`python scripts/paper/make_assets.py --strict`, "wrote 12 files"; second run byte-identical)
+- **tests:** 29 passed (`tests/test_paper_assets.py`); 41 passed incl. `tests/test_equivalence.py`
+- **body pages:** 4 pages, **not** 4 — 3 body lines spill onto page 5 before References: "…and three seeds; no official RocketPFN code was available. Scores come from a held-out part of the training / split; the official test splits are reserved for a preregistered confirmatory study. The from-scratch control / exists for three of the five models." (end of Limitations; References starts mid page 5)
+- **overfull count:** 0 overfull boxes (0 > 5 pt; the 40.9 pt `tab_equiv` box is gone), 0 underfull, 0 errors, 0 undefined refs/cites, 0 bibtex warnings, 8 pages total
+- **appendix order:** p7 = "A All arms" heading → Table 4 (tab_main) directly below it; p8 = "B Equivalence and power" heading → Table 5 (tab_equiv) directly below it (no float above a heading, no orphaned heading)
+
+(numbers.tex and provenance.md byte-identical; only tab_main.tex/tab_equiv.tex changed: `[!htbp]`, `\resizebox{\linewidth}{!}{…}` around the tab_equiv tabular, `\clearpage` after tab_main, and the two formerly hand-edited provenance lines now emitted by the generator.)

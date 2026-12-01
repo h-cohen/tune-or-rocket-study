@@ -1,0 +1,649 @@
+[0m
+> build · mimo-v2.6-pro
+[0m$ [0mls experiments/reviews/ && ls paper/ paper/generated/ 2>/dev/null | head -40
+citation_check_r4.md
+oom-accum_impl.md
+paper-assets_fix3.md
+paper-assets_r1.md
+paper-assets_r2.md
+paper-assets_r3.md
+paper_r1.md
+paper_r2.md
+paper_r3.md
+paper_r4.md
+paper_r5.md
+phase1-pilot_final_fix1.md
+phase1-pilot_final_r1.md
+phase1-pilot_final_r2.md
+phase1-pilot_r1.md
+phase1-pilot_r2.md
+phase1-pilot_r3.md
+phase1-pilot_r4.md
+phase1-pilot_r5.md
+phase1-pilot_r6.md
+phase1-pilot_r7.md
+phase1-pilot_task1_impl.md
+phase1-pilot_task2_impl.md
+phase1-pilot_task3_impl.md
+phase1-pilot_task4_impl.md
+phase1-pilot_task5_impl.md
+phase1-signal2_diag1.md
+phase1-signal2_diag2.md
+phase1-signal2_fix1.md
+phase1-signal2_fix3.md
+phase1-signal2_fix4.md
+phase1-signal2_impl.md
+phase1-signal2_r1.md
+phase1-signal2_r2.md
+phase1-signal2_r3.md
+phase1-signal2_r4.md
+phase1-signal2_r5.md
+phase1-signal2_r6.md
+phase1-signal2_r7.md
+phase1-signal2_r8.md
+paper/:
+baseline_configs.md
+generated
+main.log
+main.tex
+refs.bib
+refs_check.md
+
+paper/generated/:
+fig_cd.pdf
+fig_cost.pdf
+fig_delta.pdf
+numbers.tex
+provenance.md
+tab_equiv.tex
+tab_main.tex
+tab_oracle.tex
+tab_pretrain.tex
+tab_stats_bestfm.tex
+tab_stats_full.tex
+tab_stats_pretrain.tex
+[0m$ [0mwc -l experiments/reviews/paper-assets_fix3.md paper/main.tex paper/generated/numbers.tex reports/baseline_validation/summary.md 2>/dev/null
+179 experiments/reviews/paper-assets_fix3.md
+  205 paper/main.tex
+  372 paper/generated/numbers.tex
+   59 reports/baseline_validation/summary.md
+  815 total
+> build · mimo-v2.6-pro
+[0m→ [0mRead paper/main.tex 
+[0m→ [0mRead experiments/reviews/paper-assets_fix3.md 
+> build · mimo-v2.6-pro
+[0m→ [0mRead reports/baseline_validation/summary.md 
+[0m✱ [0mGrep "Equiv|EquivCount|EquivMde" [90min paper/generated/numbers.tex · 58 matches[0m
+> build · mimo-v2.6-pro
+[0m→ [0mRead experiments/reviews/paper_r5.md 
+[0m✱ [0mGrep "BestFmStatFive(Mean|CiLo|CiHi)|BestFmStatFull(Mean|CiLo|CiHi)|numEquivMde(Smallest|Largest)|EquivCount" [90min paper/generated/numbers.tex · 10 matches[0m
+> build · mimo-v2.6-pro
+Now I'll set up the build environment per `paper-assets_fix3.md` §3 workarounds.
+[0m$ [0mls /tmp/texdeps/ 2>/dev/null; ls ~/.cache/tectonic/bundles/ 2>/dev/null; which pdflatex bibtex latexmk 2>/dev/null; kpsewhich booktabs.sty xcolor.sty pdftexcmds.sty infwarerr.sty hyperref.sty 2>/dev/null
+algorithmicx.sty
+algorithm.sty
+algpseudocode.sty
+amsbsy.sty
+amsfonts.sty
+amsgen.sty
+amsmath.sty
+amsopn.sty
+amssymb.sty
+amstext.sty
+array.sty
+article.cls
+atbegshi-ltx.sty
+atbegshi.sty
+atveryend-ltx.sty
+atveryend.sty
+auxhook.sty
+balance.sty
+bigintcalc.sty
+bitset.sty
+booktabs.sty
+caption3.sty
+caption.sty
+CaseFolding.txt
+ckx.map
+cmbsy10.tfm
+cmbsy5.tfm
+cmbsy7.tfm
+cmbx10.pfb
+cmbx10.tfm
+cmbx5.tfm
+cmbx7.tfm
+cmex10.pfb
+cmex10.tfm
+cmex7.tfm
+cmex8.tfm
+cmmi10.pfb
+cmmi10.tfm
+cmmi12.pfb
+cmmi12.tfm
+cmmi5.pfb
+cmmi5.tfm
+cmmi6.pfb
+cmmi6.tfm
+cmmi7.pfb
+cmmi7.tfm
+cmmi8.tfm
+cmmib10.pfb
+cmmib10.tfm
+cmmib5.tfm
+cmmib7.pfb
+cmmib7.tfm
+cmr10.pfb
+cmr10.tfm
+cmr12.tfm
+cmr5.pfb
+cmr5.tfm
+cmr6.tfm
+cmr7.pfb
+cmr7.tfm
+cmr8.tfm
+cmsy10.pfb
+cmsy10.tfm
+cmsy5.pfb
+cmsy5.tfm
+cmsy6.tfm
+cmsy7.pfb
+cmsy7.tfm
+cmsy8.tfm
+color.cfg
+color.sty
+dehyphn-x-2022-03-16.pat
+dehyphn-x-2022-03-16.tex
+dehypht-x-2022-03-16.pat
+dehypht-x-2022-03-16.tex
+dumyhyph.tex
+etexcmds.sty
+etoolbox.sty
+expl3-code.tex
+expl3.ltx
+expl3.sty
+float.sty
+fontmath.cfg
+fontmath.ltx
+fonttext.cfg
+fonttext.ltx
+geometry.sty
+gettitlestring.sty
+glyphlist.txt
+graphics.cfg
+graphics.sty
+graphicx.sty
+hxetex.def
+hycolor.sty
+hyph-af.tex
+hyph-as.tex
+hyph-be.tex
+hyph-bg.tex
+hyph-bn.tex
+hyph-ca.tex
+hyph-cop.tex
+hyph-cs.tex
+hyph-cu.tex
+hyph-cy.tex
+hyph-da.tex
+hyph-de-1901.tex
+hyph-de-1996.tex
+hyph-de-ch-1901.tex
+hyph-el-monoton.tex
+hyph-el-polyton.tex
+hyphen.cfg
+hyph-en-gb.tex
+hyphen.tex
+hyph-en-us.tex
+hyph-eo.tex
+hyph-es.tex
+hyph-et.tex
+hyph-eu.tex
+hyph-fi.tex
+hyph-fi-x-school.tex
+hyph-fr.tex
+hyph-fur.tex
+hyph-ga.tex
+hyph-gl.tex
+hyph-grc.tex
+hyph-gu.tex
+hyph-hi.tex
+hyph-hr.tex
+hyph-hsb.tex
+hyph-hu.tex
+hyph-hy.tex
+hyph-ia.tex
+hyph-id.tex
+hyph-is.tex
+hyph-it.tex
+hyph-ka.tex
+hyph-kmr.tex
+hyph-kn.tex
+hyph-la.tex
+hyph-la-x-classic.tex
+hyph-la-x-liturgic.tex
+hyph-lt.tex
+hyph-lv.tex
+hyph-mk.tex
+hyph-ml.tex
+hyph-mn-cyrl.tex
+hyph-mn-cyrl-x-lmc.tex
+hyph-mr.tex
+hyph-mul-ethi.tex
+hyph-nb.tex
+hyph-nl.tex
+hyph-nn.tex
+hyph-no.tex
+hyph-oc.tex
+hyph-or.tex
+hyph-pa.tex
+hyph-pi.tex
+hyph-pl.tex
+hyph-pms.tex
+hyph-pt.tex
+hyph-quote-af.tex
+hyph-quote-be.tex
+hyph-quote-fr.tex
+hyph-quote-fur.tex
+hyph-quote-it.tex
+hyph-quote-oc.tex
+hyph-quote-pms.tex
+hyph-quote-rm.tex
+hyph-quote-uk.tex
+hyph-rm.tex
+hyph-ro.tex
+hyph-ru.tex
+hyph-sa.tex
+hyph-sh-cyrl.tex
+hyph-sh-latn.tex
+hyph-sk.tex
+hyph-sl.tex
+hyph-sv.tex
+hyph-ta.tex
+hyph-te.tex
+hyph-th.tex
+hyph-tk.tex
+hyph-tr.tex
+hyph-uk.tex
+hyph-zh-latn-pinyin.tex
+ibyhyph.tex
+iftex.sty
+ifthen.sty
+ifvtex.sty
+infwarerr.sty
+intcalc.sty
+kanjix.map
+keyval.sty
+kvdefinekeys.sty
+kvoptions.sty
+kvsetkeys.sty
+l3backend-xetex.def
+l3keys2e.sty
+language.dat
+latex2e-first-aid-for-external-files.ltx
+latex.ltx
+lcircle10.tfm
+lcirclew10.tfm
+letltxmacro.sty
+line10.tfm
+linew10.tfm
+lmmono10-regular.otf
+lmroman10-bolditalic.otf
+lmroman10-bold.otf
+lmroman10-italic.otf
+lmroman10-regular.otf
+lmroman12-bold.otf
+lmroman12-regular.otf
+lmroman17-regular.otf
+lmroman8-regular.otf
+lmroman9-bold.otf
+lmroman9-regular.otf
+loadhyph-af.tex
+loadhyph-as.tex
+loadhyph-be.tex
+loadhyph-bg.tex
+loadhyph-bn.tex
+loadhyph-ca.tex
+loadhyph-cop.tex
+loadhyph-cs.tex
+loadhyph-cu.tex
+loadhyph-cy.tex
+loadhyph-da.tex
+loadhyph-de-1901.tex
+loadhyph-de-1996.tex
+loadhyph-de-ch-1901.tex
+loadhyph-el-monoton.tex
+loadhyph-el-polyton.tex
+loadhyph-en-gb.tex
+loadhyph-en-us.tex
+loadhyph-eo.tex
+loadhyph-es.tex
+loadhyph-et.tex
+loadhyph-eu.tex
+loadhyph-fi.tex
+loadhyph-fi-x-school.tex
+loadhyph-fr.tex
+loadhyph-fur.tex
+loadhyph-ga.tex
+loadhyph-gl.tex
+loadhyph-grc.tex
+loadhyph-gu.tex
+loadhyph-hi.tex
+loadhyph-hr.tex
+loadhyph-hsb.tex
+loadhyph-hu.tex
+loadhyph-hy.tex
+loadhyph-ia.tex
+loadhyph-id.tex
+loadhyph-is.tex
+loadhyph-it.tex
+loadhyph-ka.tex
+loadhyph-kmr.tex
+loadhyph-kn.tex
+loadhyph-la.tex
+loadhyph-la-x-classic.tex
+loadhyph-la-x-liturgic.tex
+loadhyph-lt.tex
+loadhyph-lv.tex
+loadhyph-mk.tex
+loadhyph-ml.tex
+loadhyph-mn-cyrl.tex
+loadhyph-mn-cyrl-x-lmc.tex
+loadhyph-mr.tex
+loadhyph-mul-ethi.tex
+loadhyph-nb.tex
+loadhyph-nl.tex
+loadhyph-nn.tex
+loadhyph-oc.tex
+loadhyph-or.tex
+loadhyph-pa.tex
+loadhyph-pi.tex
+loadhyph-pl.tex
+loadhyph-pms.tex
+loadhyph-pt.tex
+loadhyph-rm.tex
+loadhyph-ro.tex
+loadhyph-ru.tex
+loadhyph-sa.tex
+loadhyph-sk.tex
+loadhyph-sl.tex
+loadhyph-sr-cyrl.tex
+loadhyph-sr-latn.tex
+loadhyph-sv.tex
+loadhyph-ta.tex
+loadhyph-te.tex
+loadhyph-th.tex
+loadhyph-tk.tex
+loadhyph-tr.tex
+loadhyph-uk.tex
+loadhyph-zh-latn-pinyin.tex
+load-unicode-data.tex
+ltxcmds.sty
+msam10.tfm
+msam5.tfm
+msam7.tfm
+msbm10.tfm
+msbm5.tfm
+msbm7.tfm
+nameref.sty
+natbib.sty
+needspace.sty
+omlcmm.fd
+omlenc.def
+omscmsy.fd
+omsenc.def
+omxcmex.fd
+ot1cmr.fd
+ot1cmss.fd
+ot1cmtt.fd
+ot1enc.def
+pd1enc.def
+pdfescape.sty
+pdfglyphlist.txt
+pdftexcmds.sty
+pdftex.map
+preload.cfg
+preload.ltx
+puenc.def
+pzdr.tfm
+refcount.sty
+rerunfilecheck.sty
+siunitx.sty
+size10.clo
+SpecialCasing.txt
+stringenc.sty
+subcaption.sty
+t1cmr.fd
+t1enc.def
+tectonic-format-latex.tex
+texglyphlist.txt
+texsys.cfg
+tex-text.tec
+translations-basic-dictionary-english.trsl
+translations.sty
+trig.sty
+ts1cmr.fd
+ts1enc.def
+ts1lmr.fd
+tuenc.def
+tulmr.fd
+tulmss.fd
+tulmtt.fd
+ucmr.fd
+umsa.fd
+umsb.fd
+UnicodeData.txt
+uniquecounter.sty
+unsrtnat.bst
+url.sty
+xcolor.sty
+xebabel.def
+xelatex.ini
+xetex.def
+zerohyph.tex
+data
+hashes
+/usr/bin/pdflatex
+/usr/bin/bibtex
+/home/hadar/texmf/tex/latex/booktabs/booktabs.sty
+/usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty
+[0m$ [0mgrep -n "80" paper/generated/tab_equiv.tex | head -5; head -30 paper/generated/tab_equiv.tex
+10:\caption{Exploratory equivalence (TOST) and power. $\Delta$ is the mean per-dataset accuracy difference with its 90\% percentile-bootstrap interval over $n=20$ datasets; MDE is the minimum detectable effect of the paired $t$-test at 80\% power, $\alpha=0.05$. Every comparison is tested at margins $\delta=0.02$ and $\delta=0.03$ by two versions: \emph{boot} is the percentile-bootstrap TOST (interval and matching tail fractions, a test about the mean) and \emph{SR} the Wilcoxon signed-rank TOST (a test about the median shift). Within each margin, Holm is applied over one comparison family: the two budgets of best FM vs.\ best free, the two references of MantisV2 full, and the two probe-gain models. Cells give the verdict with its Holm-adjusted $p$: \emph{equiv.} = $p<0.05$, \emph{not equiv.} = the interval lies entirely outside $[-\delta,+\delta]$, \emph{inconcl.} = neither. All values are exploratory (held-out 30\% of TRAIN).}
+% Generated by scripts/paper/make_assets.py -- do not edit by hand.
+% Equivalence (TOST) and power, computed by scripts/paper/equivalence.py and imported.
+% Per-dataset differences (seeds averaged first), 90% percentile bootstrap interval,
+% TOST at margins 0.02 and 0.03 by bootstrap and by paired Wilcoxon signed-rank.
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Exploratory equivalence (TOST) and power. $\Delta$ is the mean per-dataset accuracy difference with its 90\% percentile-bootstrap interval over $n=20$ datasets; MDE is the minimum detectable effect of the paired $t$-test at 80\% power, $\alpha=0.05$. Every comparison is tested at margins $\delta=0.02$ and $\delta=0.03$ by two versions: \emph{boot} is the percentile-bootstrap TOST (interval and matching tail fractions, a test about the mean) and \emph{SR} the Wilcoxon signed-rank TOST (a test about the median shift). Within each margin, Holm is applied over one comparison family: the two budgets of best FM vs.\ best free, the two references of MantisV2 full, and the two probe-gain models. Cells give the verdict with its Holm-adjusted $p$: \emph{equiv.} = $p<0.05$, \emph{not equiv.} = the interval lies entirely outside $[-\delta,+\delta]$, \emph{inconcl.} = neither. All values are exploratory (held-out 30\% of TRAIN).}
+\label{tab:equiv}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & & & \multicolumn{2}{c}{$\delta=0.02$} & \multicolumn{2}{c}{$\delta=0.03$} \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Comparison & $\Delta$ [90\% CI] & MDE & boot & SR & boot & SR \\
+\midrule
+Best FM $-$ best baseline (Full data) & -0.008 [-0.021, +0.004] & 0.024 & inconcl. (0.131) & equiv. (0.021) & equiv. (0.012) & equiv. (0.011) \\
+Best FM $-$ best baseline (5 per class) & -0.001 [-0.022, +0.021] & 0.040 & inconcl. (0.131) & inconcl. (0.084) & equiv. (0.012) & equiv. (0.024) \\
+MantisV2 full $-$ MR-Hydra (full data) & -0.002 [-0.019, +0.016] & 0.032 & inconcl. (0.073) & equiv. (0.033) & equiv. (0.005) & equiv. (0.008) \\
+MantisV2 full $-$ RocketPFN (full data) & -0.022 [-0.042, -0.005] & 0.035 & inconcl. (0.538) & inconcl. (0.175) & inconcl. (0.226) & equiv. (0.034) \\
+MantisV2 probe $-$ probe-random (full data) & +0.006 [-0.022, +0.039] & 0.056 & inconcl. (0.438) & inconcl. (0.179) & inconcl. (0.213) & inconcl. (0.057) \\
+UniShape probe $-$ probe-random (full data) & +0.010 [-0.029, +0.045] & 0.069 & inconcl. (0.438) & inconcl. (0.622) & inconcl. (0.213) & inconcl. (0.435) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+> build · mimo-v2.6-pro
+Environment confirmed (`/tmp/texdeps` persists with the fix3 workaround set). Verifying the xcolor stub, then building in a fresh temp dir:
+[0m$ [0mwc -l /tmp/texdeps/xcolor.sty /tmp/texdeps/booktabs.sty; head -5 /tmp/texdeps/xcolor.sty; ls /tmp/texdeps/hyperref.sty 2>&1 | tail -1
+6 /tmp/texdeps/xcolor.sty
+ 175 /tmp/texdeps/booktabs.sty
+ 181 total
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{xcolor}[2026/11/27 local stub for a TeX install without xcolor]
+\newcommand{\textcolor}[2]{#2}
+\newcommand{\color}[2][]{}
+\newcommand{\definecolor}[3]{}
+ls: cannot access '/tmp/texdeps/hyperref.sty': No such file or directory
+[0m$ [0mmkdir -p /tmp/opencode/paper_r6/build && cp paper/main.tex paper/refs.bib /tmp/opencode/paper_r6/build/ && cp -r paper/generated /tmp/opencode/paper_r6/build/generated && ls /tmp/opencode/paper_r6/build /tmp/opencode/paper_r6/build/generated | head -25
+/tmp/opencode/paper_r6/build:
+generated
+main.tex
+refs.bib
+
+/tmp/opencode/paper_r6/build/generated:
+fig_cd.pdf
+fig_cost.pdf
+fig_delta.pdf
+numbers.tex
+provenance.md
+tab_equiv.tex
+tab_main.tex
+tab_oracle.tex
+tab_pretrain.tex
+tab_stats_bestfm.tex
+tab_stats_full.tex
+tab_stats_pretrain.tex
+> build · mimo-v2.6-pro
+Stub verified. Running the build sequence (`pdflatex → bibtex → pdflatex ×2`):
+[0m$ [0mcd /tmp/opencode/paper_r6/build && TEXINPUTS=/tmp/texdeps: pdflatex -interaction=nonstopmode main.tex > pass1.out 2>&1; echo "pass1: $?"; bibtex main > bibtex.out 2>&1; echo "bibtex: $?"; TEXINPUTS=/tmp/texdeps: pdflatex -interaction=nonstopmode main.tex > pass2.out 2>&1; echo "pass2: $?"; TEXINPUTS=/tmp/texdeps: pdflatex -interaction=nonstopmode main.tex > pass3.out 2>&1; echo "pass3: $?"; wc -l main.log
+pass1: 0
+bibtex: 0
+pass2: 0
+pass3: 0
+422 main.log
+> build · mimo-v2.6-pro
+All passes exit 0. Now parsing the log and PDF:
+[0m$ [0mwhich pdftotext pdfinfo; pdfinfo /tmp/opencode/paper_r6/build/main.pdf 2>/dev/null | grep -i pages
+/usr/bin/pdftotext
+/usr/bin/pdfinfo
+Pages:           8
+[0m$ [0mcd /tmp/opencode/paper_r6/build && grep -c '^!' main.log; grep -i 'undefined\|multiply defined\|Citation.*undefined\|Reference.*undefined' main.log | head; grep -i 'overfull' main.log; grep -i 'underfull\|rerun\|Warning' main.log | head; tail -3 bibtex.out; grep -o '\[[0-9]*\]' main.log | tail -12
+0
+Package: infwarerr 2019/12/03 v1.5 Providing info/warning/error messages (HO)
+ (/tmp/texdeps/rerunfilecheck.sty
+Package: rerunfilecheck 2019/12/05 v1.9 Rerun checks for auxiliary files (HO)
+Package uniquecounter Info: New unique counter `rerunfilecheck' on input line 2
+Package rerunfilecheck Info: File `main.out' has not changed.
+(rerunfilecheck)             Checksum: D11FF9BD4FB6B909A16B00F9125ED145;695.
+The top-level auxiliary file: main.aux
+The style file: plainnat.bst
+Database file #1: refs.bib
+[2]
+[4]
+[5]
+[6]
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/paper_r6/build && grep -n "LaTeX Warning\|Package.*Warning\|undefined" main.log | grep -v "infwarerr\|rerunfilecheck\|Providing" ; grep -n "Overfull\|Underfull" main.log; echo "---overfull count: $(grep -c Overfull main.log)"; echo "---undef refs: $(grep -c 'Warning: Reference\|Warning: Citation\|There were undefined' main.log)"
+---overfull count: 0
+---undef refs: 0
+[0m$ [0mcd /tmp/opencode/paper_r6/build && for p in 1 2 3 4 5 6 7 8; do echo "=== PAGE $p ==="; pdftotext -f $p -l $p main.pdf - | head -4; done
+=== PAGE 1 ===
+Pretrained or Random? Fine-Tuned Time-Series Foundation
+Models
+Against Random-Feature Classifiers
+Anonymous
+=== PAGE 2 ===
+Table 1: Full fine-tuning against the two training-free baselines. ∆ is the mean per-dataset accuracy difference
+(95% bootstrap CI over datasets); p is the paired two-sided Wilcoxon signed-rank test, Holm-adjusted over
+the 5 models × 2 references × 2 budgets family.
+vs RocketPFN
+=== PAGE 3 ===
+5 per class: Friedman p < 0.001, CD=2.01 (k=7, N=20)
+
+CD = 2.01
+
+=== PAGE 4 ===
+Table 2: Oracle: the best of six learning-rate and training-length grid settings chosen on the held-out split
+itself (seed 0), minus the seed-0 best training-free arm. At full data only settings trained on 100% of the
+training pool enter, never the settings trained on an inner 80% of it. ∆ is the mean per-dataset accuracy
+difference with a 95% bootstrap CI; W/T/L counts datasets with ∆ > 0.01, |∆| ≤ 0.01, ∆ < −0.01. “–”
+=== PAGE 5 ===
+code exists). Scores come from a held-out part of the training split; the official test splits are reserved for a
+preregistered confirmatory study.
+
+References
+=== PAGE 6 ===
+[14] Rishit Jain, Rishit Kar, Chetashri Bhadane, and Nilesh Patil. Big models, small gains: Frozen forecasters
+as classifiers on MONSTER, 2026.
+[15] Zhen Liu, Yucheng Wang, Boyuan Li, Junhao Zheng, Emadeldeen Eldele, Min Wu, and Qianli Ma.
+A unified shape-aware foundation model for time series classification. In Proceedings of the AAAI
+=== PAGE 7 ===
+A
+
+All arms
+
+=== PAGE 8 ===
+B
+
+Equivalence and power
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/paper_r6/build && pdftotext -f 5 -l 5 main.pdf - | head -12; echo "=====PAGE7====="; pdftotext -f 7 -l 7 main.pdf - | grep -n "All arms\|Table\|Equivalence\|^A$\|^B$" | head; echo "=====PAGE8====="; pdftotext -f 8 -l 8 main.pdf - | grep -n "All arms\|Table\|Equivalence\|^A$\|^B$" | head
+code exists). Scores come from a held-out part of the training split; the official test splits are reserved for a
+preregistered confirmatory study.
+
+References
+[1] Abdul Fatir Ansari, Lorenzo Stella, Caner Turkmen, Xiyuan Zhang, Pedro Mercado, Huibin Shen, Oleksandr Shchur, Syama Sundar Rangapuram, Sebastian Pineda Arango, Shubham Kapoor, Jasper Zschiegner, Danielle C. Maddix, Hao Wang, Michael W. Mahoney, Kari Torkkola, Andrew Gordon Wilson,
+Michael Bohlke-Schneider, and Yuyang Wang. Chronos: Learning the language of time series. Transactions on Machine Learning Research, 2024. URL https://openreview.net/forum?id=gerNCVqqtR.
+[2] Abdul Fatir Ansari, Lorenzo Stella, Caner Turkmen, Xiyuan Zhang, Pedro Mercado, Huibin Shen,
+Oleksandr Shchur, Syama Sundar Rangapuram, Sebastian Pineda Arango, Shubham Kapoor, Jasper
+Zschiegner, Danielle C. Maddix, Hao Wang, Michael W. Mahoney, Kari Torkkola, Andrew Gordon
+Wilson, Michael Bohlke-Schneider, and Yuyang Wang. Chronos-Bolt: A family of pretrained time series
+forecasting models. Model card, https://huggingface.co/amazon/chronos-bolt-base, 2024.
+[3] Andreas Auer, Daniel Klotz, Sebastinan Böck, and Sepp Hochreiter. Pre-trained forecasting models:
+=====PAGE7=====
+1:A
+3:All arms
+5:Table 4: Mean accuracy on the held-out 30% of the TRAIN split (exploratory) and mean accuracy difference
+=====PAGE8=====
+1:B
+3:Equivalence and power
+5:Table 5: Exploratory equivalence (TOST) and power. ∆ is the mean per-dataset accuracy difference with its
+[0m$ [0mcd /tmp/opencode/paper_r6/build && pdftotext main.pdf - | grep -n "Limitations" ; pdftotext main.pdf - | grep -o "Limitations).\{0,30\}"; pdftotext main.pdf - | grep -o "no detectable difference.\{0,140\}"
+153:from the baselines (not a test of equivalence; see Limitations): -0.001 [−0.026, +0.026] with five labels per
+382:Limitations
+Limitations): -0.001 [−0.026, +0.026] with
+no detectable difference
+no detectable difference we do not claim equivalence: in an exploratory analysis (Appendix B) of six comparisons at a two-point margin, the bootstrap TOST is equiva
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/paper_r6/build && pdftotext -f 4 -l 4 main.pdf - | tail -5; echo "=====P5TOP====="; pdftotext -f 5 -l 5 main.pdf - | sed -n '1,3p'; echo "=====CHECKS====="; pdftotext main.pdf - | grep -c '??\|\\num\|\\ci{'; grep -ci warning bibtex.out; grep -o 'Label(s) may have changed\|Rerun' main.log | sort | uniq -c
+Where we report no detectable difference we do not claim equivalence: in an exploratory analysis (Appendix B) of six comparisons at a two-point margin, the bootstrap TOST is equivalent in 0 and the signedrank TOST in 2, and the minimum detectable effect at 80% power is 0.024 to 0.069. Both baselines are our
+own code (MR-Hydra matched aeon’s classifier exactly on six datasets and three seeds; no official RocketPFN
+4
+
+=====P5TOP=====
+code exists). Scores come from a held-out part of the training split; the official test splits are reserved for a
+preregistered confirmatory study.
+
+=====CHECKS=====
+0
+0
+      1 Rerun
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/paper_r6/build && grep -n 'Rerun' main.log; grep -n 'may have changed\|Please (re)' main.log; echo "---"; pdftotext -f 7 -l 7 main.pdf - | sed -n '1,6p'; pdftotext -f 8 -l 8 main.pdf - | sed -n '1,6p'
+257:Package: rerunfilecheck 2019/12/05 v1.9 Rerun checks for auxiliary files (HO)
+---
+A
+
+All arms
+
+Table 4: Mean accuracy on the held-out 30% of the TRAIN split (exploratory) and mean accuracy difference
+vs. RocketPFN, at 5 examples per class and with the full training split. Average over seeds, then datasets
+B
+
+Equivalence and power
+
+Table 5: Exploratory equivalence (TOST) and power. ∆ is the mean per-dataset accuracy difference with its
+90% percentile-bootstrap interval over n = 20 datasets; MDE is the minimum detectable effect of the paired
+> build · mimo-v2.6-pro
+All checks complete. Writing the review:
+[0m← [0mWrite experiments/reviews/paper_r6.md
+Created file successfully: experiments/reviews/paper_r6.md
+> build · mimo-v2.6-pro
+Written to `experiments/reviews/paper_r6.md`. Summary:
+- Build clean (fix3 §3 workarounds): 0 LaTeX errors, 0 undefined refs/cites/macros, 0 overfull boxes >5pt (r5's tab_equiv overfull fixed), appendix A→B headings now precede their tables.
+- FAIL: References starts on **page 5**, not ≤4; 2 body lines spill over (quoted in the report): "code exists). Scores come from a held-out part of the training split; the official test splits are reserved for a" / "preregistered confirmatory study." — ~2–3 lines must be cut.
+- Limitations sentence TRUE vs numbers.tex (0/2 counts, MDE 0.024–0.069 @80% power) and summary.md (18/18 identical cells, no official RocketPFN code); "six such comparisons" wording issue fixed.
+- Results sentence spacing fixed: "Limitations): -0.001 […]" — space present, values match numbers.tex.

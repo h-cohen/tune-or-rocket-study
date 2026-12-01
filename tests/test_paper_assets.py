@@ -646,6 +646,79 @@ def test_deterministic_outputs(tmp_path):
         assert "p=<" not in (first / name).read_text(), name
 
 
+def test_appendix_table_files_place_the_float_right_after_the_heading():
+    """Appendix layout (paper_r5 items 1-2): each table prints after its own section heading.
+
+    ``[t]`` let tab_main print above ``\\section{All arms}`` and orphaned tab_equiv from its
+    heading, and tab_equiv was ~41pt wider than ``\\linewidth``.  Neither fix may touch a value.
+    """
+    records = [
+        record(ds, budget, model, arm, 0, 0.60 + 0.001 * index)
+        for index, ds in enumerate(("A", "B", "C"))
+        for model in make_assets.BASE_MODELS
+        for budget in make_assets.BUDGETS
+        for arm in make_assets.MAIN_ARMS
+    ] + [
+        record(ds, budget, "none", ref, 0, 0.55)
+        for budget in make_assets.BUDGETS
+        for ds in ("A", "B", "C")
+        for ref in make_assets.REF_ARMS
+    ]
+    cells, _ = cells_of(records)
+    _, info, _ = numbers(cells, meta(("A", 100.0), ("B", 200.0), ("C", 300.0)))
+
+    main_tex = make_assets.table_main(cells)
+    assert "\\begin{table}[!htbp]" in main_tex
+    assert "\\begin{table}[t]" not in main_tex
+    # The next appendix section heading must start a fresh page, so its table follows it.
+    assert main_tex.rstrip().endswith("\\clearpage")
+
+    equiv_tex = make_assets.table_equiv(info)
+    assert "\\begin{table}[!htbp]" in equiv_tex
+    # The tabular is scaled to the text width, never clipped or reordered.
+    assert "\\resizebox{\\linewidth}{!}{%" in equiv_tex
+    assert "\\end{tabular}}" in equiv_tex
+    assert equiv_tex.count("\\begin{tabular}") == equiv_tex.count("\\end{tabular}}") == 1
+    # Scaling is a box operation around the tabular: every row and cell is still there.
+    body = equiv_tex.split("\\midrule", 1)[1].split("\\bottomrule", 1)[0]
+    rows = [line for line in body.splitlines() if line.strip().endswith("\\\\")]
+    assert len(rows) == 6
+    assert all("&" in row for row in rows)
+
+
+def test_provenance_states_the_equivalence_count_and_macro_order(tmp_path):
+    """provenance.md is reproducible: the two formerly hand-edited lines come from the generator."""
+    assert make_assets._count_word(0) == "No"
+    assert make_assets._count_word(6) == "Six"
+    assert make_assets._count_word(11) == "11"
+
+    datasets = ("A", "B", "C")
+    records = []
+    for ds in datasets:
+        for budget in make_assets.BUDGETS:
+            for model in make_assets.ALL_MODELS:
+                records.append(record(ds, budget, model, "full", 0, 0.60))
+                records.append(record(ds, budget, model, "probe", 0, 0.62))
+                records.append(record(ds, budget, model, "probe_random", 0, 0.55))
+            for ref in make_assets.REF_ARMS:
+                records.append(record(ds, budget, "none", ref, 0, 0.58))
+    runlog = tmp_path / "runlog.jsonl"
+    runlog.write_text("\n".join(json.dumps(row) for row in records) + "\n", encoding="utf-8")
+    metadata = tmp_path / "metadata.csv"
+    metadata.write_text("name,n_train\n" + "".join(f"{ds},100\n" for ds in datasets),
+                        encoding="utf-8")
+
+    out = tmp_path / "out"
+    assert make_assets.main(["--out", str(out), "--runlog", str(runlog),
+                             "--metadata", str(metadata)]) == 0
+    provenance = (out / "provenance.md").read_text()
+    assert "- Six comparisons in three families: best FM vs best free (two budgets), " in provenance
+    assert ("`\\numEquivSignedRankVerdict<Stem>DThree`/`DTwo` with their `\\numEquiv*P*` "
+            "Holm-adjusted p-values") in provenance
+    assert "Six comparisons" in provenance
+    assert "- 6 comparisons in three families" not in provenance
+
+
 def test_strict_fails_on_missing_paper_cell(tmp_path):
     datasets = ("A", "B", "C", "D")
     records = []
