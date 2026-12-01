@@ -15,7 +15,14 @@ re-checked). `PAPER_EVIDENCE.md` claims matrix now holds the current numbers.
 `RESEARCH_STATE.md`, `PAPER_EVIDENCE.md` (claims matrix + "Missing inputs"),
 `experiments/reviews/paper_r3.md`, `paper/main.tex`, `paper/generated/provenance.md`.
 
-## Open items before submission (in order)
+## Update 2026-12-01 (late): items 1-3 DONE via opencode agents
+Baseline configs: `paper/baseline_configs.md`; citations: `experiments/reviews/citation_check_r4.md`
+(related-work sentence fixed in main.tex); housekeeping (refs.bib, fix3 note) done; fact-check r4
+`experiments/reviews/paper_r4.md`: 4 body pages, 0 wrong facts, 3 major reviewer-risk items (scope of
+claim on 20 datasets; parity claims need TOST/power; baselines are own re-implementations). Minor
+r4 wording items applied after r4 (not re-checked); appendix float order still open. Venue: TMLR or lower.
+
+## Open items before submission (in order, original list)
 1. r2 item 11: baseline configurations ("both at their published defaults") are not recorded. Delegate
    an agent to record the exact MR-Hydra and RocketPFN configs/versions used into provenance (or the
    sentence is reworded).

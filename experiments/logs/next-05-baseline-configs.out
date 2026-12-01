@@ -1,0 +1,1985 @@
+[0m
+> build · deepseek-v4.1-flash
+I'll investigate how each baseline was actually run.
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && ls && ls tor scripts experiments 2>/dev/null | head -60
+AGENT_ROUTING.md
+cache
+CLAUDE.md
+data
+DECISIONS.md
+docs
+EXPERIMENT_MAP.md
+experiments
+HANDOFF.md
+LICENSE
+NEXT-PAPER-BRIEF.md
+paper
+PAPER_EVIDENCE.md
+PROMPTS
+pyproject.toml
+README.md
+reports
+requirements.lock
+RESEARCH_BRIEF.md
+RESEARCH_STATE.md
+runs
+scripts
+splits
+tests
+tor
+tor.egg-info
+WORKFLOWS
+experiments:
+agent_logs
+configs
+e2b-chain.sh
+e2c-chain.sh
+logs
+pids
+results.jsonl
+reviews
+setup
+specs
+SUMMARY.md
+
+scripts:
+paper
+run_phase0.sh
+setup_env.sh
+
+tor:
+availability.py
+baselines.py
+config.py
+cost.py
+data
+gpu.py
+hc2.py
+__init__.py
+models
+probes
+__pycache__
+report.py
+runlog.py
+signal
+splits.py
+tabpfn_arms.py
+train.py
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && head -5 runs/runlog.jsonl && wc -l runs/runlog.jsonl
+{"config": {"code_url": "https://github.com/qianlima-lab/UniShape", "family": "classification", "hf_repo": null, "name": "UniShape", "notes": "No HF repo (HF search empty). Checkpoints in GitHub repo pretrained_model_ckpt/ (finetune 56 MB, zeroshot 51 MB). No LICENSE file in repo: licence unknown, treat as all rights reserved until clarified.", "paper": "arXiv 2601.06429", "weights_url": "https://raw.githubusercontent.com/qianlima-lab/UniShape/main/pretrained_model_ckpt/unishape_checkpoint_finetune.pth"}, "config_hash": "70b4e675ba5f0c69", "cost": {}, "extra": {"available": true, "files_gb": 0.0564, "gated": false, "licence": null}, "git_commit": "8d15c03490b5e401f9bbe4f2d35249d0233cb019+dirty", "kind": "availability", "run_id": "availability-UniShape", "started": "2026-11-20T03:21:36.887236+00:00", "status": "ok", "versions": {"aeon": "1.6.0", "peft": "0.22.0", "torch": "2.14.1+cu126"}}
+{"config": {"code_url": "https://github.com/vfeofanov/mantis", "family": "classification", "hf_repo": "paris-noah/Mantis-8M", "name": "Mantis-8M", "notes": "", "paper": "arXiv 2502.15637", "weights_url": null}, "config_hash": "01de821d4ad3cc86", "cost": {}, "extra": {"available": true, "files_gb": 0.0325, "gated": false, "licence": "apache-2.0"}, "git_commit": "8d15c03490b5e401f9bbe4f2d35249d0233cb019+dirty", "kind": "availability", "run_id": "availability-Mantis-8M", "started": "2026-11-20T03:21:37.695544+00:00", "status": "ok", "versions": {"aeon": "1.6.0", "peft": "0.22.0", "torch": "2.14.1+cu126"}}
+{"config": {"code_url": "https://github.com/vfeofanov/mantis", "family": "classification", "hf_repo": "paris-noah/MantisV2", "name": "MantisV2", "notes": "", "paper": "arXiv 2502.15637 (v2)", "weights_url": null}, "config_hash": "cafae4d2c13e78c0", "cost": {}, "extra": {"available": true, "files_gb": 0.0168, "gated": false, "licence": "apache-2.0"}, "git_commit": "8d15c03490b5e401f9bbe4f2d35249d0233cb019+dirty", "kind": "availability", "run_id": "availability-MantisV2", "started": "2026-11-20T03:21:38.397375+00:00", "status": "ok", "versions": {"aeon": "1.6.0", "peft": "0.22.0", "torch": "2.14.1+cu126"}}
+{"config": {"code_url": "https://github.com/chenguolin/NuTime", "family": "classification", "hf_repo": null, "name": "NuTime", "notes": "No HF repo. Checkpoint ckpt/checkpoint_bias9.pth in GitHub repo.", "paper": "arXiv 2310.07402", "weights_url": "https://raw.githubusercontent.com/chenguolin/NuTime/main/ckpt/checkpoint_bias9.pth"}, "config_hash": "2f7b2d4cafede710", "cost": {}, "extra": {"available": true, "files_gb": 0.0902, "gated": false, "licence": "mit"}, "git_commit": "8d15c03490b5e401f9bbe4f2d35249d0233cb019+dirty", "kind": "availability", "run_id": "availability-NuTime", "started": "2026-11-20T03:21:42.387696+00:00", "status": "ok", "versions": {"aeon": "1.6.0", "peft": "0.22.0", "torch": "2.14.1+cu126"}}
+{"config": {"code_url": "https://github.com/moment-timeseries-foundation-model/moment", "family": "general", "hf_repo": "AutonLab/MOMENT-1-small", "name": "MOMENT-1-small", "notes": "", "paper": "arXiv 2402.03885", "weights_url": null}, "config_hash": "33293194399d8ee1", "cost": {}, "extra": {"available": true, "files_gb": 0.3033, "gated": false, "licence": "mit"}, "git_commit": "8d15c03490b5e401f9bbe4f2d35249d0233cb019+dirty", "kind": "availability", "run_id": "availability-MOMENT-1-small", "started": "2026-11-20T03:21:43.205328+00:00", "status": "ok", "versions": {"aeon": "1.6.0", "peft": "0.22.0", "torch": "2.14.1+cu126"}}
+7993 runs/runlog.jsonl
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && wc -l tor/baselines.py tor/tabpfn_arms.py tor/train.py && grep -n "Hydra\|RocketPFN\|multirocket\|MultiRocket" -i tor/baselines.py | head -60
+218 tor/baselines.py
+  427 tor/tabpfn_arms.py
+  216 tor/train.py
+  861 total
+1:"""Training-free arms (MiniRocket, MR-Hydra, QUANT), timing, and the baselines CLI.
+7:- MR-Hydra: classification/convolution_based/_mr_hydra.py (MultiRocketHydraClassifier._fit):
+8:  HydraTransformer(n_kernels=8, n_groups=64) + _SparseScaler (from _hydra.py) concatenated with
+9:  MultiRocket() (n_kernels=6250) + StandardScaler, then RidgeClassifierCV(logspace(-3,3,10)).
+44:class MRHydraFeatures(BaseEstimator, TransformerMixin):
+45:    """MultiRocket features (StandardScaler) concatenated with Hydra features (_SparseScaler),
+46:    exactly as aeon's MultiRocketHydraClassifier does (hydra block first)."""
+53:        from aeon.classification.convolution_based._hydra import _SparseScaler
+54:        from aeon.transformations.collection.convolution_based import HydraTransformer, MultiRocket
+55:        self.hydra_ = HydraTransformer(n_kernels=8, n_groups=64, n_jobs=self.threads,
+57:        self.hydra_scaler_ = _SparseScaler()
+58:        h = self.hydra_scaler_.fit_transform(self.hydra_.fit_transform(X))
+59:        self.mr_ = MultiRocket(n_jobs=self.threads, random_state=self.random_state)
+69:        h = self.hydra_scaler_.transform(self.hydra_.transform(X))
+85:def mr_hydra(threads: int = 16):
+86:    return make_pipeline(MRHydraFeatures(threads=threads), _ridge())
+97:TRAINING_FREE = {"minirocket": minirocket, "mr_hydra": mr_hydra, "quant": quant}
+179:                    choices=["all", "minirocket", "mr_hydra", "quant", "rocketpfn", "masht"])
+201:    models = (list(TRAINING_FREE) + ["rocketpfn", "masht"]) if args.which == "all" else [args.which]
+203:    if any(m in ("rocketpfn", "masht") for m in models):
+207:        tab = m in ("rocketpfn", "masht")
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -n "published defaults\|both at their published" -i paper/main.tex
+80:RocketPFN~\cite{orourke2026rocketpfn}, both at their published defaults. Differences are paired by
+> build · deepseek-v4.1-flash
+[0m→ [0mRead tor/baselines.py 
+> build · deepseek-v4.1-flash
+[0m→ [0mRead tor/tabpfn_arms.py 
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && sed -n 60,100p paper/main.tex
+class, and all of it. Every arm we report is run with \numNSeeds{} seeds; the tuning sweep below uses one. Accuracies are averaged over
+seeds and then compared per dataset.
+
+\paragraph{Foundation models.} MantisV2~\cite{feofanov2026mantisv2}, MOMENT-base and
+MOMENT-large~\cite{goswami2024moment}, Chronos-Bolt-base~\cite{ansari2024chronosbolt}, and
+UniShape~\cite{liu2026unishape}. For each we train a linear probe on frozen features, a classification
+head on a frozen backbone, LoRA adapters~\cite{hu2022lora}, and the full network, and we fit
+TabPFN~\cite{hollmann2025tabpfn} on the features of the fully fine-tuned network (results for these arms in
+Table~\ref{tab:main}, Appendix~\ref{app:main}). All trained arms share
+one recipe fixed before any accuracy was observed: AdamW with weight decay 0.01, 10\% linear warm-up and
+cosine decay; learning rate $10^{-3}$ for the head, $5\times10^{-4}$ for LoRA and $10^{-4}$ for full
+training; $\min(100,\max(10,\lceil 500/s\rceil))$ epochs for $s$ steps per epoch. The final epoch is
+evaluated; no early stopping.
+
+\paragraph{Controls.} Two controls isolate pretraining. The \emph{scratch} control trains the same
+architecture from random initialisation with the full-training recipe (MantisV2, MOMENT-base,
+Chronos-Bolt). The \emph{random-probe} control fits the linear probe on the same architecture with
+random, frozen weights (all five models).
+
+\paragraph{Baselines and statistics.} MultiRocket-Hydra (MR-Hydra)~\cite{dempster2023hydra} and
+RocketPFN~\cite{orourke2026rocketpfn}, both at their published defaults. Differences are paired by
+dataset. We report means with 95\% bootstrap intervals over datasets (10{,}000 resamples) and Wilcoxon
+signed-rank tests, two-sided for comparisons with the baselines and one-sided for the pretraining
+controls, Holm-corrected within each family. Claims of a difference rest on the corrected test; the
+intervals show its size. Of the ROCKET family we test MR-Hydra, among the most accurate methods in a
+recent large benchmark~\cite{middlehurst2024bakeoff}, and RocketPFN, which adds a tabular foundation
+model on top of random-convolution features, rather than every member.
+
+\section{Results}
+
+\paragraph{No foundation model beats the random-feature baselines.} Table~\ref{tab:stats-full} compares the
+full fine-tune of each model with both baselines. Every mean difference is negative. Against RocketPFN
+with full data, MOMENT-base (\numFullStatMomentbaseFullRocketpfnMean{}, $p=\numFullStatMomentbaseFullRocketpfnP$),
+MOMENT-large (\numFullStatMomentlargeFullRocketpfnMean{}, $p=\numFullStatMomentlargeFullRocketpfnP$),
+Chronos-Bolt (\numFullStatChronosboltFullRocketpfnMean{}, $p=\numFullStatChronosboltFullRocketpfnP$) and
+UniShape (\numFullStatUnishapeFullRocketpfnMean{}, $p=\numFullStatUnishapeFullRocketpfnP$) are
+significantly worse after correction. MantisV2 is the closest: \numFullStatMantisFullRocketpfnMean{}
+\ci{\numFullStatMantisFullRocketpfnCiLo}{\numFullStatMantisFullRocketpfnCiHi} against RocketPFN and
+\numFullStatMantisFullMrhydraMean{}
+\ci{\numFullStatMantisFullMrhydraCiLo}{\numFullStatMantisFullMrhydraCiHi} against MR-Hydra. Its
+interval against RocketPFN excludes zero, but the corrected test separates MantisV2 from neither
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -rn "mr_hydra\|rocketpfn" --include=*.py --include=*.sh --include=*.md --include=*.yaml --include=*.json --include=*.tex -l | grep -v "^runs/" | head -40
+scripts/run_phase0.sh
+scripts/paper/make_assets.py
+paper/main.tex
+paper/generated/provenance.md
+paper/refs_check.md
+tests/test_signal_run.py
+tests/test_signal2_report.py
+tests/test_signal_verdict.py
+tests/test_pilot_report.py
+tests/test_baselines.py
+tests/test_pilot_run.py
+tests/test_paper_assets.py
+docs/superpowers/plans/2026-11-20-phase0-harness.md
+docs/superpowers/plans/2026-11-23-signal-check.md
+docs/superpowers/plans/2026-11-24-phase1-pilot.md
+docs/superpowers/specs/2026-11-24-phase1-pilot-design.md
+docs/phase1/sdd/progress.md
+docs/phase0/sdd/task-12-report.md
+docs/phase0/sdd/task-12-brief.md
+tor/signal/pilot.py
+tor/signal/signal2_report.py
+tor/signal/run.py
+tor/signal/pilot_report.py
+tor/baselines.py
+tor/tabpfn_arms.py
+reports/pilot/wins.md
+reports/pilot/summary.md
+reports/signal/verdict.md
+reports/signal2/summary.md
+reports/phase0.md
+.superpowers/sdd/2026-11-23-signal-check/task-4-brief.md
+.superpowers/sdd/2026-11-23-signal-check/task-4-report.md
+experiments/specs/next-06-citation-check.prompt.md
+experiments/specs/phase1-signal2.md
+experiments/specs/phase1-pilot.md
+experiments/logs/pilot-dry_summary.md
+experiments/reviews/phase1-signal2_impl.md
+experiments/reviews/paper-assets_r1.md
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -n "mr_hydra\|rocketpfn" scripts/run_phase0.sh scripts/paper/make_assets.py | head -40
+scripts/run_phase0.sh:40:step $PY -m tor.baselines --which rocketpfn --shapes fits,p50 --hosted --threads $THREADS >> $L/d-hosted.log 2>&1
+scripts/paper/make_assets.py:81:REF_MACRO = {"rocketpfn": "Rocketpfn", "mr_hydra": "Mrhydra"}
+scripts/paper/make_assets.py:82:REF_LABEL = {"rocketpfn": "RocketPFN", "mr_hydra": "MR-Hydra"}
+scripts/paper/make_assets.py:83:REF_ARMS = ("rocketpfn", "mr_hydra")
+scripts/paper/make_assets.py:89:    (REF_LABEL["mr_hydra"], REF_MACRO["mr_hydra"], "none", "mr_hydra"),
+scripts/paper/make_assets.py:90:    (REF_LABEL["rocketpfn"], REF_MACRO["rocketpfn"], "none", "rocketpfn"),
+scripts/paper/make_assets.py:115:                 "rocketpfn")
+scripts/paper/make_assets.py:117:COST_ARMS = GPU_COST_ARMS + (DERIVED_GPU_ARM, "mr_hydra")
+scripts/paper/make_assets.py:299:    """(dataset, budget, seed) -> rocketpfn / mr_hydra accuracy and their best."""
+scripts/paper/make_assets.py:434:                        dataset_seed_mean(cells, "mr_hydra", None, budget))
+scripts/paper/make_assets.py:779:                   f"no paired probe_random/mr_hydra cells for {model} at {budget}")
+scripts/paper/make_assets.py:785:               "no paired probe_random/mr_hydra cells")
+scripts/paper/make_assets.py:840:    for arm in ("mr_hydra",):
+scripts/paper/make_assets.py:878:    rows += [("none", "mr_hydra"), ("none", "rocketpfn")]
+scripts/paper/make_assets.py:882:    deltas = {(model, arm, budget): arm_reference_deltas(cells, arm, model, budget, "rocketpfn")
+scripts/paper/make_assets.py:936:    for arm in ("mr_hydra", "rocketpfn"):
+scripts/paper/make_assets.py:1055:            rocket = stats.get("full_refs", {}).get((model, budget, "rocketpfn"))
+scripts/paper/make_assets.py:1056:            hydra = stats.get("full_refs", {}).get((model, budget, "mr_hydra"))
+scripts/paper/make_assets.py:1232:    arms = ["probe", "head", "lora", "full", "scratch", "rocketpfn"]
+scripts/paper/make_assets.py:1254:               "ft_tabpfn": "P", "mr_hydra": "X", "rocketpfn": "*"}
+scripts/paper/make_assets.py:1268:                              label=("MR-Hydra" if point["arm"] == "mr_hydra"
+scripts/paper/make_assets.py:1269:                                     else "RocketPFN" if point["arm"] == "rocketpfn"
+scripts/paper/make_assets.py:1273:        if point["arm"] == "rocketpfn":
+scripts/paper/make_assets.py:1455:    main_rows |= {("none", "mr_hydra"), ("none", "rocketpfn")}
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -n "mr_hydra\|rocketpfn\|MRHydra\|RocketPFN" tor/signal/*.py | head -60
+tor/signal/pilot.py:45:FREE_ARMS = ("rocketpfn", "mr_hydra")
+tor/signal/pilot.py:46:CPU_ARMS = ("mr_hydra",)
+tor/signal/pilot.py:221:    if cfg["arm"] == "mr_hydra":
+tor/signal/pilot.py:223:        from tor.baselines import MRHydraFeatures, _ridge
+tor/signal/pilot.py:225:            MRHydraFeatures(threads=threads, random_state=cfg["seed"]), _ridge()
+tor/signal/pilot.py:228:    if cfg["arm"] == "rocketpfn":
+tor/signal/pilot.py:229:        from tor.tabpfn_arms import RocketPFNArm, SEED as TABPFN_SEED
+tor/signal/pilot.py:230:        pfn = RocketPFNArm(
+tor/signal/pilot.py:279:    if arm == "rocketpfn" and len(classes) > TABPFN_MAX_CLASSES:
+tor/signal/pilot_report.py:17:REFERENCE_ARMS = ("rocketpfn", "mr_hydra")
+tor/signal/pilot_report.py:18:CPU_ARMS = ("mr_hydra",)
+tor/signal/run.py:29:ARMS = ("pretrained", "random", "meanvar", "spectrum", "shuffle", "probe", "rocketpfn", "mr_hydra")
+tor/signal/run.py:36:CPU_ARMS = ("mr_hydra",)
+tor/signal/run.py:68:    return _make_classifier("rocketpfn", hosted=False, device=device, threads=threads)
+tor/signal/run.py:129:    if arm == "mr_hydra":
+tor/signal/run.py:131:        from tor.baselines import MRHydraFeatures, _ridge
+tor/signal/run.py:132:        pipe = make_pipeline(MRHydraFeatures(threads=threads, random_state=seed), _ridge())
+tor/signal/run.py:134:    if arm == "rocketpfn":
+tor/signal/run.py:136:        pfn = tabpfn_arms.RocketPFNArm(lambda: _make_pfn_classifier(str(dev), threads),
+tor/signal/run.py:159:    if arm == "rocketpfn" and len(classes) > TABPFN_MAX_CLASSES:
+tor/signal/signal2_report.py:24:REFERENCES = ("rocketpfn", "mr_hydra")
+tor/signal/signal2_report.py:280:    """Any E2 model's tuned or pilot-recipe full arm within -0.005 of rocketpfn, either budget."""
+tor/signal/signal2_report.py:291:        ref = refs.get((row["dataset"], row["budget"], "rocketpfn", row["seed"]))
+tor/signal/signal2_report.py:304:        return _missing(f"no E2 record pairs with a rocketpfn reference (models with records: "
+tor/signal/signal2_report.py:315:    """Probe gap spread across models, or random-init probe close to mr_hydra on mean."""
+tor/signal/signal2_report.py:347:        ref = refs.get((row["dataset"], row["budget"], "mr_hydra", row["seed"]))
+tor/signal/signal2_report.py:358:                    "probe_random_minus_mr_hydra_mean": mr_mean,
+tor/signal/signal2_report.py:359:                    "mr_hydra_tolerance": E3_MRHYDRA_TOL,
+tor/signal/signal2_report.py:360:                    "mr_hydra_n_pairs": len(mrdiff)},
+tor/signal/signal2_report.py:416:            f"{details['gap_spread_threshold']:+.3f}; random-init probe minus mr_hydra mean "
+tor/signal/signal2_report.py:417:            f"{_fmt(details['probe_random_minus_mr_hydra_mean'])}, "
+tor/signal/signal2_report.py:418:            f"tolerance ±{details['mr_hydra_tolerance']:.3f})"]
+tor/signal/signal2_report.py:503:              "| model | arm | budget | mean Δ vs rocketpfn | n datasets |",
+tor/signal/verdict.py:149:         "- TabPFN's own random_state is fixed (extra.tabpfn_random_state), so RocketPFN's seed "
+> build · deepseek-v4.1-flash
+[0m→ [0mRead tor/signal/run.py [90m[limit=220][0m
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && python3 - <<'EOF'
+import json, collections
+kinds=collections.Counter(); arms=collections.Counter()
+for line in open('runs/runlog.jsonl'):
+    try: r=json.loads(line)
+    except: continue
+    kinds[r.get('kind')]+=1
+print(kinds)
+EOF
+Counter({'signal2': 3971, 'pilot': 2401, 'probe': 1241, 'signal': 288, 'smoke': 60, 'availability': 15, 'baseline': 14, 'tabpfn_limits': 3})
+> build · deepseek-v4.1-flash
+[0m⚙ [0mexecute {"code":"const r = await tools.shell ? null : null; return 0;"} 
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && python3 - <<'EOF'
+import json, collections
+arms=collections.Counter(); ex={}
+for line in open('runs/runlog.jsonl'):
+    try: r=json.loads(line)
+    except: continue
+    c=r.get('config',{})
+    a=c.get('arm') or c.get('model')
+    if a in ('mr_hydra','rocketpfn'):
+        arms[(r['kind'],a,r['status'])]+=1
+        ex.setdefault((a,r['kind']), r)
+for k,v in sorted(arms.items()): print(k,v)
+print('---')
+for (a,k),r in ex.items():
+    print(a,k,'\n config:',json.dumps(r.get('config'))[:400])
+    e=dict(r.get('extra',{}))
+    for big in ('citations','unspecified'):
+        e.pop(big,None)
+    print(' extra:',json.dumps(e)[:900])
+    print(' versions:',json.dumps(r.get('versions'))[:300])
+    print()
+EOF
+('baseline', 'mr_hydra', 'ok') 2
+('baseline', 'rocketpfn', 'error') 2
+('baseline', 'rocketpfn', 'ok') 2
+('pilot', 'mr_hydra', 'ok') 120
+('pilot', 'rocketpfn', 'ok') 120
+('signal', 'mr_hydra', 'ok') 36
+('signal', 'rocketpfn', 'ok') 36
+---
+mr_hydra baseline 
+ config: {"channels": 1, "hosted": false, "length": 1500, "mode": "cpu", "model": "mr_hydra", "n_series": 512, "threads": 36}
+ extra: {"channels": 1, "device": "cpu", "fit_s": 14.044665958732367, "fit_s_per_1000": 27.430988200649153, "n_classes": 5, "n_features": 57920, "n_series": 512, "predict_s": 0.01608637347817421, "predict_s_per_1000": 0.031418698199559, "raw_len": 1500, "threads": 36, "transform_s": 14.674475528299809, "transform_s_per_1000": 28.661085016210563}
+ versions: {"aeon": "1.6.0", "peft": "0.22.0", "tabpfn": "10.2.0", "torch": "2.14.1+cu126"}
+
+rocketpfn baseline 
+ config: {"channels": 1, "hosted": false, "length": 1500, "mode": "local-cuda", "model": "rocketpfn", "n_estimators_used": 8, "n_series": 512, "threads": 36}
+ extra: {"channels": 1, "device": "cuda", "fit_s": 83.49907276406884, "fit_s_per_1000": 163.08412649232196, "hosted": false, "kernels_per_group": 1000, "n_classes": 5, "n_features": 20000, "n_groups": 10, "n_series": 512, "predict_s": 50.65938498452306, "predict_s_per_1000": 98.9441112978966, "raw_len": 1500, "threads": 36, "transform_s": 8.433879021555185, "transform_s_per_1000": 16.47241996397497}
+ versions: {"aeon": "1.6.0", "peft": "0.22.0", "tabpfn": "10.2.0", "torch": "2.14.1+cu126"}
+
+mr_hydra signal 
+ config: {"arm": "mr_hydra", "budget": "per_class_5", "dataset": "Car", "epochs": 500, "heldout_frac": 0.3, "model": "mantisv2", "seed": 0}
+ extra: {"accuracy": 0.8888888888888888, "device": "cpu", "n_classes": 4, "n_heldout": 18, "n_train": 20, "support_draw": 0}
+ versions: {"aeon": "1.6.0", "peft": "0.22.0", "tabpfn": "10.2.0", "torch": "2.14.1+cu126"}
+
+rocketpfn signal 
+ config: {"arm": "rocketpfn", "budget": "per_class_5", "dataset": "Car", "epochs": 500, "heldout_frac": 0.3, "model": "mantisv2", "seed": 0}
+ extra: {"accuracy": 0.8333333333333334, "device": "cuda", "n_classes": 4, "n_heldout": 18, "n_train": 20, "support_draw": 0, "tabpfn_random_state": 0}
+ versions: {"aeon": "1.6.0", "peft": "0.22.0", "tabpfn": "10.2.0", "torch": "2.14.1+cu126"}
+
+mr_hydra pilot 
+ config: {"arm": "mr_hydra", "budget": "per_class_5", "dataset": "ElectricDevices", "grad_ckpt": false, "heldout_frac": 0.3, "model": "none", "seed": 0}
+ extra: {"accuracy": 0.6115054165110198, "device": "cpu", "n_classes": 7, "n_heldout": 2677, "n_train": 35, "support_draw": 0}
+ versions: {"aeon": "1.6.0", "peft": "0.22.0", "tabpfn": "10.2.0", "torch": "2.14.1+cu126"}
+
+rocketpfn pilot 
+ config: {"arm": "rocketpfn", "budget": "per_class_5", "dataset": "ElectricDevices", "grad_ckpt": false, "heldout_frac": 0.3, "model": "none", "seed": 0}
+ extra: {"accuracy": 0.6511019798281659, "device": "cuda", "n_classes": 7, "n_heldout": 2677, "n_train": 35, "support_draw": 0, "tabpfn_random_state": 0}
+ versions: {"aeon": "1.6.0", "peft": "0.22.0", "tabpfn": "10.2.0", "torch": "2.14.1+cu126"}
+> build · deepseek-v4.1-flash
+[0m→ [0mRead tor/signal/pilot.py [90m[offset=190, limit=120][0m
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && python3 - <<'EOF'
+import json, collections
+bud=collections.Counter(); seeds=collections.Counter(); thr=collections.Counter(); dev=collections.Counter()
+tabr=collections.Counter()
+ds=collections.defaultdict(set)
+for line in open('runs/runlog.jsonl'):
+    try: r=json.loads(line)
+    except: continue
+    c=r.get('config',{})
+    a=c.get('arm') or c.get('model')
+    if a in ('mr_hydra','rocketpfn') and r['kind'] in ('pilot','signal') and r['status']=='ok':
+        bud[(r['kind'],a,c.get('budget'))]+=1
+        seeds[(a,r['kind'],c.get('seed'))]+=1
+        dev[(a,r['kind'],r['extra'].get('device'))]+=1
+        tabr[r['extra'].get('tabpfn_random_state')]+=1
+        ds[(r['kind'],a)].add(c.get('dataset'))
+for k,v in sorted(bud.items()): print(k,v)
+print('seeds',sorted(seeds.items()))
+print('dev',sorted(dev.items()))
+print('tabpfn_random_state',tabr)
+print({k:len(v) for k,v in ds.items()})
+EOF
+('pilot', 'mr_hydra', 'fraction_1.0') 60
+('pilot', 'mr_hydra', 'per_class_5') 60
+('pilot', 'rocketpfn', 'fraction_1.0') 60
+('pilot', 'rocketpfn', 'per_class_5') 60
+('signal', 'mr_hydra', 'fraction_1.0') 18
+('signal', 'mr_hydra', 'per_class_5') 18
+('signal', 'rocketpfn', 'fraction_1.0') 18
+('signal', 'rocketpfn', 'per_class_5') 18
+seeds [(('mr_hydra', 'pilot', 0), 40), (('mr_hydra', 'pilot', 1), 40), (('mr_hydra', 'pilot', 2), 40), (('mr_hydra', 'signal', 0), 12), (('mr_hydra', 'signal', 1), 12), (('mr_hydra', 'signal', 2), 12), (('rocketpfn', 'pilot', 0), 40), (('rocketpfn', 'pilot', 1), 40), (('rocketpfn', 'pilot', 2), 40), (('rocketpfn', 'signal', 0), 12), (('rocketpfn', 'signal', 1), 12), (('rocketpfn', 'signal', 2), 12)]
+dev [(('mr_hydra', 'pilot', 'cpu'), 120), (('mr_hydra', 'signal', 'cpu'), 36), (('rocketpfn', 'pilot', 'cuda'), 120), (('rocketpfn', 'signal', 'cuda'), 36)]
+tabpfn_random_state Counter({None: 156, 0: 156})
+{('signal', 'mr_hydra'): 6, ('signal', 'rocketpfn'): 6, ('pilot', 'mr_hydra'): 20, ('pilot', 'rocketpfn'): 20}
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -rn "kind\b" scripts/paper/make_assets.py | grep -i "pilot\|signal\|read" | head -20; grep -rn "runlog\|RC\.\|read_records" scripts/paper/make_assets.py | head -20
+4:Source of truth: `runs/runlog.jsonl`, records of kind "pilot" and "signal2" only.  Both kinds
+714:    seeds = sorted({int(s) for s in _sel(cells, kind="pilot")["seed"].dropna().unique()})
+1496:    pilot_seeds = sorted({int(s) for s in _sel(cells, kind="pilot")["seed"].dropna().unique()})
+1497:    signal2_seeds = sorted({int(s) for s in _sel(cells, kind="signal2")["seed"].dropna().unique()})
+4:Source of truth: `runs/runlog.jsonl`, records of kind "pilot" and "signal2" only.  Both kinds
+51:DEFAULT_RUNLOG = Path("runs/runlog.jsonl")
+149:def read_records(path: Path) -> list[dict]:
+276:def load_cells(runlog: Path) -> tuple[pd.DataFrame, dict]:
+277:    return cells_frame(read_records(Path(runlog)))
+1494:               runlog: Path, metadata: Path) -> str:
+1505:    commit = _git_commit(runlog)
+1531:        f"- Run log: `{runlog}`",
+1532:        f"- SHA-256 of the run log used: `{_sha256(runlog)}`",
+1533:        f"- Git commit that last changed `{runlog}`: `{commit}`",
+1800:    parser.add_argument("--runlog", type=Path, default=DEFAULT_RUNLOG)
+1807:    cells, summary = load_cells(args.runlog)
+1814:        book.render(f"{args.runlog} @ {_git_commit(args.runlog)}"), encoding="utf-8")
+1825:        provenance(cells, summary, book, infos, args.runlog, args.metadata), encoding="utf-8")
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && ls /mnt5/home/hadar/envs/tor/lib/python*/site-packages | head -5; /mnt5/home/hadar/envs/tor/bin/python -c "import sys;print(sys.version)"; /mnt5/home/hadar/envs/tor/bin/pip show aeon tabpfn tabpfn_client scikit-learn numpy 2>/dev/null | grep -E "^(Name|Version|Location|Editable)"
+accelerate
+accelerate-1.16.0.dist-info
+aeon
+aeon-1.6.0.dist-info
+aiohappyeyeballs
+3.11.17 (main, Oct  1 2026, 20:58:47) [Clang 22.1.3 ]
+Name: aeon
+Version: 1.6.0
+Location: /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages
+Name: tabpfn
+Version: 10.2.0
+Location: /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages
+Name: tabpfn-client
+Version: 0.10.1
+Location: /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages
+Name: scikit-learn
+Version: 1.9.0
+Location: /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages
+Name: numpy
+Version: 2.3.5
+Location: /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && cat scripts/run_phase0.sh
+#!/bin/bash
+# Phase 0 run driver. Runs the measurement steps ONE CLI AT A TIME.
+# Caps (set the same numbers in TOR_MAX_GPUS / TOR_MAX_CORES, which tor.gpu and the CLIs enforce):
+#   hpc-node9: 2 GPUs / 16 cores (defaults): JOBS=2 THREADS=16
+#   Geoffrey:  6 GPUs / 36 cores (user ruling 2026-11-20):
+#     TOR_MAX_GPUS=6 TOR_MAX_CORES=36 JOBS=6 THREADS=36 GPU_MODEL="NVIDIA GeForce RTX 2080 Ti" \
+#       PY=... TOR_CACHE=... LOGS=... nohup bash scripts/run_phase0.sh > "$LOGS/driver.out" 2>&1 &
+# JOBS (default 2) = concurrent GPU children; each child gets TOR_MAX_CORES/JOBS threads.
+# THREADS (default 16) = CPU threads for the training-free baselines (must be <= TOR_MAX_CORES).
+# GPU_MODEL (optional) = only records measured on that GPU model count for resume/skip, so a full
+#   re-run on a new machine needs no --force and older records from other GPUs stay untouched.
+# Every step is resumable: cells with ok/oom/diverged records (on GPU_MODEL, if set) are skipped;
+# timeouts/errors are retried.
+# Run it outside Claude Code's background-shell reaper (see the nohup line above).
+cd "$(dirname "$0")/.."
+PY="${PY:?set PY to the environment python}"
+export TOR_CACHE="${TOR_CACHE:?set TOR_CACHE}"
+JOBS="${JOBS:-2}"; THREADS="${THREADS:-16}"
+if [ "$THREADS" -gt "${TOR_MAX_CORES:-16}" ] || [ "$JOBS" -gt "${TOR_MAX_GPUS:-2}" ]; then
+  echo "THREADS=$THREADS must be <= TOR_MAX_CORES=${TOR_MAX_CORES:-16} and JOBS=$JOBS <= TOR_MAX_GPUS=${TOR_MAX_GPUS:-2}" >&2
+  exit 1
+fi
+GM=(); [ -n "${GPU_MODEL:-}" ] && GM=(--gpu-model "$GPU_MODEL")
+L="${LOGS:-$TOR_CACHE/logs}"; mkdir -p "$L"
+step(){ echo "== $* $(date -u +%FT%TZ)"; "$@"; echo "exit $? $(date -u +%FT%TZ)"; }
+NON_REVERSO="mantis8m mantisv2 nutime unishape inceptiontime moment-small moment-base chronos-bolt-small chronos-bolt-base chronos2 timesfm25 toto moment-large"
+
+# 1. FITS cells of every non-Reverso adapter (default timeout).
+for m in $NON_REVERSO; do
+  step $PY -m tor.probes.memtime --model $m --fits-only --jobs $JOBS "${GM[@]}" >> $L/d-fits-$m.log 2>&1
+done
+# 2. Reverso FITS cells. Reverso models use a 5400 s timeout (ruling: a LoRA epoch takes ~650 s on an A6000).
+step $PY -m tor.probes.memtime --model reverso --fits-only --jobs $JOBS --timeout 5400 "${GM[@]}" >> $L/d-reverso.log 2>&1
+step $PY -m tor.probes.memtime --model reverso-small --fits-only --jobs $JOBS --timeout 5400 "${GM[@]}" >> $L/d-reverso-small.log 2>&1
+# 3. Smoke runs (ShapeletSim training split, declared pilot-exposed).
+step $PY -m tor.probes.smoke --model all --jobs $JOBS "${GM[@]}" >> $L/d-smoke.log 2>&1
+# 4. Training-free timing (CPU; nothing else may run concurrently) and TabPFN limits.
+step $PY -m tor.baselines --which all --shapes fits,p50 --threads $THREADS >> $L/d-baselines.log 2>&1
+# 5. Hosted TabPFN (user-approved; synthetic data only in Phase 0).
+step $PY -m tor.baselines --which rocketpfn --shapes fits,p50 --hosted --threads $THREADS >> $L/d-hosted.log 2>&1
+step $PY -m tor.baselines --which masht --shapes fits,p50 --hosted --threads $THREADS >> $L/d-hosted.log 2>&1
+# 6. Re-measure FITS cells whose records on GPU_MODEL (all records if unset) were taken on a
+#    shared/unmeasured GPU.
+step $PY -m tor.probes.memtime --model all --jobs $JOBS --rerun-shared --fits-only "${GM[@]}" >> $L/d-rerun-shared.log 2>&1
+# 7. Rest of the probe grid, non-Reverso models (Reverso grid only if time allows, with --timeout 5400).
+for m in $NON_REVERSO; do
+  step $PY -m tor.probes.memtime --model $m --jobs $JOBS "${GM[@]}" >> $L/d-grid-$m.log 2>&1
+done
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && cat experiments/e2b-chain.sh experiments/e2c-chain.sh 2>/dev/null | head -80; ls experiments/logs | head -30
+#!/bin/bash
+# E2b chain (E1b/E1c pattern): primary -> accum retry -> accum retry with 6h timeout.
+# Every invocation carries --only E2b (binding review mandate, phase1-signal2_r7):
+# the derived ft_tabpfn split fires only on E2b-post runs, including OOM recovery.
+# Stops after the first stage with no missing cells. Writes a status line at the end.
+# Never commits, never regenerates assets, never runs signal2_report.
+set -u
+cd /mnt5/home/hadar/tune-or-rocket
+export TOR_CACHE=/mnt5/home/hadar/tor-cache
+PY=/mnt5/home/hadar/envs/tor/bin/python
+LOG=experiments/logs/e2b-chain.log
+STATUS=experiments/logs/e2b-chain.status
+banner() { echo "=== $1 $(date -u '+%Y-%m-%dT%H:%M:%SZ') ===" >> "$LOG"; }
+
+banner "STAGE 1 primary: --only E2b --timeout 7200"
+$PY -m tor.signal.signal2 --only E2b --timeout 7200
+rc=$?
+banner "STAGE 1 exit rc=$rc"
+if [ "$rc" -eq 0 ]; then
+  banner "chain complete after stage 1"
+  echo "ok" > "$STATUS"
+  exit 0
+fi
+
+banner "STAGE 2 oom-retry-accum: --only E2b --oom-retry-accum"
+$PY -m tor.signal.signal2 --only E2b --oom-retry-accum
+rc=$?
+banner "STAGE 2 exit rc=$rc"
+if [ "$rc" -eq 0 ]; then
+  banner "chain complete after stage 2"
+  echo "ok" > "$STATUS"
+  exit 0
+fi
+
+banner "STAGE 3 oom-retry-accum+6h: --only E2b --oom-retry-accum --timeout 21600"
+$PY -m tor.signal.signal2 --only E2b --oom-retry-accum --timeout 21600
+rc=$?
+banner "STAGE 3 exit rc=$rc"
+if [ "$rc" -eq 0 ]; then
+  banner "chain complete after stage 3"
+  echo "ok" > "$STATUS"
+else
+  banner "chain incomplete: stage 3 rc=$rc"
+  echo "incomplete: stage 3 rc=$rc (missing cells; see $LOG and runs/runlog.jsonl)" > "$STATUS"
+fi
+#!/bin/bash
+# E2c chain: E2b recovery (r8-approved retry path) -> E2c full seed-0 rerun -> verification.
+# Modeled on experiments/e2b-chain.sh but with exit-code-independent verification:
+# main() always returns 0, so stage gating uses read-only runlog queries + dry-run plans
+# (review phase1-signal2_r8, point 8; the query is the one reproduced in its Residual notes).
+# Every invocation carries --only (never bare); --oom-retry-accum is FORBIDDEN here (its
+# selector ignores --only, r8 residual concern 2). Never commits, never regenerates assets.
+# TOR_CACHE is mandatory: the earlier rerun without it silently lost checkpoints and wrote
+# bogus `error` records.
+set -u
+cd /mnt5/home/hadar/tune-or-rocket
+export TOR_CACHE=/mnt5/home/hadar/tor-cache
+export TOR_MAX_GPUS=6
+export TOR_MAX_CORES=36
+PY=/mnt5/home/hadar/envs/tor/bin/python
+LOG=experiments/logs/e2c-chain.log
+STATUS=experiments/logs/e2c-chain.status
+banner() { echo "=== $1 $(date -u '+%Y-%m-%dT%H:%M:%SZ') ===" >> "$LOG"; }
+note() { echo "$1" | tee -a "$LOG" >> "$STATUS"; }
+
+# Read-only completeness counts over runs/runlog.jsonl (r8 Residual-notes query):
+# latest record per grad-ckpt-agnostic config key. Wants: e2b primary 800 (incl. probe)
+# + derived 160; e2c full seed-0 80 + derived seed-0 80.
+verify() { $PY - "$1" <<'EOF'
+import json, sys
+from collections import defaultdict
+def key(cfg): return json.dumps({k: v for k, v in cfg.items() if k != "grad_ckpt"}, sort_keys=True)
+groups = defaultdict(list)
+with open(sys.argv[1]) as fh:
+    for line in fh:
+        try: rec = json.loads(line)
+        except json.JSONDecodeError: continue
+        if rec.get("kind") != "signal2": continue
+        groups[key(rec.get("config", {}))].append(rec)
+latest = {k: max(v, key=lambda r: r.get("run_id", "")) for k, v in groups.items()}
+accum2.log
+e1b-accum.log
+e1b-chain.log
+e1b_gpucheck.txt
+e1b-oom.log
+e1b-pass1.log
+e1b-pass2.log
+e1c-accum.log
+e1c-chain.log
+e1c.log
+e1c-pass2.log
+e2b-chain.log
+e2b-chain.status
+e2b-rerun.log
+e2c-chain.log
+e2c-chain.status
+final-accum.log
+next-05-baseline-configs.out
+next-06-citation-check.out
+next-07-housekeeping.out
+orchestrator-e2cimpl.out
+orchestrator-e2cops.out
+orchestrator-e2cpostrun.out
+orchestrator-e2creview.out
+orchestrator-factcheck.out
+orchestrator.out
+orchestrator-postrunA.out
+orchestrator-postrun.out
+paper-factcheck-r3.out
+pilot-chain.log
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -rn "pilot" experiments/*.sh scripts/*.sh 2>/dev/null | head -20; grep -rn "tor.signal.pilot" experiments/logs/*.log 2>/dev/null | head -10
+scripts/run_phase0.sh:35:# 3. Smoke runs (ShapeletSim training split, declared pilot-exposed).
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && ls paper/ && ls experiments/logs | grep -i pilot && head -40 experiments/logs/pilot-chain.log 2>/dev/null
+generated
+main.log
+main.tex
+refs.bib
+refs_check.md
+pilot-chain.log
+pilot-dry_gpucheck.txt
+pilot-dry.log
+pilot-dry_summary.md
+pilot-full_gpucheck.txt
+pilot-oom.log
+pilot-pass1.log
+pilot-pass2.log
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -rn "threads\|limit_threads" tor/signal/pilot.py | head -20; grep -n "def limit_threads" -A 15 tor/cost.py
+22:from tor.cost import limit_threads, measure
+145:        clf = _make_pfn_classifier(str(device), torch.get_num_threads())
+220:    threads = torch.get_num_threads()
+225:            MRHydraFeatures(threads=threads, random_state=cfg["seed"]), _ridge()
+231:            lambda: _make_pfn_classifier(str(dev), threads), threads=threads, seed=cfg["seed"]
+452:    limit_threads(settings.max_cores)
+477:    threads = max(1, settings.max_cores // jobs)
+478:    gpu = isolated_runner(args.timeout, threads=threads, run_cfg=run_cell, kind="pilot")
+479:    cpu = isolated_runner(args.timeout, device="cpu", threads=threads,
+16:def limit_threads(n: int = 16) -> None:
+17-    """Cap torch CPU threads at n. Callers invoke this explicitly (no import side effect)."""
+18-    if torch.get_num_threads() > n:
+19-        torch.set_num_threads(n)
+20-
+21-
+22-@dataclass
+23-class CostRecord:
+24-    wall_s: float = 0.0
+25-    peak_gpu_mem_mib: float | None = None
+26-    gpu_model: str | None = None
+27-    cpu_cores: int = 0
+28-    torch_threads: int = 0
+29-    load_start: float = 0.0
+30-    load_end: float = 0.0
+31-    other_pids_start: list[int] = field(default_factory=list)
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && head -30 experiments/logs/pilot-chain.log && echo ---- && grep -n "threads\|TOR_MAX\|nohup\|python -m" experiments/logs/pilot-chain.log | head -20
+----
+> build · deepseek-v4.1-flash
+[0m→ [0mRead tor/signal/pilot.py [90m[limit=80, offset=430][0m
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -rn "pilot" experiments/logs/pilot-pass1.log | head -5; wc -l experiments/logs/pilot-pass1.log; head -20 experiments/logs/pilot-pass1.log
+1692 experiments/logs/pilot-pass1.log
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+Loading weights:   0%|          | 0/269 [00:00<?, ?it/s]Loading weights: 100%|██████████| 269/269 [00:00<00:00, 3895.24it/s]
+Loading weights:   0%|          | 0/269 [00:00<?, ?it/s]Loading weights: 100%|██████████| 269/269 [00:00<00:00, 7988.19it/s]
+Loading weights:   0%|          | 0/269 [00:00<?, ?it/s]Loading weights: 100%|██████████| 269/269 [00:00<00:00, 12195.38it/s]
+Loading weights:   0%|          | 0/269 [00:00<?, ?it/s]Loading weights: 100%|██████████| 269/269 [00:00<00:00, 7068.33it/s]
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+/mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/momentfm/models/moment.py:174: UserWarning: Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.
+  warnings.warn("Only reconstruction head is pre-trained. Classification and forecasting heads must be fine-tuned.")
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -rn "jobs\|threads" experiments/specs/phase1-pilot.md | head -20
+(no output)
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -rn "signal.pilot\|signal\.run" --include=*.md --include=*.sh --include=*.out . 2>/dev/null | grep -v ".superpowers" | head -20
+./experiments/setup/discovery_report.md:25:| `python -m tor.signal.run` | Run exploratory signal phase |
+./experiments/specs/next-01-e2b-implement.prompt.md:3:A. Read experiments/specs/phase1-signal2.md "Addendum 2026-11-27 — E2b" and implement it in tor/signal/signal2.py (`--only E2b`): moment-large and unishape, both budgets, 20 datasets, arms head, lora, full (+ derived ft_tabpfn) for seeds 0,1,2 and probe for seeds 1,2, using the pilot cell semantics and recipe (tor/signal/pilot.py run_cell, same lr per arm, same epoch rule). Existing ok cells with identical config must be reused (no rerun); existing keys/hashes unchanged. Report the exact new cell count. TDD (plan count, reuse, no collisions).
+./experiments/specs/phase1-signal2.md:17:- Reuse the pilot runner (`tor/signal/pilot.py`, `run_plan`, isolated runner, retries, timeouts,
+./experiments/specs/phase1-signal2.md:97:  semantics (`tor/signal/pilot.py` run_cell): arms head, lora, full (+ derived ft_tabpfn) for seeds
+./experiments/specs/phase1-signal2.md:111:  `tor/signal/pilot.py` run_cell), so the derived `ft_tabpfn` seed-0 cells (80) are produced exactly as
+./experiments/logs/next-05-baseline-configs.out:171:tor/signal/pilot.py
+./experiments/logs/next-05-baseline-configs.out:174:tor/signal/pilot_report.py
+./experiments/logs/next-05-baseline-configs.out:217:tor/signal/pilot.py:45:FREE_ARMS = ("rocketpfn", "mr_hydra")
+./experiments/logs/next-05-baseline-configs.out:218:tor/signal/pilot.py:46:CPU_ARMS = ("mr_hydra",)
+./experiments/logs/next-05-baseline-configs.out:219:tor/signal/pilot.py:221:    if cfg["arm"] == "mr_hydra":
+./experiments/logs/next-05-baseline-configs.out:220:tor/signal/pilot.py:223:        from tor.baselines import MRHydraFeatures, _ridge
+./experiments/logs/next-05-baseline-configs.out:221:tor/signal/pilot.py:225:            MRHydraFeatures(threads=threads, random_state=cfg["seed"]), _ridge()
+./experiments/logs/next-05-baseline-configs.out:222:tor/signal/pilot.py:228:    if cfg["arm"] == "rocketpfn":
+./experiments/logs/next-05-baseline-configs.out:223:tor/signal/pilot.py:229:        from tor.tabpfn_arms import RocketPFNArm, SEED as TABPFN_SEED
+./experiments/logs/next-05-baseline-configs.out:224:tor/signal/pilot.py:230:        pfn = RocketPFNArm(
+./experiments/logs/next-05-baseline-configs.out:225:tor/signal/pilot.py:279:    if arm == "rocketpfn" and len(classes) > TABPFN_MAX_CLASSES:
+./experiments/logs/next-05-baseline-configs.out:226:tor/signal/pilot_report.py:17:REFERENCE_ARMS = ("rocketpfn", "mr_hydra")
+./experiments/logs/next-05-baseline-configs.out:227:tor/signal/pilot_report.py:18:CPU_ARMS = ("mr_hydra",)
+./experiments/logs/next-05-baseline-configs.out:326:[0m→ [0mRead tor/signal/pilot.py [90m[offset=190, limit=120][0m
+./experiments/logs/next-05-baseline-configs.out:565:[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -rn "pilot" experiments/*.sh scripts/*.sh 2>/dev/null | head -20; grep -rn "tor.signal.pilot" experiments/logs/*.log 2>/dev/null | head -10
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -n "max_cores\|max_gpus\|TOR_MAX" tor/config.py | head -20 && grep -n "def isolated_runner" -A 40 tor/probes/memtime.py | head -70
+20:    max_gpus: int = 2
+21:    max_cores: int = 16
+51:        max_gpus=_pos_int("TOR_MAX_GPUS", 2),
+52:        max_cores=_pos_int("TOR_MAX_CORES", 16),
+255:def isolated_runner(timeout_s: float = 1800, device: str | None = None,
+256-                    threads: int = 16, run_cfg=None, kind: str = "probe") -> Runner:
+257-    """Runner executing each cell in a spawned child, killed after timeout_s of run time
+258-    (time waiting for a GPU lease does not count). device None = child leases a GPU.
+259-    `run_cfg(cfg, device, gpu_index, progress)` (module-level, picklable; default the probe
+260-    cell) and `kind` let other runners (smoke) reuse the isolation machinery."""
+261-
+262-    def run(cfg: dict) -> RunRecord:
+263-        tmp = Path(tempfile.mkdtemp(prefix="tor-probe-"))
+264-        out, marker = tmp / "out.json", tmp / "started"
+265-        p = mp.get_context("spawn").Process(
+266-            target=_child_main, args=(cfg, str(out), str(marker), device, threads, run_cfg, kind))
+267-        p.start()
+268-        t_start = None
+269-        try:
+270-            while p.is_alive():
+271-                p.join(0.2)
+272-                if t_start is None and marker.exists():
+273-                    t_start = time.monotonic()
+274-                if t_start is not None and time.monotonic() - t_start > timeout_s:
+275-                    p.kill()
+276-                    p.join()
+277-                    partial = {}
+278-                    try:
+279-                        partial = json.loads(Path(str(out) + ".progress").read_text())
+280-                    except (OSError, ValueError):
+281-                        pass
+282-                    return _not_run(cfg, f"timeout ({timeout_s:g} s)", {
+283-                        "partial": partial, "epoch_times_s": partial.get("epoch_times_s", []),
+284-                        "gpu_model": _marker_gpu_model(marker)}, kind)
+285-            if out.exists():
+286-                return RunRecord(**json.loads(out.read_text()))
+287-            return new_record(_rid(cfg, kind), kind, cfg, "error",
+288-                              extra={"error": f"child exited with code {p.exitcode} without a result",
+289-                                     "gpu_model": _marker_gpu_model(marker)})
+290-        finally:
+291-            if p.is_alive():
+292-                p.kill()
+293-                p.join()
+294-            shutil.rmtree(tmp, ignore_errors=True)
+295-
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && python3 - <<'EOF'
+import json
+for line in open('runs/runlog.jsonl'):
+    r=json.loads(line)
+    c=r.get('config',{})
+    if r['kind']=='pilot' and c.get('arm')=='mr_hydra' and c.get('budget')=='fraction_1.0':
+        print(json.dumps({k:r[k] for k in ('run_id','status','cost','extra') if k in r})[:800]); break
+EOF
+{"run_id": "pilot-ElectricDevices-fraction_1.0-mr_hydra-0-1795557821614", "status": "ok", "cost": {"cpu_cores": 40, "gpu_model": null, "hosted": false, "load_end": 100.3271484375, "load_start": 99.669921875, "measure_errors": [], "other_pids_end": [], "other_pids_start": [], "peak_gpu_mem_mib": null, "shared": true, "torch_threads": 40, "wall_s": 626.3759716227651}, "extra": {"accuracy": 0.9118416137467314, "device": "cpu", "n_classes": 7, "n_heldout": 2677, "n_train": 6249, "support_draw": 0}}
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && sed -n 1,60p experiments/logs/next-05-baseline-configs.out
+[0m
+> build · deepseek-v4.1-flash
+I'll investigate how each baseline was actually run.
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && ls && ls tor scripts experiments 2>/dev/null | head -60
+AGENT_ROUTING.md
+cache
+CLAUDE.md
+data
+DECISIONS.md
+docs
+EXPERIMENT_MAP.md
+experiments
+HANDOFF.md
+LICENSE
+NEXT-PAPER-BRIEF.md
+paper
+PAPER_EVIDENCE.md
+PROMPTS
+pyproject.toml
+README.md
+reports
+requirements.lock
+RESEARCH_BRIEF.md
+RESEARCH_STATE.md
+runs
+scripts
+splits
+tests
+tor
+tor.egg-info
+WORKFLOWS
+experiments:
+agent_logs
+configs
+e2b-chain.sh
+e2c-chain.sh
+logs
+pids
+results.jsonl
+reviews
+setup
+specs
+SUMMARY.md
+
+scripts:
+paper
+run_phase0.sh
+setup_env.sh
+
+tor:
+availability.py
+baselines.py
+config.py
+cost.py
+data
+gpu.py
+hc2.py
+__init__.py
+models
+probes
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && python3 - <<'EOF'
+import json, collections
+c=collections.Counter()
+for line in open('runs/runlog.jsonl'):
+    r=json.loads(line); cfg=r.get('config',{})
+    a=cfg.get('arm') or cfg.get('model')
+    if a in ('mr_hydra','rocketpfn'):
+        c[(r['kind'],a,r.get('cost',{}).get('torch_threads'),r.get('cost',{}).get('cpu_cores'),r.get('cost',{}).get('shared'))]+=1
+for k,v in sorted(c.items(), key=lambda x:str(x[0])): print(k,v)
+EOF
+('baseline', 'mr_hydra', 40, 40, False) 2
+('baseline', 'rocketpfn', 40, 40, False) 4
+('pilot', 'mr_hydra', 40, 40, False) 8
+('pilot', 'mr_hydra', 40, 40, True) 112
+('pilot', 'rocketpfn', 40, 40, False) 11
+('pilot', 'rocketpfn', 40, 40, True) 109
+('signal', 'mr_hydra', 40, 40, False) 5
+('signal', 'mr_hydra', 40, 40, True) 31
+('signal', 'rocketpfn', 40, 40, False) 4
+('signal', 'rocketpfn', 40, 40, True) 32
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/aeon && sed -n 1,120p classification/convolution_based/_mr_hydra.py
+"""MultiRocketHydra classifier.
+
+Pipeline classifier concatenating the MultiRocket and Hydra transformers with a
+RidgeClassifierCV estimator.
+"""
+
+import numpy as np
+from sklearn.linear_model import RidgeClassifierCV
+from sklearn.preprocessing import StandardScaler
+
+from aeon.classification import BaseClassifier
+from aeon.classification.convolution_based._hydra import _SparseScaler
+from aeon.transformations.collection.convolution_based import MultiRocket
+from aeon.transformations.collection.convolution_based._hydra import HydraTransformer
+from aeon.utils.validation import check_n_jobs
+
+
+class MultiRocketHydraClassifier(BaseClassifier):
+    """MultiRocket-Hydra Classifier.
+
+    A combination of the Hydra and MultiRocket algorithms. The algorithm concatenates
+    the output of both algorithms and trains a linear classifier on the combined
+    features.
+
+    See both individual classifier/transformation for more details.
+
+    Parameters
+    ----------
+    n_kernels : int, default=8
+        Number of kernels per group for the Hydra transform.
+    n_groups : int, default=64
+        Number of groups per dilation for the Hydra transform.
+    class_weight : {None, "balanced"}, dict or list of dicts, default=None
+        From sklearn documentation:
+        If None, all classes are assigned equal weights.
+        The “balanced” mode uses the values of y to automatically adjust weights
+        inversely proportional to class frequencies in the input data as
+        n_samples / (n_classes * np.bincount(y))
+        For multi-output, the weights of each column of y will be multiplied.
+        A dictionary can also be provided to specify weights for each class manually.
+        Note that these weights will be multiplied with sample_weight (passed through
+        the fit method) if sample_weight is specified.
+        Note: "balanced_subsample" is not supported as RidgeClassifierCV
+        is not an ensemble model.
+    n_jobs : int, default=1
+        The number of jobs to run in parallel for both `fit` and `predict`.
+        ``-1`` means using all processors.
+    random_state : int, RandomState instance or None, default=None
+        If `int`, random_state is the seed used by the random number generator;
+        If `RandomState` instance, random_state is the random number generator;
+        If `None`, the random number generator is the `RandomState` instance used
+        by `np.random`.
+
+    Attributes
+    ----------
+    n_classes_ : int
+        Number of classes. Extracted from the data.
+    classes_ : ndarray of shape (n_classes_)
+        Holds the label for each class.
+
+    See Also
+    --------
+    HydraClassifier
+    RocketClassifier
+
+    References
+    ----------
+    .. [1] Dempster, A., Schmidt, D.F. and Webb, G.I., 2023. Hydra: Competing
+        convolutional kernels for fast and accurate time series classification.
+        Data Mining and Knowledge Discovery, pp.1-27.
+
+    Examples
+    --------
+    >>> from aeon.classification.convolution_based import MultiRocketHydraClassifier
+    >>> from aeon.testing.data_generation import make_example_3d_numpy
+    >>> X, y = make_example_3d_numpy(n_cases=10, n_channels=1, n_timepoints=12,
+    ...                              random_state=0)
+    >>> clf = MultiRocketHydraClassifier(random_state=0)  # doctest: +SKIP
+    >>> clf.fit(X, y)  # doctest: +SKIP
+    MultiRocketHydraClassifier(random_state=0)
+    >>> clf.predict(X)  # doctest: +SKIP
+    array([0, 1, 0, 1, 0, 0, 1, 1, 1, 0])
+    """
+
+    _tags = {
+        "capability:multivariate": True,
+        "capability:multithreading": True,
+        "algorithm_type": "convolution",
+        "python_dependencies": "torch",
+    }
+
+    def __init__(
+        self,
+        n_kernels: int = 8,
+        n_groups: int = 64,
+        class_weight=None,
+        n_jobs: int = 1,
+        random_state=None,
+    ):
+        self.n_kernels = n_kernels
+        self.n_groups = n_groups
+        self.class_weight = class_weight
+        self.n_jobs = n_jobs
+        self.random_state = random_state
+
+        super().__init__()
+
+    def _fit(self, X, y):
+        self._n_jobs = check_n_jobs(self.n_jobs)
+
+        self._transform_hydra = HydraTransformer(
+            n_kernels=self.n_kernels,
+            n_groups=self.n_groups,
+            n_jobs=self._n_jobs,
+            random_state=self.random_state,
+        )
+        Xt_hydra = self._transform_hydra.fit_transform(X)
+
+        self._scale_hydra = _SparseScaler()
+        Xt_hydra = self._scale_hydra.fit_transform(Xt_hydra)
+[0m$ [0mcd /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/aeon && sed -n 120,260p classification/convolution_based/_mr_hydra.py
+Xt_hydra = self._scale_hydra.fit_transform(Xt_hydra)
+
+        self._transform_multirocket = MultiRocket(
+            n_jobs=self._n_jobs,
+            random_state=self.random_state,
+        )
+        Xt_multirocket = self._transform_multirocket.fit_transform(X)
+
+        self._scale_multirocket = StandardScaler()
+        Xt_multirocket = self._scale_multirocket.fit_transform(Xt_multirocket)
+
+        Xt = np.concatenate((Xt_hydra, Xt_multirocket), axis=1)
+
+        self.classifier = RidgeClassifierCV(
+            alphas=np.logspace(-3, 3, 10), class_weight=self.class_weight
+        )
+        self.classifier.fit(Xt, y)
+
+        return self
+
+    def _predict(self, X) -> np.ndarray:
+        Xt_hydra = self._transform_hydra.transform(X)
+        Xt_hydra = self._scale_hydra.transform(Xt_hydra)
+
+        Xt_multirocket = self._transform_multirocket.transform(X)
+        Xt_multirocket = self._scale_multirocket.transform(Xt_multirocket)
+
+        Xt = np.concatenate((Xt_hydra, Xt_multirocket), axis=1)
+
+        return self.classifier.predict(Xt)
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/aeon && grep -n "def __init__" -A 40 transformations/collection/convolution_based/_rocket.py | head -55
+83:    def __init__(
+84-        self,
+85-        n_kernels=10_000,
+86-        normalise=True,
+87-        n_jobs=1,
+88-        random_state=None,
+89-    ):
+90-        self.n_kernels = n_kernels
+91-        self.normalise = normalise
+92-        self.n_jobs = n_jobs
+93-        self.random_state = random_state
+94-        super().__init__()
+95-
+96-    def _fit(self, X, y=None):
+97-        """Generate random kernels adjusted to time series shape.
+98-
+99-        Infers time series length and number of channels from input numpy array,
+100-        and generates random kernels.
+101-
+102-        Parameters
+103-        ----------
+104-        X : 3D np.ndarray of shape = (n_cases, n_channels, n_timepoints)
+105-            collection of time series to transform
+106-        y : ignored argument for interface compatibility
+107-
+108-        Returns
+109-        -------
+110-        self
+111-        """
+112-        self._n_jobs = check_n_jobs(self.n_jobs)
+113-
+114-        rng = check_random_state(self.random_state)
+115-        self._random_state = (
+116-            rng.randint(np.iinfo(np.int32).max)
+117-            if isinstance(self.random_state, np.random.RandomState)
+118-            else self.random_state
+119-        )
+120-        n_channels = X[0].shape[0]
+121-
+122-        # The only use of n_timepoints is to set the maximum dilation
+123-        n_timepoints = X[0].shape[1]
+[0m$ [0mcd /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/aeon && grep -n "def __init__" -A 30 transformations/collection/convolution_based/_multirocket.py | head -45; echo ====; grep -n "def __init__" -A 25 transformations/collection/convolution_based/_hydra.py | head -40
+86:    def __init__(
+87-        self,
+88-        n_kernels=6_250,
+89-        max_dilations_per_kernel=32,
+90-        n_features_per_kernel=4,
+91-        normalise=False,
+92-        n_jobs=1,
+93-        random_state=None,
+94-    ):
+95-        self.max_dilations_per_kernel = max_dilations_per_kernel
+96-        self.n_features_per_kernel = n_features_per_kernel
+97-
+98-        self.n_kernels = n_kernels
+99-
+100-        self.normalise = normalise
+101-        self.n_jobs = n_jobs
+102-        self.random_state = random_state
+103-        self.parameter = None
+104-        self.parameter1 = None
+105-
+106-        super().__init__()
+107-
+108-    def _fit(self, X, y=None):
+109-        """Fit dilations and biases to input time series.
+110-
+111-        Parameters
+112-        ----------
+113-        X : 3D np.ndarray of shape (n_cases, n_channels, n_timepoints)
+114-            Collection of time series to transform
+115-        y : ignored argument for interface compatibility
+116-
+====
+86:    def __init__(
+87-        self,
+88-        n_kernels=8,
+89-        n_groups=64,
+90-        max_num_channels=8,
+91-        n_jobs=1,
+92-        random_state=None,
+93-        output_type="tensor",
+94-    ):
+95-        self.n_kernels = n_kernels
+96-        self.n_groups = n_groups
+97-        self.max_num_channels = max_num_channels
+98-        self.n_jobs = n_jobs
+99-        self.random_state = random_state
+100-        self.output_type = output_type
+101-
+102-        super().__init__()
+103-
+104-    def _fit(self, X, y=None):
+105-        self._n_jobs = check_n_jobs(self.n_jobs)
+106-
+107-        import torch
+108-
+109-        rng = check_random_state(self.random_state)
+110-        seed = (
+111-            rng.randint(np.iinfo(np.int32).max)
+--
+145:        def __init__(self, n_timepoints, n_channels, k=8, g=64, max_num_channels=8):
+146-            super().__init__()
+147-
+148-            self.k = k  # num kernels per group
+149-            self.g = g  # num groups
+150-
+151-            max_exponent = np.log2((n_timepoints - 1) / (9 - 1))  # kernel length = 9
+152-
+153-            self.dilations = 2 ** torch.arange(int(max_exponent) + 1)
+154-            self.num_dilations = len(self.dilations)
+155-
+156-            self.paddings = torch.div(
+157-                (9 - 1) * self.dilations, 2, rounding_mode="floor"
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/tabpfn && grep -n "def create_default_for_version" -A 60 classifier.py | head -80
+704:    def create_default_for_version(cls, version: ModelVersion, **overrides) -> Self:
+705-        """Construct a classifier that uses the given version of the model.
+706-
+707-        In addition to selecting the model, this also configures certain settings to the
+708-        default values associated with this model version.
+709-
+710-        Any kwargs will override the default settings.
+711-        """
+712-        if version == ModelVersion.V2:
+713-            options = {
+714-                "model_path": prepend_cache_path(
+715-                    ModelSource.get_classifier_v2().default_filename
+716-                ),
+717-                "n_estimators": "auto",
+718-            }
+719-        elif version == ModelVersion.V2_5:
+720-            options = {
+721-                "model_path": prepend_cache_path(
+722-                    ModelSource.get_classifier_v2_5().default_filename
+723-                ),
+724-                "n_estimators": "auto",
+725-            }
+726-        elif version == ModelVersion.V2_6:
+727-            options = {
+728-                "model_path": prepend_cache_path(
+729-                    ModelSource.get_classifier_v2_6().default_filename
+730-                ),
+731-                "n_estimators": "auto",
+732-            }
+733-        elif version == ModelVersion.V3:
+734-            options = {
+735-                "model_path": prepend_cache_path(
+736-                    ModelSource.get_classifier_v3().default_filename
+737-                ),
+738-                "n_estimators": "auto",
+739-            }
+740-        elif version == ModelVersion.V3_5:
+741-            options = {
+742-                "model_path": prepend_cache_path(
+743-                    ModelSource.get_v3_5().default_filename
+744-                ),
+745-                "n_estimators": "auto",
+746-            }
+747-        elif version == ModelVersion.V3_5_FAST:
+748-            options = {
+749-                "model_path": prepend_cache_path(
+750-                    ModelSource.get_v3_5_fast().default_filename
+751-                ),
+752-                "n_estimators": "auto",
+753-            }
+754-        else:
+755-            raise ValueError(f"Unknown version: {version}")
+756-
+757-        options.update(overrides)
+758-
+759-        return cls(**options)
+760-
+761-    @property
+762-    def estimator_type(self) -> Literal["classifier"]:
+763-        """The type of the model."""
+764-        return "classifier"
+[0m$ [0mcd /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/tabpfn && grep -n "V2_5\|class ModelVersion" -A 3 constants.py | head -60
+31:class ModelVersion(str, Enum):
+32-    """Version of the model."""
+33-
+34-    V2 = "v2"
+35:    V2_5 = "v2.5"
+36-    V2_6 = "v2.6"
+37-    V3 = "v3"
+38-    V3_5 = "v3.5"
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/tabpfn && grep -n "def __init__" -A 80 classifier.py | sed -n 1,110p
+292:    def __init__(  # noqa: PLR0913
+293-        self,
+294-        *,
+295-        n_estimators: int | Literal["auto"] = "auto",
+296-        auto_scale_n_estimators: bool = True,
+297-        categorical_features_indices: Sequence[int] | None = None,
+298-        group_col: str | list[str] | None = None,
+299-        softmax_temperature: float | Literal["auto"] = "auto",
+300-        balance_probabilities: bool = False,
+301-        average_before_softmax: bool | Literal["auto"] = "auto",
+302-        model_path: str
+303-        | Path
+304-        | list[str]
+305-        | list[Path]
+306-        | Literal["auto"]
+307-        | ModelSpecs
+308-        | list[ModelSpecs] = "auto",
+309-        device: DevicesSpecification = "auto",
+310-        ignore_pretraining_limits: bool = False,
+311-        inference_precision: _dtype | Literal["autocast", "auto"] = "auto",
+312-        fit_mode: Literal[
+313-            "low_memory",
+314-            "fit_preprocessors",
+315-            "fit_with_cache",
+316-            "batched",
+317-        ] = "fit_preprocessors",
+318-        memory_saving_mode: MemorySavingMode = "auto",
+319-        enable_torch_compile: bool = False,
+320-        keep_cache_on_device: bool = True,
+321-        kv_cache_precision: Literal["auto", "int8", "fp8", "adaptive"] | None = None,
+322-        random_state: int | np.random.RandomState | np.random.Generator | None = 0,
+323-        n_jobs: Annotated[int | None, deprecated("Use n_preprocessing_jobs")] = None,
+324-        n_preprocessing_jobs: int = 1,
+325-        inference_config: dict | InferenceConfig | None = None,
+326-        presets: str | Sequence[str] | None = None,
+327-        differentiable_input: bool = False,
+328-        eval_metric: str | ClassifierEvalMetrics | None = None,
+329-        tuning_config: dict | ClassifierTuningConfig | None = None,
+330-        show_progress_bar: bool = False,
+331-    ) -> None:
+332-        """Construct a TabPFN classifier.
+333-
+334-        This constructs a classifier using the latest model and settings. If you would
+335-        like to use a previous model version, use `create_default_for_version()`
+336-        instead. You can also use `model_path` to specify a particular model.
+337-
+338-        Args:
+339-            n_estimators:
+340-                The number of estimators in the TabPFN ensemble. We aggregate the
+341-                 predictions of `n_estimators`-many forward passes of TabPFN. Each
+342-                 forward pass has (slightly) different input data. Think of this as an
+343-                 ensemble of `n_estimators`-many "prompts" of the input data.
+344-                 With the default `"auto"`, the count comes from the checkpoint
+345-                 (`InferenceConfig.N_ESTIMATORS`), which is itself `"auto"` unless
+346-                 the checkpoint names a count.
+347-                 `"auto"` means `DEFAULT_N_ESTIMATORS`, raised
+348-                 on wide datasets so every feature is seen by some
+349-                 estimator (i.e. when the data has more than
+350-                 `max_features_per_estimator` features per estimator), to the
+351-                 smallest value that lets every feature appear in at least one
+352-                 ensemble member, emitting a warning when it does so. That
+353-                 auto-scaled value is capped at
+354-                 `MAX_AUTO_SCALED_N_ESTIMATORS`; beyond that some features may never
+355-                 be sampled unless you raise `n_estimators` yourself. An explicit
+356-                 integer — yours or the checkpoint's — is never overridden: if it is
+357-                 too small to cover every feature, a warning is emitted at fit time
+358-                 and the value is used as given. Your integer cannot be combined
+359-                 with an `N_ESTIMATORS` in `inference_config`, which is the other
+360-                 way of naming a count.
+361-
+362-            auto_scale_n_estimators:
+363-                Deprecated, removed in v9 — pass an explicit `n_estimators`
+364-                instead. Only applies when `n_estimators="auto"`, where `False`
+365-                keeps the auto value at `DEFAULT_N_ESTIMATORS` rather than raising
+366-                it for feature coverage, exactly what passing that count as
+367-                `n_estimators` does. Passing `False` emits a `FutureWarning` at
+368-                fit time.
+369-
+370-            categorical_features_indices:
+371-                The indices of the columns that are suggested to be treated as
+372-                categorical. If `None`, the model will infer the categorical columns.
+[0m$ [0mcd /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/tabpfn && grep -rn "def get_classifier_v2_5" -A 12 model_loading/*.py | head -30; grep -rn "classifier_v2_5\|v2.5_default\|default_filename" -m 20 model_loading/*.py | head -30
+grep: model_loading/*.py: No such file or directory
+grep: model_loading/*.py: No such file or directory
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/tabpfn && grep -rn "def get_classifier_v2_5" -A 14 . | head -30
+./model_loading.py:124:    def get_classifier_v2_5(cls) -> ModelSource:  # noqa: D102
+./model_loading.py-125-        filenames = [
+./model_loading.py-126-            "tabpfn-v2.5-classifier-v2.5_default.ckpt",
+./model_loading.py-127-            "tabpfn-v2.5-classifier-v2.5_default-2.ckpt",
+./model_loading.py-128-            "tabpfn-v2.5-classifier-v2.5_large-features-L.ckpt",
+./model_loading.py-129-            "tabpfn-v2.5-classifier-v2.5_large-features-XL.ckpt",
+./model_loading.py-130-            "tabpfn-v2.5-classifier-v2.5_large-samples.ckpt",
+./model_loading.py-131-            "tabpfn-v2.5-classifier-v2.5_real-large-features.ckpt",
+./model_loading.py-132-            "tabpfn-v2.5-classifier-v2.5_real-large-samples-and-features.ckpt",
+./model_loading.py-133-            "tabpfn-v2.5-classifier-v2.5_real.ckpt",
+./model_loading.py-134-            "tabpfn-v2.5-classifier-v2.5_variant.ckpt",
+./model_loading.py-135-        ]
+./model_loading.py-136-        return cls(
+./model_loading.py-137-            repo_id="Prior-Labs/tabpfn_2_5",
+./model_loading.py-138-            default_filename="tabpfn-v2.5-classifier-v2.5_default.ckpt",
+[0m$ [0mcd /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/tabpfn && ls; grep -rn "DEFAULT_N_ESTIMATORS\s*=\|MAX_AUTO_SCALED" --include=*.py . | head -10
+architectures
+base.py
+browser_auth.py
+checkpoint.py
+classifier.py
+constants.py
+downsample_correction.py
+errors.py
+finetuning
+inference_config.py
+inference.py
+inference_tuning.py
+__init__.py
+memory.py
+misc
+model_loading.py
+parallel_execute.py
+preprocessing
+__pycache__
+regression_metrics.py
+regressor.py
+settings.py
+utils.py
+validation.py
+visualisation
+./preprocessing/ensemble.py:1576:MAX_AUTO_SCALED_N_ESTIMATORS = 32
+./preprocessing/ensemble.py:1585:DEFAULT_N_ESTIMATORS = 8
+./preprocessing/ensemble.py:1613:    ``DEFAULT_N_ESTIMATORS`` and capped at ``MAX_AUTO_SCALED_N_ESTIMATORS``. When
+./preprocessing/ensemble.py:1659:    target = min(min_required, MAX_AUTO_SCALED_N_ESTIMATORS)
+./preprocessing/ensemble.py:1662:    if min_required > MAX_AUTO_SCALED_N_ESTIMATORS:
+./preprocessing/ensemble.py:1665:            f"MAX_AUTO_SCALED_N_ESTIMATORS={MAX_AUTO_SCALED_N_ESTIMATORS}. Full "
+./classifier.py:354:                 `MAX_AUTO_SCALED_N_ESTIMATORS`; beyond that some features may never
+./regressor.py:442:                `MAX_AUTO_SCALED_N_ESTIMATORS`; beyond that some features may never
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/aeon && grep -n "num_dilations\|n_features\|output_dim\|feature" transformations/collection/convolution_based/_hydra.py | sed -n 1,60p
+24:    and traditional dictionary methods (pattern counting), It extracts features from
+154:            self.num_dilations = len(self.dilations)
+164:                self.num_dilations, self.divisor, self.k * self.h, 1, 9
+172:                for _ in range(self.num_dilations)
+195:            for dilation_index in range(self.num_dilations):
+[0m$ [0mcd /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/aeon && grep -n "n_features\|_transform\|shape" transformations/collection/convolution_based/_multirocket.py | sed -n 1,40p
+26:       nearest multiple of ``n_features_per_kernel(default 4)*84=336 < 50,000``
+27:       (``2*n_features_per_kernel(default 4)*n_kernels(default 6,250)``).
+30:    n_features_per_kernel : int, default = 4
+45:        Parameter (dilations, n_features_per_dilation, biases) for
+48:        Parameter (dilations, n_features_per_dilation, biases) for
+90:        n_features_per_kernel=4,
+96:        self.n_features_per_kernel = n_features_per_kernel
+113:        X : 3D np.ndarray of shape (n_cases, n_channels, n_timepoints)
+132:        _, n_channels, n_timepoints = X.shape
+155:    def _transform(self, X, y=None):
+160:        X : 3D np.ndarray of shape (n_cases, n_channels, n_timepoints)
+168:        _, n_channels, n_timepoints = X.shape
+184:            X = _transform_multi(
+189:                self.n_features_per_kernel,
+194:            X = X.reshape(X.shape[0], X.shape[2])
+196:            X = _transform_uni(
+201:                self.n_features_per_kernel,
+212:        _, input_length = X.shape
+216:        dilations, n_features_per_dilation = _fit_dilations(
+220:        n_features_per_kernel = np.sum(n_features_per_dilation)
+222:        quantiles = _quantiles(n_kernels * n_features_per_kernel)
+227:            n_features_per_dilation,
+233:        return dilations, n_features_per_dilation, biases
+236:        _, n_channels, input_length = X.shape
+240:        dilations, n_features_per_dilation = _fit_dilations(
+244:        n_features_per_kernel = np.sum(n_features_per_dilation)
+246:        quantiles = _quantiles(n_kernels * n_features_per_kernel)
+275:            n_features_per_dilation,
+285:            n_features_per_dilation,
+295:def _transform_uni(
+296:    X, X1, parameters, parameters1, n_features_per_kernel, indices, seed
+300:    n_cases, n_timepoints = X.shape
+302:    dilations, n_features_per_dilation, biases = parameters
+303:    dilations1, n_features_per_dilation1, biases1 = parameters1
+308:    n_features = n_kernels * np.sum(n_features_per_dilation)
+309:    n_features1 = n_kernels * np.sum(n_features_per_dilation1)
+312:        (n_cases, (n_features + n_features1) * n_features_per_kernel),
+315:    n_features_per_transform = np.int64(features.shape[1] / 2)
+332:            n_features_this_dilation = n_features_per_dilation[dilation_index]
+356:                feature_index_end = feature_index_start + n_features_this_dilation
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/aeon && sed -n 140,215p transformations/collection/convolution_based/_hydra.py
+from torch import nn
+
+    class _HydraInternal(nn.Module):
+        """HYDRA torch internals."""
+
+        def __init__(self, n_timepoints, n_channels, k=8, g=64, max_num_channels=8):
+            super().__init__()
+
+            self.k = k  # num kernels per group
+            self.g = g  # num groups
+
+            max_exponent = np.log2((n_timepoints - 1) / (9 - 1))  # kernel length = 9
+
+            self.dilations = 2 ** torch.arange(int(max_exponent) + 1)
+            self.num_dilations = len(self.dilations)
+
+            self.paddings = torch.div(
+                (9 - 1) * self.dilations, 2, rounding_mode="floor"
+            ).int()
+
+            self.divisor = min(2, self.g)
+            self.h = self.g // self.divisor
+
+            self.W = torch.randn(
+                self.num_dilations, self.divisor, self.k * self.h, 1, 9
+            )
+            self.W = self.W - self.W.mean(-1, keepdims=True)
+            self.W = self.W / self.W.abs().sum(-1, keepdims=True)
+
+            num_channels_per = np.clip(n_channels // 2, 2, max_num_channels)
+            self.idx = [
+                torch.randint(0, n_channels, (self.divisor, self.h, num_channels_per))
+                for _ in range(self.num_dilations)
+            ]
+
+        # transform in batches of *batch_size*
+        def batch(self, X, batch_size=256):
+            num_examples = X.shape[0]
+            if num_examples <= batch_size:
+                return self(X)
+            else:
+                Z = []
+                batches = torch.arange(num_examples).split(batch_size)
+                for batch in batches:
+                    Z.append(self(X[batch]))
+                return torch.cat(Z)
+
+        def forward(self, X):
+            n_examples, n_channels, _ = X.shape
+
+            if self.divisor > 1:
+                diff_X = torch.diff(X)
+
+            Z = []
+
+            for dilation_index in range(self.num_dilations):
+                d = self.dilations[dilation_index].item()
+                p = self.paddings[dilation_index].item()
+
+                for diff_index in range(self.divisor):
+                    if n_channels > 1:  # Multivariate
+                        _Z = F.conv1d(
+                            (
+                                X[:, self.idx[dilation_index][diff_index]].sum(2)
+                                if diff_index == 0
+                                else diff_X[
+                                    :, self.idx[dilation_index][diff_index]
+                                ].sum(2)
+                            ),
+                            self.W[dilation_index][diff_index],
+                            dilation=d,
+                            padding=p,
+                            groups=self.h,
+                        ).view(n_examples, self.h, self.k, -1)
+                    else:  # Univariate
+                        _Z = F.conv1d(
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/aeon && sed -n 215,280p transformations/collection/convolution_based/_hydra.py
+_Z = F.conv1d(
+                            X if diff_index == 0 else diff_X,
+                            self.W[dilation_index, diff_index],
+                            dilation=d,
+                            padding=p,
+                        ).view(n_examples, self.h, self.k, -1)
+
+                    max_values, max_indices = _Z.max(2)
+                    count_max = torch.zeros(n_examples, self.h, self.k)
+
+                    min_values, min_indices = _Z.min(2)
+                    count_min = torch.zeros(n_examples, self.h, self.k)
+
+                    count_max.scatter_add_(-1, max_indices, max_values)
+                    count_min.scatter_add_(-1, min_indices, torch.ones_like(min_values))
+
+                    Z.append(count_max)
+                    Z.append(count_min)
+
+            Z = torch.cat(Z, 1).view(n_examples, -1)
+
+            return Z
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -rn "rocketpfn\|RocketPFN" RESEARCH_BRIEF.md PAPER_EVIDENCE.md DECISIONS.md 2>/dev/null | head -20; cat requirements.lock | grep -iE "aeon|tabpfn|scikit|torch|numpy" | head
+RESEARCH_BRIEF.md:16:  RocketPFN on univariate UCR. Novelty claims must stay at that boundary.
+RESEARCH_BRIEF.md:21:RQ1: Does a fine-tuned TS FM beat RocketPFN / MR-Hydra on univariate UCR classification, with 5 labels
+RESEARCH_BRIEF.md:26:- H1: no fine-tuned FM is more accurate than RocketPFN at either budget.
+RESEARCH_BRIEF.md:62:pages; MultiRocket-Hydra and Chronos-Bolt have no standalone publication). RocketPFN = arXiv:2606.21786
+PAPER_EVIDENCE.md:17:| C1 | No FM's full fine-tune is more accurate than RocketPFN at either budget | demonstrated (20 datasets) | all 10 mean Δ < 0 (`tab_stats_full`) | exploratory split; 20 datasets | Results |
+PAPER_EVIDENCE.md:18:| C2 | With full data, MOMENT-base, MOMENT-large, Chronos-Bolt, UniShape are significantly worse than RocketPFN | supported | Holm p = 0.014, 0.016, 0.018, 0.006; MantisV2 p = 0.185. Also MOMENT-large sig. worse at 5/class (p 0.014/0.018; not yet in draft) | 20 datasets | Results |
+PAPER_EVIDENCE.md:19:| C3 | The corrected test separates MantisV2 from neither baseline; mean gap to RocketPFN ~2 points (full data) | supported | Δ vs MR-Hydra −0.002 [−0.022, +0.019] (p 0.679); vs RocketPFN −0.022 [−0.047, −0.003] (p 0.185) | CI excludes 0 but test does not reject; paper criterion = corrected test | Results |
+PAPER_EVIDENCE.md:21:| C5 | In ranks (full data), RocketPFN first; MOMENT-base, MOMENT-large, UniShape > 1 CD behind; Chronos-Bolt just inside | supported | ranks RocketPFN 2.40, MantisV2 2.88, MR-Hydra 2.92, others 4.40–5.67; CD 2.014; Chronos-Bolt gap 2.00; Friedman p<0.001 | Nemenyi, N=20; re-check after every asset regeneration | Results |
+PAPER_EVIDENCE.md:27:| C11 | Cost: full FT 17.1 GPU-h (5 FMs), grid 89.2, RocketPFN 7.9 GPU-h, MR-Hydra <= 57.3 CPU core-h | supported | `numGpuHours*` | shared host; CPU = upper bound | Results |
+PAPER_EVIDENCE.md:36:| Baselines at published defaults (MR-Hydra, RocketPFN with TabPFN v2.5 local) | code | [NEEDS INPUT: confirm exact configs in provenance] |
+PAPER_EVIDENCE.md:66:    (moment-large vs RocketPFN full −0.063 -> −0.070, vs MR-Hydra −0.043 -> −0.049; unishape vs
+PAPER_EVIDENCE.md:67:    RocketPFN full −0.070 -> −0.083, vs MR-Hydra −0.050 -> −0.063).
+PAPER_EVIDENCE.md:73:  - C5 CONTRADICTED IN PART: the E2c rerun shifted ranks (RocketPFN full 2.48 -> 2.40); Chronos-Bolt's
+PAPER_EVIDENCE.md:75:    (3.27) are more than one critical difference behind RocketPFN. The draft's "other four models ...
+PAPER_EVIDENCE.md:77:    "RocketPFN first" itself is unchanged.
+PAPER_EVIDENCE.md:79:    LoRA 6.3 -> 14.1, FT-TabPFN 1.6 -> 2.1, total 135.6 -> 154.2 (+18.6 h); grid 89.2 and RocketPFN
+PAPER_EVIDENCE.md:81:  - Other: Friedman five-budget p 0.002 -> <0.001; RocketPFN five-budget rank 2.475 -> 2.58;
+DECISIONS.md:9:- 2026-11-23 (U) — Venue TMLR (main study); primary training-free baseline RocketPFN; TabPFN local v2.5, hosted v3.5 later as a separate arm label. `docs/phase1/decisions.md`.
+DECISIONS.md:11:- 2026-11-24 (U) — Signal check failed S1 under its pre-committed rule -> drop the weight-statistics decomposition as headline; lead with fine-tuned FMs vs RocketPFN across label budgets with measured cost. `reports/signal/verdict.md`, `docs/phase1/decisions.md`.
+DECISIONS.md:15:- 2026-11-25 (U) — RocketPFN is a third-party method (not the user's); no conflict-of-interest framing.
+aeon==1.6.0
+numpy==2.3.5
+pytorch-lightning==2.6.6
+rotary-embedding-torch==0.9.2
+scikit-learn==1.9.0
+tabpfn==10.2.0
+tabpfn-client==0.10.1
+tabpfn-common-utils==0.2.23
+torch==2.14.1+cu126
+torchmetrics==1.9.0
+[0m$ [0mcd /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages && ls -d aeon-1.6.0.dist-info tabpfn-10.2.0.dist-info tabpfn_client-0.10.1.dist-info 2>/dev/null; for d in aeon-1.6.0.dist-info tabpfn-10.2.0.dist-info tabpfn_client-0.10.1.dist-info; do echo "-- $d"; ls $d | head; cat $d/direct_url.json 2>/dev/null; done
+aeon-1.6.0.dist-info
+tabpfn-10.2.0.dist-info
+tabpfn_client-0.10.1.dist-info
+-- aeon-1.6.0.dist-info
+INSTALLER
+licenses
+METADATA
+RECORD
+REQUESTED
+top_level.txt
+WHEEL
+zip-safe
+-- tabpfn-10.2.0.dist-info
+INSTALLER
+licenses
+METADATA
+RECORD
+REQUESTED
+top_level.txt
+WHEEL
+-- tabpfn_client-0.10.1.dist-info
+INSTALLER
+licenses
+METADATA
+RECORD
+REQUESTED
+WHEEL
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -rn "2606.21786\|RocketPFN" experiments/specs/*.md docs/phase1/*.md 2>/dev/null | head -20
+experiments/specs/next-05-baseline-configs.prompt.md:2:Task: paper/main.tex says MR-Hydra and RocketPFN were run "both at their published defaults". Find in the code (tor/, scripts/, experiments/) and in runs/runlog.jsonl how each baseline was actually run, and write paper/baseline_configs.md with: package/repo, installed version or commit (query the env /mnt5/home/hadar/envs/tor with pip show / git rev-parse; do not install anything), every hyperparameter passed (n_kernels, k, n_groups, ensemble size, TabPFN version/checkpoint, feature count, preprocessing, seeds, device), which function is called (file:line), and for each parameter whether it equals the upstream library default (check upstream defaults in the installed package source) or is overridden. Also state which Hydra variant it is (Hydra alone, or MultiRocket+Hydra) and where in code that is decided.
+experiments/specs/phase1-pilot.md:9:- per (model, arm, budget), the difference to RocketPFN per dataset, its mean and across-dataset SD;
+experiments/specs/phase1-pilot.md:12:Working expectation (pilot only, not a claim): fine-tuned FMs do not beat RocketPFN at 100% labels.
+experiments/specs/phase1-prereg-draft.md:10:- Best single FM arm, mantisv2 full fine-tune, mean Δ vs RocketPFN: −0.022 (fraction_1.0),
+experiments/specs/phase1-prereg-draft.md:16:- Cost: RocketPFN 7.9 GPU-h total; FM full fine-tune 1.0–3.0 GPU-h per model; MR-Hydra 57 CPU core-h.
+experiments/specs/phase1-prereg-draft.md:25:  each model's scratch twin, RocketPFN, MR-Hydra. Same recipe as the pilot (`phase1-pilot` spec).
+experiments/specs/phase1-prereg-draft.md:29:H1 (primary, equivalence at full data). mantisv2 full fine-tune vs RocketPFN at fraction_1.0:
+experiments/specs/phase1-prereg-draft.md:32:H2 (training-free superiority in the low-label regime). At per_class_5, RocketPFN beats each FM full
+experiments/specs/phase1-prereg-draft.md:33:fine-tune: mean Δ(FM − RocketPFN) < 0. One-sided Wilcoxon signed-rank, Holm across the 3 models.
+experiments/specs/phase1-prereg-draft.md:42:(0.01–0.02), and smaller than the pilot's mean gap to RocketPFN (0.022) — so a true pilot-sized gap
+experiments/specs/phase1-prereg-draft.md:51:3. Whether H1 should instead be framed as non-inferiority of RocketPFN (one-sided) rather than
+experiments/specs/phase1-signal2.md:55:  gap of −0.022 vs RocketPFN), AND tuned beats best-free (> +0.01) on ≥ 8 of 20 datasets.
+docs/phase1/decisions.md:5:- Primary training-free baseline: RocketPFN (ROCKET+TabPFN). MR-Hydra is also run (see ruling 1).
+docs/phase1/decisions.md:9:1. Run both RocketPFN and MR-Hydra. RocketPFN is the preregistered primary for equivalence and win/loss tests; MR-Hydra is a secondary arm, and HC2 published results are a 100%-budget reference only. Why: MR-Hydra is cheap (Phase 0 CPU timing: 28.76 s wall at the FITS shape, 512 series) and a TMLR reviewer will ask for the strongest classic training-free method. Cost if wrong: small extra CPU time.
+docs/phase1/decisions.md:19:User decision ("go with 1"): the paper leads with the controlled comparison of fine-tuned FMs against RocketPFN across label budgets, with measured cost. The weight-statistics decomposition is dropped as a headline contribution: under the rule committed before the run, the signal check failed S1 (`reports/signal/verdict.md`). Pretrained vs random stays a secondary result, and the statistics-matched controls may be reported only as exploratory pilot data.
+docs/phase1/decisions.md:20:Why: in the pilot, RocketPFN matched or beat fine-tuned mantisv2 on all 6 datasets at 100% (4 wins, 2 ties). Pretraining added 0.0858 mean accuracy at 100%, below the 2 × seed-spread bar. Exploratory pilot data; not confirmatory.
+docs/phase1/decisions.md:21:Publishability bar for TMLR (agent ruling): breadth and rigour carry the paper, so the main study needs (a) the full equal-length UCR set plus UEA, (b) at least 3 FMs with head, LoRA and full fine-tuning, (c) preregistered equivalence tests against RocketPFN, (d) measured cost Pareto fronts. Cost if wrong: a null result judged too incremental; mitigated by the breadth and the cost analysis.
+docs/phase1/pitch-giryes.md:12:- **RocketPFN** (O'Rourke, Trišović, Bertsimas, arXiv 2606.21786) feeds ROCKET features to TabPFN with no training. Our notes say that under the same classifier, frozen MOMENT and Mantis embeddings are significantly worse than ROCKET features. That claim is not yet checked against the paper text. Fine-tuning is the obvious open follow-up.
+docs/phase1/pitch-giryes.md:19:1. A controlled comparison. Every arm gets the same support draws, the same tuning budget and model selection on training data only. Arms: fine-tuned FMs (head, LoRA, full) vs RocketPFN (primary) and MR-Hydra, at 5 and 20 labels per class, 10% and 100%.
+docs/phase1/pitch-giryes.md:21:   - A signal check on 6 UCR datasets (exploratory, held-out part of TRAIN, mantisv2, 3 seeds) is informative. RocketPFN matched or beat fine-tuned mantisv2 on all 6 at 100% labels (4 wins, 2 ties). Pretraining added 0.086 mean accuracy, under twice the seed spread.
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && python3 - <<'EOF'
+import json,collections
+c=collections.Counter()
+for line in open('runs/runlog.jsonl'):
+    r=json.loads(line)
+    if r.get('kind') in ('pilot','signal') and (r.get('config',{}).get('arm') in ('mr_hydra','rocketpfn')):
+        c[r.get('git_commit')]+=1
+print(c)
+EOF
+git -C /mnt5/home/hadar/tune-or-rocket log --oneline -n 3
+Counter({'b00a6917c292798343dfb8922127579a746e5974+dirty': 139, '2f3708199e938ec078c406bee605357c0498ee41+dirty': 97, 'b3836476ea1383fd83093b7e08663c44ad3108cc': 68, '6d0f203e494377adc177217e870348cb79751e41+dirty': 4, '9ed1340e03d4bf73cc3a9b88816a574bd5d05dbb+dirty': 4})
+86fbf13 paper v5 follow-up (r3 minors); docs: handoff, state, evidence matrix current; r3 review; agent logs
+55d1ee3 paper: v5 prose fixes from paper_r2 (CD sentence, seeds, oracle training, inference rule, appendix tab_main)
+5ade5c3 docs: closeout after E2b recovery + E2c; fact-check r2; state/evidence ledgers updated
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -rn "TOR_MAX_CORES\|TOR_MAX_GPUS\|torch.set_num_threads\|--jobs" experiments/logs/pilot-*.log experiments/logs/orchestrator*.out 2>/dev/null | head -20; grep -rn "pilot" docs/phase1/*.md | grep -i "jobs\|cores\|thread" | head -10
+experiments/logs/orchestrator-e2cimpl.out:1608:    assert signal2.main(["--oom-retry-accum", "--jobs", "1", "--runlog", str(runlog),
+experiments/logs/orchestrator-e2cimpl.out:1652:    assert signal2.main(["--oom-retry-accum", "--only", "E2b", "--jobs", "1",
+experiments/logs/orchestrator-e2cimpl.out:1724:        "--dry-run", "--jobs", "1", "--runlog", str(runlog), "--results", str(results),
+experiments/logs/orchestrator-e2cimpl.out:1772:        "--dry-run", "--only", "E1b", "--jobs", "1", "--runlog", str(runlog),
+experiments/logs/orchestrator-e2cimpl.out:1824:        "--dry-run", "--only", "E2b", "--jobs", "1", "--runlog", str(runlog),
+experiments/logs/orchestrator-e2cimpl.out:2287:     ap.add_argument("--jobs", type=int, default=1,
+experiments/logs/orchestrator-e2cimpl.out:2288:                     help="concurrent children (clamped to [1, TOR_MAX_GPUS])")
+experiments/logs/orchestrator-e2cimpl.out:2502:                  [--jobs JOBS] [--timeout TIMEOUT] [--runlog RUNLOG]
+experiments/logs/orchestrator-e2cimpl.out:2928:    assert signal2.main(["--retry-failed", "--only", "E2b", "--jobs", "1",
+experiments/logs/orchestrator-e2cimpl.out:2968:    assert signal2.main(["--dry-run", "--retry-failed", "--only", "E2b", "--jobs", "1",
+experiments/logs/orchestrator-e2cimpl.out:3086:    assert signal2.main(["--dry-run", "--only", "E2c", "--jobs", "1", "--runlog", str(runlog),
+experiments/logs/orchestrator-e2cimpl.out:3134:    assert signal2.main(["--only", "E2c", "--jobs", "1", "--runlog", str(runlog),
+experiments/logs/orchestrator-e2cimpl.out:4072:    ap.add_argument("--jobs", type=int, default=1,
+experiments/logs/orchestrator-e2cimpl.out:4073:                    help="concurrent children (clamped to [1, TOR_MAX_GPUS])")
+experiments/logs/orchestrator-e2cops.out:63:[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -n "TOR_MAX_GPUS\|TOR_MAX_CORES\|max_gpus\|max_cores" tor/config.py | head -20 && grep -rn "TOR_MAX_GPUS\|TOR_MAX_CORES" experiments/*.sh scripts/*.sh 2>/dev/null | head
+experiments/logs/orchestrator-e2cops.out:66:51:        max_gpus=_pos_int("TOR_MAX_GPUS", 2),
+experiments/logs/orchestrator-e2cops.out:67:52:        max_cores=_pos_int("TOR_MAX_CORES", 16),
+experiments/logs/orchestrator-e2cops.out:68:scripts/run_phase0.sh:3:# Caps (set the same numbers in TOR_MAX_GPUS / TOR_MAX_CORES, which tor.gpu and the CLIs enforce):
+experiments/logs/orchestrator-e2cops.out:69:scripts/run_phase0.sh:6:#     TOR_MAX_GPUS=6 TOR_MAX_CORES=36 JOBS=6 THREADS=36 GPU_MODEL="NVIDIA GeForce RTX 2080 Ti" \
+experiments/logs/orchestrator-e2cops.out:70:scripts/run_phase0.sh:8:# JOBS (default 2) = concurrent GPU children; each child gets TOR_MAX_CORES/JOBS threads.
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && sed -n 1,120p tor/cost.py
+"""Cost logger: wall time, peak GPU memory, co-tenancy and load flags."""
+from __future__ import annotations
+
+import os
+import time
+from contextlib import contextmanager
+from dataclasses import asdict, dataclass, field
+
+import torch
+
+from tor.gpu import query_gpus
+
+LOAD_THRESHOLD = 48.0
+
+
+def limit_threads(n: int = 16) -> None:
+    """Cap torch CPU threads at n. Callers invoke this explicitly (no import side effect)."""
+    if torch.get_num_threads() > n:
+        torch.set_num_threads(n)
+
+
+@dataclass
+class CostRecord:
+    wall_s: float = 0.0
+    peak_gpu_mem_mib: float | None = None
+    gpu_model: str | None = None
+    cpu_cores: int = 0
+    torch_threads: int = 0
+    load_start: float = 0.0
+    load_end: float = 0.0
+    other_pids_start: list[int] = field(default_factory=list)
+    other_pids_end: list[int] = field(default_factory=list)
+    shared: bool | None = False  # None = co-tenancy could not be measured
+    hosted: bool = False
+    measure_errors: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+def _own_tree() -> set[int]:
+    """os.getpid() plus all descendants, via ppid in /proc/*/stat."""
+    children: dict[int, list[int]] = {}
+    for name in os.listdir("/proc"):
+        if not name.isdigit():
+            continue
+        try:
+            with open(f"/proc/{name}/stat") as f:
+                data = f.read()
+            # comm may contain spaces/parens; ppid is the 2nd field after the last ')'
+            ppid = int(data.rsplit(")", 1)[1].split()[1])
+        except (OSError, ValueError, IndexError):
+            continue
+        children.setdefault(ppid, []).append(int(name))
+    ours, stack = set(), [os.getpid()]
+    while stack:
+        p = stack.pop()
+        if p in ours:
+            continue
+        ours.add(p)
+        stack.extend(children.get(p, []))
+    return ours
+
+
+def _other_pids(gpu_index: int) -> list[int]:
+    ours = _own_tree()
+    for g in query_gpus():
+        if g.index == gpu_index:
+            return sorted(p for p in g.other_pids if p not in ours)
+    raise ValueError(f"gpu index {gpu_index} not reported by nvidia-smi")
+
+
+def _torch_device(gpu_index: int) -> int:
+    """Torch device ordinal for memory stats.
+
+    Inside a GpuLease CUDA_VISIBLE_DEVICES is a single UUID (or index) and TOR_GPU_INDEX
+    the physical index, so torch sees it as cuda:0. Otherwise the physical index is the
+    torch ordinal.
+    """
+    if os.environ.get("TOR_GPU_INDEX", "").isdigit():
+        return 0
+    cvd = os.environ.get("CUDA_VISIBLE_DEVICES", "")
+    if cvd and "," not in cvd:
+        return 0
+    return gpu_index
+
+
+def _try(rec: CostRecord, label: str, fn):
+    """Run fn; on failure record the reason in rec.measure_errors and return None."""
+    try:
+        return fn()
+    except Exception as e:  # noqa: BLE001 - measurement must never mask the block's outcome
+        rec.measure_errors.append(f"{label}: {type(e).__name__}: {e}")
+        return None
+
+
+@contextmanager
+def measure(gpu_index: int | None, hosted: bool = False):
+    """Measure a block. gpu_index is the PHYSICAL index (used to match nvidia-smi pids).
+
+    Measurements never raise and never mask an exception from the block; a failed
+    measurement leaves its field None/empty and adds a reason to rec.measure_errors.
+    rec.shared is True on any evidence of co-tenancy, None if co-tenancy could not be
+    measured (and no evidence of sharing was found), else False.
+    """
+    rec = CostRecord(hosted=hosted)
+    rec.cpu_cores = len(os.sched_getaffinity(0))
+    use_gpu = gpu_index is not None
+    cuda_ok = False
+    dev = None
+    start_pids = end_pids = None
+    if use_gpu:
+        dev = _torch_device(gpu_index)
+        cuda_ok = bool(_try(rec, "cuda_available", torch.cuda.is_available))
+        if not cuda_ok:
+            rec.measure_errors.append("cuda unavailable: no peak memory or gpu model")
+        start_pids = _try(rec, "pids_start", lambda: _other_pids(gpu_index))
+        rec.other_pids_start = start_pids or []
+    load_start = _try(rec, "load_start", lambda: os.getloadavg()[0])
+    rec.load_start = load_start if load_start is not None else float("nan")
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -rn "TOR_MAX_CORES=40\|40 cores\|cores=40\|max_cores=40" --include=*.md --include=*.sh --include=*.out . 2>/dev/null | grep -v ".superpowers" | head -10
+./docs/phase0/sdd/progress.md:198:- Machine: Geoffrey, 8x RTX 2080 Ti 11 GB (GPU 3 broken: every nvidia-smi query exits 255 with "Unable to determine the device handle for GPU0000:61:00.0: Unknown Error"; `-i <healthy list>` works), 40 cores, 251 GB RAM, no conda (uv present), driver 560.35.03.
+./experiments/logs/orchestrator-e2cimpl.out:1446:           cpu_cores=40, kind="pilot", gpu_model="Test GPU", device="cuda", experiment=None):
+./experiments/logs/orchestrator-e2cimpl.out:4423:experiments/reviews/phase1-signal2_fix3.md:120:  average ~100 on 40 cores) each flaked exactly one wall-clock-sensitive test
+./experiments/reviews/phase1-signal2_fix3.md:120:  average ~100 on 40 cores) each flaked exactly one wall-clock-sensitive test
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -rn "jobs" experiments/logs/pilot-*.log experiments/logs/pilot-dry_summary.md 2>/dev/null | head; grep -rn "signal2\|pilot" experiments/logs/orchestrator.out | grep -n "nohup\|python -m" | head
+82:376:- `python -m tor.signal.signal2 --only E2b --timeout 7200`
+83:377:- `python -m tor.signal.signal2 --only E2b --oom-retry-accum`
+84:378:- `python -m tor.signal.signal2 --only E2b --oom-retry-accum --timeout 21600`
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/aeon && sed -n 20,35p transformations/collection/convolution_based/_multirocket.py; grep -n "84" transformations/collection/convolution_based/_multirocket.py | head
+Positive Values (LSPV).
+
+    Parameters
+    ----------
+    n_kernels : int, default = 6,250
+       Number of random convolutional kernels. The calculated number of features is the
+       nearest multiple of ``n_features_per_kernel(default 4)*84=336 < 50,000``
+       (``2*n_features_per_kernel(default 4)*n_kernels(default 6,250)``).
+    max_dilations_per_kernel : int, default = 32
+        Maximum number of dilations per kernel.
+    n_features_per_kernel : int, default = 4
+        Number of features per kernel.
+    normalise : bool, default False
+        Whether or not to normalise the input time series per instance.
+    n_jobs : int, default=1
+        The number of jobs to run in parallel for `transform`. ``-1`` means using all
+26:       nearest multiple of ``n_features_per_kernel(default 4)*84=336 < 50,000``
+61:    https://link.springer.com/article/10.1007/s10618-022-00844-1
+83:    # indices for the 84 kernels used by MiniRocket
+214:        n_kernels = 84
+238:        n_kernels = 84
+1047:    n_kernels = 84
+[0m$ [0mls /mnt5/home/hadar/tor-cache 2>/dev/null | head; find /mnt5/home/hadar -maxdepth 4 -name "tabpfn-v2.5-classifier*" 2>/dev/null | head -5
+datasets
+hf
+locks
+logs
+nutime
+unishape
+/mnt5/home/hadar/.cache/tabpfn/tabpfn-v2.5-classifier-v2.5_default.ckpt
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -rn "rocketpfn\|RocketPFN" reports/phase0.md | head -20
+136:| rocketpfn | local-cuda | 1500 | 1 | 512 | 36 | ok | 83.5 | 8.434 | 50.66 | 20000 | False | idle | 142.6 |  |
+137:| rocketpfn | local-cuda | 300 | 1 | 512 | 36 | ok | 41.34 | 1.741 | 50.79 | 20000 | False | idle | 93.89 |  |
+140:| rocketpfn | hosted | 1500 | 1 | 512 | 36 | error | 45.44 | 8.507 |  |  | True | idle | 64.06 | RuntimeError: Fail to call predict: [HTTP 429] Monthly usage limit reached. Your monthly limit is 40000000 tokens. Resets on 2026-12-01 00:00:00 UTC. Need more? |
+141:| rocketpfn | hosted | 300 | 1 | 512 | 36 | error | 31.53 | 1.703 |  |  | True | idle | 35.36 | RuntimeError: Fail to call predict: [HTTP 429] Monthly usage limit reached. Your monthly limit is 40000000 tokens. Resets on 2026-12-01 00:00:00 UTC. Need more? |
+280:- Hosted TabPFN: both hosted RocketPFN cells failed with `[HTTP 429] Monthly usage limit reached` (Prior Labs monthly limit of 40,000,000 tokens; resets 2026-12-01). The hosted MASHT cells ran. The RocketPFN hosted cells are reported as `error`; re-running them after the reset is the user's decision.
+292:4. RocketPFN arXiv ID discrepancy: 2606.21786 in the brief versus 2606.21776 in the literature notes. Unresolved; one check would settle whether they are one paper.
+298:6 records ended in error or diverged: mantisv2/scratch error (loss did not decrease; loss check on 1-step epochs (20 training series); see §9); moment-base/lora error (loss did not decrease; loss check on 1-step epochs (20 training series); see §9); moment-base/scratch error (loss did not decrease; loss check on 1-step epochs (20 training series); see §9); nutime/scratch error (loss did not decrease; loss check on 1-step epochs (20 training series); see §9); rocketpfn/hosted error; rocketpfn/hosted error.
+[0m$ [0mcd /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/tabpfn && grep -rn "MAX_NUMBER_OF_FEATURES\|max_features_per_estimator" inference_config.py preprocessing/ensemble.py | head -10; ls -l /mnt5/home/hadar/.cache/tabpfn/tabpfn-v2.5-classifier-v2.5_default.ckpt
+inference_config.py:330:    max_features_per_estimator. The options are:
+inference_config.py:355:    max_features_per_estimator is filled randomly from the remaining features.
+inference_config.py:410:    MAX_NUMBER_OF_FEATURES: int = 500
+inference_config.py:603:        MAX_NUMBER_OF_FEATURES=500,
+inference_config.py:629:        MAX_NUMBER_OF_FEATURES=2000,
+preprocessing/ensemble.py:217:        max_features_per_estimator = [
+preprocessing/ensemble.py:218:            c.preprocess_config.max_features_per_estimator for c in self.configs
+preprocessing/ensemble.py:223:            s < n_total_features for s in max_features_per_estimator
+preprocessing/ensemble.py:263:            max_features_per_estimator=max_features_per_estimator,
+preprocessing/ensemble.py:963:    max_features_per_estimator: int,
+-rw-rw-r-- 1 hadar hadar 42935499 Nov 13 19:36 /mnt5/home/hadar/.cache/tabpfn/tabpfn-v2.5-classifier-v2.5_default.ckpt
+> build · deepseek-v4.1-flash
+[0m→ [0mRead tor/signal/pilot.py [90m[limit=60][0m
+[0m→ [0mRead tor/signal/pilot.py [90m[limit=30, offset=130][0m
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && sed -n 140,160p tor/signal/verdict.py
+def render(records) -> str:
+    v = verdict(records)
+    records = [r for r in records if r.kind == "signal"]
+    total = v["n_datasets_total"]
+    L = ["# Signal check verdict", "",
+         "Exploratory pilot data. Accuracy on a held-out part of the TRAIN split only.", "",
+         "## Rules", "", RULES, "", "## Disclosures", "",
+         "- TabPFN's own random_state is fixed (extra.tabpfn_random_state), so RocketPFN's seed "
+         "spread covers Rocket kernels and support draws only.",
+         "- The per-class support draw index equals the seed (extra.support_draw).", ""]
+    tabpfn_rs = sorted({r.extra["tabpfn_random_state"] for r in records
+                        if "tabpfn_random_state" in r.extra})
+    if tabpfn_rs:
+        L += [f"- Recorded tabpfn_random_state values: {tabpfn_rs}", ""]
+    n_ex = sum(v["excluded"].values())
+    n_sup = sum(v["superseded"].values())
+    n_ok = len(records) - n_ex - n_sup - v["duplicates"]
+    L += ["## Counts", "", "Rule: the last ok record per (dataset, budget, arm, seed) in file order "
+          "wins. A failed record is excluded only if no ok record exists for its key.", "",
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -rn "default" experiments/SUMMARY.md | head -10; echo ====; grep -rn "mr_hydra\|rocketpfn\|default" paper/generated/provenance.md | head -20
+====
+128:- Statistics: per-dataset differences use seeds averaged first; 95% CIs are percentile bootstrap intervals over datasets (10000 resamples, `numpy.random.default_rng(0)` recomputed per interval); p-values are paired two-sided Wilcoxon signed-rank tests (`zero_method="wilcox"`) for the reference comparisons and one-sided (greater) for the pretraining controls, Holm-adjusted within each stated family. p-values print as three decimals or `p<0.001`.
+139:  - chronos-bolt-base / fraction_1.0 / mr_hydra: n=20, mean delta=-0.023
+140:  - chronos-bolt-base / fraction_1.0 / rocketpfn: n=20, mean delta=-0.043
+141:  - chronos-bolt-base / per_class_5 / mr_hydra: n=20, mean delta=-0.074
+142:  - chronos-bolt-base / per_class_5 / rocketpfn: n=20, mean delta=-0.076
+143:  - mantisv2 / fraction_1.0 / mr_hydra: n=20, mean delta=-0.002
+144:  - mantisv2 / fraction_1.0 / rocketpfn: n=20, mean delta=-0.022
+145:  - mantisv2 / per_class_5 / mr_hydra: n=20, mean delta=-0.033
+146:  - mantisv2 / per_class_5 / rocketpfn: n=20, mean delta=-0.035
+147:  - moment-base / fraction_1.0 / mr_hydra: n=20, mean delta=-0.037
+148:  - moment-base / fraction_1.0 / rocketpfn: n=20, mean delta=-0.057
+149:  - moment-base / per_class_5 / mr_hydra: n=20, mean delta=-0.056
+150:  - moment-base / per_class_5 / rocketpfn: n=20, mean delta=-0.058
+151:  - moment-large / fraction_1.0 / mr_hydra: n=20, mean delta=-0.049
+152:  - moment-large / fraction_1.0 / rocketpfn: n=20, mean delta=-0.070
+153:  - moment-large / per_class_5 / mr_hydra: n=20, mean delta=-0.078
+154:  - moment-large / per_class_5 / rocketpfn: n=20, mean delta=-0.080
+155:  - unishape / fraction_1.0 / mr_hydra: n=20, mean delta=-0.063
+156:  - unishape / fraction_1.0 / rocketpfn: n=20, mean delta=-0.083
+157:  - unishape / per_class_5 / mr_hydra: n=20, mean delta=-0.066
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -rn "rocketpfn" experiments/specs/phase1-pilot.md experiments/reviews/*.md | head -20
+experiments/specs/phase1-pilot.md:34:3. Model-free arms: `rocketpfn` (local TabPFN v2.5) and `mr_hydra` (ridge), with seed s.
+experiments/specs/phase1-pilot.md:61:- Every config with model "none" is either rocketpfn or mr_hydra.
+experiments/reviews/paper-assets_r1.md:5:4. [major] scripts/paper/make_assets.py:445 — \numBestFmDeltaAllFive/Full=+0.009/-0.006 are the mean over datasets of the per-dataset seed-mean delta of the per-seed max over 6 FM arms {probe, head, LoRA, full, FT-TabPFN, tuned} x 5 models minus the per-seed max(mr_hydra, rocketpfn); they are consistent with fig_delta.pdf and the Spearman macros (same series) but NOT with the W/T/L block, which uses {full, LoRA, FT-TabPFN} x 3 base models (\numWtlDelta -0.002/-0.008), and the "All" competitor additionally varies by seed (tuned, Moment-Large and UniShape exist only at seed 0; UniShape tuned only on 15/20 full-data datasets), so the two blocks must not both be called "best FM" and these values change to +0.012/-0.005 once issue 1's selection order is fixed.
+experiments/reviews/phase1-signal2_impl.md:36:`mr_hydra`/`rocketpfn` records (read only, never rerun).
+experiments/reviews/phase1-signal2_impl.md:89:- E1: mantisv2 `tuned` at `fraction_1.0` vs best-free = `max(mr_hydra, rocketpfn)` from pilot
+experiments/reviews/phase1-signal2_impl.md:92:- E2: any E2 model's `tuned` or `full` mean Δ vs `rocketpfn` ≥ -0.005 at either budget.
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -n "rocketpfn" -A 12 paper/refs.bib | head -30
+46:@misc{orourke2026rocketpfn,
+47-  author        = {O'Rourke, Franco Martino and Trisovic, Ana and Bertsimas, Dimitris},
+48-  title         = {{RocketPFN}: Accurate Time Series Classification via In-Context Learning},
+49-  year          = {2026},
+50-  eprint        = {2606.21786},
+51-  archivePrefix = {arXiv},
+52-  primaryClass  = {cs.LG}
+53-}
+54-
+55-@inproceedings{goswami2024moment,
+56-  author    = {Goswami, Mononito and Szafer, Konrad and Choudhry, Arjun and Cai, Yifu and Li, Shuo and Dubrawski, Artur},
+57-  title     = {{MOMENT}: A Family of Open Time-series Foundation Models},
+58-  booktitle = {International Conference on Machine Learning (ICML)},
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && grep -n "n_estimators\|N_ESTIMATORS" /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/tabpfn/preprocessing/ensemble.py | sed -n 1,25p
+1336:            n_estimators=n_tree_estimators,
+1576:MAX_AUTO_SCALED_N_ESTIMATORS = 32
+1577:"""Upper bound on the n_estimators value produced by feature-coverage scaling.
+1581:features may never be sampled unless the user raises n_estimators explicitly.
+1585:DEFAULT_N_ESTIMATORS = 8
+1586:"""The n_estimators value ``"auto"`` resolves to.
+1588:``"auto"`` can come from the user or from ``InferenceConfig.N_ESTIMATORS``, whose
+1594:def scale_n_estimators_for_feature_coverage(
+1596:    n_estimators: int | Literal["auto"],
+1599:    auto_scale_n_estimators: bool = True,
+1601:    """Scale up n_estimators so every feature is included in at least one estimator.
+1603:    Scaling only applies to ``n_estimators="auto"``; an explicit integer is always
+1609:    ``n_estimators * max_features_per_estimator < n_total_features`` some features
+1610:    are never sampled. For ``"auto"`` this returns the smallest n_estimators that
+1613:    ``DEFAULT_N_ESTIMATORS`` and capped at ``MAX_AUTO_SCALED_N_ESTIMATORS``. When
+1615:    sampled unless the user raises ``n_estimators`` explicitly.
+1617:    ``auto_scale_n_estimators`` (the deprecated constructor argument of the same
+1619:    ``n_estimators``: it only affects ``"auto"``, which ``False`` resolves to
+1620:    ``DEFAULT_N_ESTIMATORS`` without scaling, exactly what passing that integer
+1624:    if not auto_scale_n_estimators:
+1626:            "auto_scale_n_estimators is deprecated and will be removed in v9. It "
+1627:            'only affects n_estimators="auto", where False skips feature-coverage '
+1628:            "scaling; pass an explicit n_estimators instead, which also skips it.",
+1637:    if n_estimators != "auto":
+1641:        # same either way: an explicit `n_estimators` wins over a checkpoint's.
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && python3 - <<'EOF'
+import json
+for line in open('runs/runlog.jsonl'):
+    r=json.loads(line); cfg=r.get('config',{})
+    if r['kind']=='baseline' and cfg.get('model') in ('mr_hydra','rocketpfn') and r['status']=='ok':
+        print(r['run_id'], cfg.get('length'), cfg.get('threads'), r['extra'].get('n_features'), r['extra'].get('device'))
+EOF
+python3 -c "import json;d=json.load(open('/mnt5/home/hadar/tune-or-rocket/splits/pilot/datasets.json'));print(len(d['datasets']))"
+baseline-mr_hydra-1795217440334 1500 36 57920 cpu
+baseline-mr_hydra-1795217456787 300 36 55872 cpu
+baseline-rocketpfn-1795217622379 1500 36 20000 cuda
+baseline-rocketpfn-1795217724678 300 36 20000 cuda
+20
+> build · deepseek-v4.1-flash
+[0m← [0mWrite paper/baseline_configs.md
+Created file successfully: paper/baseline_configs.md
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/aeon && grep -n "n_kernels: int = \|n_groups: int = \|alphas=np.logspace\|class_weight=self.class_weight\|def _fit" classification/convolution_based/_mr_hydra.py
+94:        n_kernels: int = 8,
+95:        n_groups: int = 64,
+108:    def _fit(self, X, y):
+134:            alphas=np.logspace(-3, 3, 10), class_weight=self.class_weight
+[0m$ [0mcd /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/aeon && grep -n "int(max_exponent)\|self.dilations = " transformations/collection/convolution_based/_hydra.py
+153:            self.dilations = 2 ** torch.arange(int(max_exponent) + 1)
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/envs/tor/lib/python3.11/site-packages/aeon && sed -n 90,100p classification/convolution_based/_mr_hydra.py
+}
+
+    def __init__(
+        self,
+        n_kernels: int = 8,
+        n_groups: int = 64,
+        class_weight=None,
+        n_jobs: int = 1,
+        random_state=None,
+    ):
+        self.n_kernels = n_kernels
+> build · deepseek-v4.1-flash
+[0m← [0mEdit paper/baseline_configs.md
+Index: paper/baseline_configs.md
+===================================================================
+--- paper/baseline_configs.md
++++ paper/baseline_configs.md
+@@ -32,9 +32,9 @@
+ MultiRocketHydraClassifier does") and realised in `tor/baselines.py:52-62`; the arm is assembled at
+ `tor/baselines.py:85-86` (`make_pipeline(MRHydraFeatures(...), _ridge())`). aeon's
+ `MultiRocketHydraClassifier` is **not** instantiated: its `_fit` is reproduced by hand so the same
+ transformers can be timed and reused. aeon 1.6.0 is the upstream reference implementation
+-(`aeon/classification/convolution_based/_mr_hydra.py:110-148`); MR-Hydra itself has no standalone
++(`aeon/classification/convolution_based/_mr_hydra.py:108-148`); MR-Hydra itself has no standalone
+ publication (Hydra: Dempster et al. 2023; MultiRocket: Tan & Dempster 2021).
+ 
+ Called from `tor/signal/pilot.py:224-226`; the components are `tor/baselines.py:52-62`
+ (Hydra + `_SparseScaler`, MultiRocket + `StandardScaler`, column concat) and `tor/baselines.py:75`
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit paper/baseline_configs.md
+Index: paper/baseline_configs.md
+===================================================================
+--- paper/baseline_configs.md
++++ paper/baseline_configs.md
+@@ -50,10 +50,10 @@
+ | MultiRocket `n_kernels` | 6,250 (not passed) | — | 6,250 (`_multirocket.py:88`) | equals default |
+ | MultiRocket `max_dilations_per_kernel` | 32 (not passed) | — | 32 (`_multirocket.py:89`) | equals default |
+ | MultiRocket `n_features_per_kernel` | 4 (not passed) | — | 4 (`_multirocket.py:90`) | equals default |
+ | MultiRocket `normalise` | False (not passed) | — | False (`_multirocket.py:91`) | equals default |
+-| Ridge `alphas` | `np.logspace(-3, 3, 10)` | `tor/baselines.py:75` | sklearn default `(0.1, 1.0, 10.0)`; aeon uses logspace(-3,3,10) (`_mr_hydra.py:135`) | equals aeon's classifier, **overrides sklearn default** |
+-| Ridge `class_weight` | None (not passed) | — | None (`_mr_hydra.py:137`) | equals default |
++| Ridge `alphas` | `np.logspace(-3, 3, 10)` | `tor/baselines.py:75` | sklearn default `(0.1, 1.0, 10.0)`; aeon uses logspace(-3,3,10) (`_mr_hydra.py:134`) | equals aeon's classifier, **overrides sklearn default** |
++| Ridge `class_weight` | None (not passed) | — | None (`_mr_hydra.py:96`) | equals default |
+ | `n_jobs` (Hydra + MultiRocket) | 40 | `tor/baselines.py:55,59` | 1 (`_hydra.py:91`, `_multirocket.py:92`; classifier default 1) | **overridden** (threads, not model) |
+ | `random_state` | per-cell seed 0/1/2 | `tor/signal/pilot.py:225` | None (`_hydra.py:92`, `_multirocket.py:93`) | **overridden** (kernel/bias draws differ per seed) |
+ | Device | CPU | `tor/signal/pilot.py:46` (`CPU_ARMS`), `:479-483` | n/a | — |
+ 
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit paper/baseline_configs.md
+Index: paper/baseline_configs.md
+===================================================================
+--- paper/baseline_configs.md
++++ paper/baseline_configs.md
+@@ -87,9 +87,9 @@
+ | TabPFN `n_preprocessing_jobs` | 40 | `tor/tabpfn_arms.py:326` | 1 (`classifier.py:324`) | **overridden** (threads, not model) |
+ | TabPFN `fit_mode` / `ignore_pretraining_limits` / `inference_precision` | not passed (package defaults; `ignore_pretraining_limits=True` is MASHT-only) | `tor/tabpfn_arms.py:314-326` | `fit_preprocessors`, False, `"auto"` | equals default |
+ | Rocket `random_state` (kernel draw) | cell seed + group index (0..9, 1..10, 2..11) | `tor/tabpfn_arms.py:178-179`, `tor/signal/pilot.py:231` | None | **overridden** (paper leaves seeds unspecified) |
+ | Aggregation | mean of the G `predict_proba` matrices, argmax | `tor/tabpfn_arms.py:191-193` | paper Eq. 1 (mean probabilities) | equals published recipe |
+-| Class limit | cells with > 10 classes are `not_run` | `tor/signal/pilot.py:37, 279-281` | TabPFN v2.5 supports <= 10 classes; paper excludes such datasets | equals published scope |
++| Class limit | cells with > 10 classes are `not_run` | `tor/signal/run.py:37` (imported at `tor/signal/pilot.py:32`), used at `tor/signal/pilot.py:279-281` | TabPFN v2.5 supports <= 10 classes; paper excludes such datasets | equals published scope |
+ 
+ Preprocessing: Rocket's per-instance z-normalisation (`normalise=True`), features passed to TabPFN
+ unscaled, no feature selection or row subsampling; per group 2,000 features (max and PPV), 20,000 in
+ total (`baseline-rocketpfn-1795217622379`, `extra.n_features=20000`, `n_groups=10`,
+
+> build · deepseek-v4.1-flash
+[0m→ [0mRead paper/baseline_configs.md [90m[limit=40][0m
+> build · deepseek-v4.1-flash
+[0m← [0mEdit paper/baseline_configs.md
+Index: paper/baseline_configs.md
+===================================================================
+--- paper/baseline_configs.md
++++ paper/baseline_configs.md
+@@ -17,12 +17,13 @@
+   (`tor/signal/pilot.py:269`).
+ - Environment (`/mnt5/home/hadar/envs/tor`, Python 3.11.17; all wheels, no `direct_url.json`, pinned in
+   `requirements.lock`): aeon 1.6.0, tabpfn 10.2.0, tabpfn-client 0.10.1 (unused: `hosted=False`),
+   scikit-learn 1.9.0, numpy 2.3.5, torch 2.14.1+cu126. Run records for these cells carry
+-  `git_commit` `b00a6917…+dirty`, `2f370819…+dirty`, `b383647…` (repo history; the baseline code paths
+-  are those cited below).
+-- Host/threads: Geoffrey, 40 cores. `cost.cpu_cores=40` and `cost.torch_threads=40` on every baseline
+-  record; `tor/signal/pilot.py:477` sets `threads = max_cores // jobs` (jobs = 1), so every `n_jobs`
++  `git_commit` `b00a6917c292798343dfb8922127579a746e5974+dirty`,
++  `2f3708199e938ec078c406bee605357c0498ee41+dirty`, `b3836476ea1383fd83093b7e08663c44ad3108cc`
++  (139 / 97 / 68 records; the baseline code paths are those cited below).
++- Threads: `cost.cpu_cores=40` and `cost.torch_threads=40` on every baseline record, i.e. a 40-core
++  allocation with `tor/signal/pilot.py:477` `threads = max_cores // jobs` (jobs = 1), so every `n_jobs`
+   below is 40. Co-tenancy flag `cost.shared=true` on 112/120 MR-Hydra and 109/120 RocketPFN records
+   (affects timing, not accuracy).
+ 
+ ## 1. MR-Hydra
+
+> build · deepseek-v4.1-flash
+[0m→ [0mRead paper/baseline_configs.md [90m[offset=40][0m
+> build · deepseek-v4.1-flash
+[0m← [0mEdit paper/baseline_configs.md
+Index: paper/baseline_configs.md
+===================================================================
+--- paper/baseline_configs.md
++++ paper/baseline_configs.md
+@@ -79,9 +79,9 @@
+ | Kernels per group k | 1,000 | `tor/tabpfn_arms.py:167`; used `:178` | paper k=1,000 | equals published default |
+ | Total kernels | 10 x 1,000 = 10,000 | — | same as aeon Rocket's 10,000-kernel default | equals |
+ | aeon Rocket `n_kernels` argument | 1,000 (per group) | `tor/tabpfn_arms.py:178` | aeon Rocket default 10,000 (`aeon/.../_rocket.py:85`) | **overridden** (the published recipe splits the budget into 10 groups) |
+ | Rocket `normalise` | True | `tor/tabpfn_arms.py:178` | True (`_rocket.py:86`) | equals default |
+-| Rocket `max_dilations_per_kernel` / bias | not passed (aeon internals) | — | aeon defaults | equals default |
++| Rocket bias/dilation sampling | not exposed (aeon internals) | — | aeon defaults | equals default |
+ | TabPFN version | local v2.5, default checkpoint `tabpfn-v2.5-classifier-v2.5_default.ckpt` (repo `Prior-Labs/tabpfn_2_5`, 42.9 MB, present in `/mnt5/home/hadar/.cache/tabpfn/`) | `tor/tabpfn_arms.py:300-301, 324-326` | `create_default_for_version(V2_5)` selects exactly this checkpoint | equals package default for that version; matches the paper (Sec. 2/3) |
+ | TabPFN ensemble size e | 8 | `tor/tabpfn_arms.py:302, 325` | package default `n_estimators="auto"` = 8 (`preprocessing/ensemble.py:1585`) but auto-scales up to 32 to cover wide feature sets | **overridden** to a fixed 8 (paper Sec. 4.7); features not guaranteed covered per estimator |
+ | TabPFN `random_state` | 0 | `tor/tabpfn_arms.py:326`; constant `SEED` (`:27`), so identical across cells | 0 (`tabpfn/classifier.py:322`) | equals default (deliberately not the cell seed; logged as `extra.tabpfn_random_state`) |
+ | TabPFN `device` | `"cuda"` (GPU child) | `tor/tabpfn_arms.py:326` via `tor/signal/pilot.py:478` | `"auto"` | explicit but same effective device on GPU hosts; record `extra.device="cuda"` |
+
+> build · deepseek-v4.1-flash
+[0m← [0mEdit paper/baseline_configs.md
+Index: paper/baseline_configs.md
+===================================================================
+--- paper/baseline_configs.md
++++ paper/baseline_configs.md
+@@ -93,10 +93,10 @@
+ 
+ Preprocessing: Rocket's per-instance z-normalisation (`normalise=True`), features passed to TabPFN
+ unscaled, no feature selection or row subsampling; per group 2,000 features (max and PPV), 20,000 in
+ total (`baseline-rocketpfn-1795217622379`, `extra.n_features=20000`, `n_groups=10`,
+-`kernels_per_group=1000`). Each group's TabPFN call is sequential. Hosted rocketpfn cells (TabPFN
+-v3.5 API) exist but are `error` (HTTP 429) and are not used by the paper.
++`kernels_per_group=1000`). Each group's TabPFN call is sequential. Hosted rocketpfn cells (same
++v2.5 recipe through `tabpfn-client`) exist but are `error` (HTTP 429) and are not used by the paper.
+ 
+ ## Bottom line for the paper sentence
+ 
+ - **MR-Hydra:** feature-extraction and classifier hyperparameters are aeon's defaults (k=8, g=64,
+
+> build · deepseek-v4.1-flash
+`paper/baseline_configs.md`
+
+- MR-Hydra (MultiRocket+Hydra, not Hydra alone): overridden — `n_jobs=40` (aeon default 1), `random_state`=per-cell seed (aeon default None); all other recipe parameters are aeon 1.6.0 defaults.
+- RocketPFN (G=10 × k=1,000, TabPFN v2.5 default ckpt): overridden — Rocket `n_kernels=1000` per group (aeon default 10,000), Rocket `random_state=seed+g` (default None), TabPFN `n_estimators=8` pinned (package default "auto"), `n_preprocessing_jobs=40` (default 1), explicit `device="cuda"` (default "auto").

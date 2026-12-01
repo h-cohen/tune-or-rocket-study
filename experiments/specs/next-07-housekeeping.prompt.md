@@ -1,0 +1,5 @@
+Repo /mnt5/home/hadar/tune-or-rocket. No commits, no GPU jobs, no secrets. You may edit only paper/refs.bib and experiments/reviews/paper-assets_fix3.md.
+1. paper/refs.bib: remove every editorial note/annotation field or comment that would print in the PDF (e.g. note= fields that are reviewer/editorial remarks rather than bibliographic data) and the separate MultiRocket-Hydra entry IF no \cite in paper/main.tex uses it (grep first; if cited, leave it and report). Do not change any entry that main.tex cites beyond removing editorial notes. Keep keys unchanged.
+2. experiments/reviews/paper-assets_fix3.md section 4: append one line at the end of that section: "Superseded 2026-12-01: the E2c rerun of the moment-large and unishape full seed-0 cells changed the rank recomputation; current ranks are in paper/generated/numbers.tex (assets @ a989831)." Do not alter other text.
+3. Build check: cd paper && use the recipe in experiments/reviews/paper-assets_fix3.md (pdflatex/bibtex) and report undefined citations or errors.
+Reply with only: removed entries/fields, whether the MultiRocket-Hydra entry was removed, build result.

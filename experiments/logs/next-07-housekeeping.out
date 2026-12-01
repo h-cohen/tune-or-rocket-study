@@ -1,0 +1,422 @@
+[0m
+> build · glm-5.3-flash
+[0m→ [0mRead paper/refs.bib 
+[0m✱ [0mGrep "\\cite[pt]?\{[^}]*\}|\\cite\{[^}]*\}" [90min paper/main.tex · 15 matches[0m
+> build · glm-5.3-flash
+[0m✱ [0mGrep "note|note=|MultiRocket|Hydra|hydra" [90min paper/refs.bib · 2 matches[0m
+[0m$ [0mwc -l paper/refs.bib && grep -c '^@' paper/refs.bib
+191 paper/refs.bib
+21
+> build · glm-5.3-flash
+[0m→ [0mRead experiments/reviews/paper-assets_fix3.md 
+[0m✱ [0mGrep "nocite|bibliography" [90min paper/main.tex · 2 matches[0m
+> build · glm-5.3-flash
+No `note=` fields or editorial comments exist in `refs.bib` (checked all 21 entries), and there is no separate MultiRocket-Hydra entry — MR-Hydra is cited via `dempster2023hydra`, which `main.tex` cites twice. So nothing needs removing there. Now appending the superseded line to section 4 of the review file:
+[0m← [0mEdit experiments/reviews/paper-assets_fix3.md
+Index: experiments/reviews/paper-assets_fix3.md
+===================================================================
+--- experiments/reviews/paper-assets_fix3.md
++++ experiments/reviews/paper-assets_fix3.md
+@@ -144,8 +144,10 @@
+ missing, length ≥ 16, 2–10 classes, ≥ 8 per class in the pool, ShapeletSim excluded) … The list is
+ committed before any run." `docs/phase1/decisions.md` adds no dataset-selection rule (it records
+ venue, baselines, pilot models, TIGER and the TabPFN version only).
+ 
++Superseded 2026-12-01: the E2c rerun of the moment-large and unishape full seed-0 cells changed the rank recomputation; current ranks are in paper/generated/numbers.tex (assets @ a989831).
++
+ ## Verification
+ 
+ - `python scripts/paper/make_assets.py --out paper/generated --strict` → exit 0, "wrote 9 files".
+ - 20/20 `FullDelta*` == `FullStat*Mean`; `tab_main` full rows equal `tab_stats` full rows.
+
+> build · glm-5.3-flash
+Now the build check, following the §3 recipe (pdflatex → bibtex → pdflatex ×2, build tree outside the repo):
+[0m$ [0mrm -rf /tmp/opencode/paperbuild && mkdir -p /tmp/opencode/paperbuild && cp paper/main.tex paper/refs.bib /tmp/opencode/paperbuild/ && cp -r paper/generated /tmp/opencode/paperbuild/ && cd /tmp/opencode/paperbuild && pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; bibtex main 2>&1 | tail -n 5
+I couldn't open file name `main.aux'
+> build · glm-5.3-flash
+[0m$ [0mcd /tmp/opencode/paperbuild && pdflatex -interaction=nonstopmode main.tex 2>&1 | tail -n 20; ls
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsmath.sty
+For additional information on amsmath, use the `?' option.
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amstext.sty
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsgen.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsbsy.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsopn.sty))
+
+! LaTeX Error: File `xcolor.sty' not found.
+
+Type X to quit or <RETURN> to proceed,
+or enter new name. (Default extension: sty)
+
+Enter file name: 
+! Emergency stop.
+<read *> 
+         
+l.4 \usepackage
+               [numbers,sort&compress]{natbib}^^M
+!  ==> Fatal error occurred, no output PDF file produced!
+Transcript written on main.log.
+generated
+main.log
+main.tex
+refs.bib
+> build · glm-5.3-flash
+The review notes the system TeX tree lacks `booktabs.sty`/`xcolor.sty` and the recipe used the cached tectonic bundle plus an `xcolor` stub. Replicating that:
+[0m$ [0mls ~/.cache/tectonic/bundles/ 2>/dev/null; find ~/.cache/tectonic -maxdepth 3 -type d 2>/dev/null | head
+data
+hashes
+/home/hadar/.cache/tectonic
+/home/hadar/.cache/tectonic/formats
+/home/hadar/.cache/tectonic/bundles
+/home/hadar/.cache/tectonic/bundles/data
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c
+/home/hadar/.cache/tectonic/bundles/hashes
+> build · glm-5.3-flash
+[0m$ [0mB=/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c; ls "$B" | head; find "$B" -iname 'booktabs.sty' -o -iname 'xcolor.sty' -o -iname 'pdftexcmds.sty' 2>/dev/null | head
+algorithmicx.sty
+algorithm.sty
+algpseudocode.sty
+amsbsy.sty
+amsfonts.sty
+amsgen.sty
+amsmath.sty
+amsopn.sty
+amssymb.sty
+amstext.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/booktabs.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/pdftexcmds.sty
+> build · glm-5.3-flash
+[0m$ [0mcd /tmp/opencode/paperbuild && printf '\\ProvidesPackage{xcolor}[stub]\n\\endinput\n' > xcolor.sty && export TEXINPUTS="/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c://:." && pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; bibtex main 2>&1 | tail -n 8; pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; grep -E '^!' main.log | sort | uniq -c; grep -c 'Citation.*undefined' main.log; grep -E 'Warning.*[Cc]itation' main.log | head
+I couldn't open file name `main.aux'
+      1 ! Emergency stop.
+      1 !  ==> Fatal error occurred, no output PDF file produced!
+      1 ! LaTeX Error: File `pdftex.def' not found.
+0
+> build · glm-5.3-flash
+[0m$ [0mB=/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c; find "$B" -iname 'pdftex.def' -o -iname 'hpdftex.def' -o -iname 'pdftexcmds*' | head; kpsewhich pdftex.def; kpsewhich hyperref.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/pdftexcmds.sty
+/usr/share/texlive/texmf-dist/tex/latex/graphics-def/pdftex.def
+/usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty
+> build · glm-5.3-flash
+[0m$ [0mcd /tmp/opencode/paperbuild && export TEXINPUTS="/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c://:" && kpsewhich pdftex.def; kpsewhich booktabs.sty; kpsewhich graphics.cfg; grep -n 'pdftex.def' main.log | head -3
+/usr/share/texlive/texmf-dist/tex/latex/graphics-def/pdftex.def
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/booktabs.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/graphics.cfg
+96:Package graphics Info: Driver file: pdftex.def on input line 107.
+99:! LaTeX Error: File `pdftex.def' not found.
+> build · glm-5.3-flash
+[0m$ [0mB=/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c; find "$B" -iname '*pdftex*def*' 2>/dev/null; sed -n '90,105p' /tmp/opencode/paperbuild/main.log
+Package: trig 2021/08/11 v1.11 sin cos tan (DPC)
+)
+(/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869
+a90bad1204f3bf4d9683f597c7c/graphics.cfg
+File: graphics.cfg 2016/06/04 v1.11 sample graphics configuration
+)
+Package graphics Info: Driver file: pdftex.def on input line 107.
+
+
+! LaTeX Error: File `pdftex.def' not found.
+
+Type X to quit or <RETURN> to proceed,
+or enter new name. (Default extension: def)
+
+Enter file name: 
+! Emergency stop.
+> build · glm-5.3-flash
+[0m$ [0mcd /tmp/opencode/paperbuild && cp /usr/share/texlive/texmf-dist/tex/latex/graphics-def/pdftex.def . && export TEXINPUTS="/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c://:" && pdflatex -interaction=nonstopmode main.tex 2>&1 | tail -n 4; ls main.pdf 2>/dev/null
+/fonts/type1/public/amsfonts/cm/cmti10.pfb></usr/share/texlive/texmf-dist/fonts
+/type1/public/amsfonts/cm/cmti7.pfb>
+Output written on main.pdf (5 pages, 227587 bytes).
+Transcript written on main.log.
+main.pdf
+> build · glm-5.3-flash
+First pass succeeded. Now bibtex and the two final passes:
+[0m$ [0mcd /tmp/opencode/paperbuild && export TEXINPUTS="/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c://" && bibtex main; echo "bibtex exit=$?"; pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; echo "--- LaTeX errors:"; grep -E '^!' main.log; echo "errors=$(grep -cE '^!' main.log)"; echo "--- undefined citations:"; grep -c 'Citation.*undefined' main.log; grep -E 'Warning.*(itation|eference).*undefined' main.log; echo "--- pages:"; grep 'Output written' main.log
+This is BibTeX, Version 0.99d (TeX Live 2022/dev/Debian)
+The top-level auxiliary file: main.aux
+The style file: plainnat.bst
+Database file #1: refs.bib
+bibtex exit=0
+--- LaTeX errors:
+! Package hyperref Error: Version mismatch!
+errors=1
+--- undefined citations:
+24
+Package natbib Warning: Citation `dempster2020rocket' on page 1 undefined on in
+Package natbib Warning: Citation `dempster2021minirocket' on page 1 undefined o
+Package natbib Warning: Citation `tan2022multirocket' on page 1 undefined on in
+Package natbib Warning: Citation `dempster2023hydra' on page 1 undefined on inp
+Package natbib Warning: Citation `middlehurst2024bakeoff' on page 1 undefined o
+Package natbib Warning: Citation `orourke2026rocketpfn' on page 1 undefined on 
+Package natbib Warning: Citation `goswami2024moment' on page 1 undefined on inp
+Package natbib Warning: Citation `feofanov2026mantis' on page 1 undefined on in
+Package natbib Warning: Citation `ansari2024chronos' on page 1 undefined on inp
+Package natbib Warning: Citation `liu2026unishape' on page 1 undefined on input
+Package natbib Warning: Citation `dau2019ucr' on page 1 undefined on input line
+Package natbib Warning: Citation `feofanov2026mantisv2' on page 1 undefined on 
+Package natbib Warning: Citation `goswami2024moment' on page 1 undefined on inp
+Package natbib Warning: Citation `ansari2024chronosbolt' on page 1 undefined on
+Package natbib Warning: Citation `liu2026unishape' on page 1 undefined on input
+Package natbib Warning: Citation `hu2022lora' on page 1 undefined on input line
+Package natbib Warning: Citation `hollmann2025tabpfn' on page 1 undefined on in
+LaTeX Warning: Reference `tab:main' on page 1 undefined on input line 68.
+LaTeX Warning: Reference `app:main' on page 1 undefined on input line 68.
+Package natbib Warning: Citation `dempster2023hydra' on page 2 undefined on inp
+Package natbib Warning: Citation `orourke2026rocketpfn' on page 2 undefined on 
+Package natbib Warning: Citation `middlehurst2024bakeoff' on page 2 undefined o
+LaTeX Warning: Reference `tab:stats-full' on page 2 undefined on input line 90.
+LaTeX Warning: Reference `fig:delta' on page 2 undefined on input line 110.
+LaTeX Warning: Reference `fig:delta' on page 2 undefined on input line 113.
+LaTeX Warning: Reference `tab:oracle' on page 3 undefined on input line 139.
+LaTeX Warning: Reference `tab:pretrain' on page 3 undefined on input line 146.
+LaTeX Warning: Reference `tab:pretrain' on page 3 undefined on input line 159.
+Package natbib Warning: Citation `isiacik2026random' on page 4 undefined on inp
+Package natbib Warning: Citation `jain2026bigmodels' on page 4 undefined on inp
+Package natbib Warning: Citation `auer2025pretrained' on page 4 undefined on in
+Package natbib Warning: Citation `xu2025specialized' on page 4 undefined on inp
+--- pages:
+Output written on main.pdf (5 pages, 227587 bytes).
+> build · glm-5.3-flash
+The hyperref version mismatch (from the bundle's driver file) is blocking the bbl. The review said the system hyperref/driver must be kept — let me check which file conflicts:
+[0m$ [0mcd /tmp/opencode/paperbuild && export TEXINPUTS="/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c://" && kpsewhich hpdftex.def; grep -n -B2 -A6 'Version mismatch' main.log | head -20
+304-
+305-
+306:! Package hyperref Error: Version mismatch!
+307-(hyperref)                * 2022-02-21 v7.00n: hyperref.sty
+308-(hyperref)                * 2021-06-07 v7.00m: hpdftex.def.
+309-
+310-See the hyperref package documentation for explanation.
+311-Type  H <return>  for immediate help.
+312- ...
+> build · glm-5.3-flash
+[0m$ [0mB=/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c; ls "$B" | wc -l; ls "$B" | grep -i -E 'hyperref|hpdftex|xcolor' ; kpsewhich hpdftex.def; dpkg -S $(kpsewhich hpdftex.def) 2>/dev/null; grep -rn 'hpdftex' /tmp/opencode/paperbuild/main.log | head -3
+360
+hyperref.sty
+/usr/share/texlive/texmf-dist/tex/latex/hyperref/hpdftex.def
+texlive-latex-base: /usr/share/texlive/texmf-dist/tex/latex/hyperref/hpdftex.def
+300:Package hyperref Info: Driver (autodetected): hpdftex.
+302:(/usr/share/texlive/texmf-dist/tex/latex/hyperref/hpdftex.def
+303:File: hpdftex.def 2021-06-07 v7.00m Hyperref driver for pdfTeX
+> build · glm-5.3-flash
+[0m$ [0mgrep -m2 'ProvidesPackage\|File:.*hyperref' /usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty; B=/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c; grep -m1 'ProvidesPackage' "$B/hyperref.sty"; grep -n 'hyperref.sty' /tmp/opencode/paperbuild/main.log | head -3
+%% File: hyperref.dtx
+\ProvidesPackage{hyperref}
+\ProvidesPackage{hyperref}
+178:a90bad1204f3bf4d9683f597c7c/hyperref.sty
+307:(hyperref)                * 2022-02-21 v7.00n: hyperref.sty
+> build · glm-5.3-flash
+[0m$ [0mgrep -m1 -A2 '2022-02-21\|v7.00' /usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty | head -5; grep -n 'DefFile\|File:.*def' /usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty | head
+[2021-06-07 v7.00m %
+  Hypertext links for LaTeX]
+\begingroup
+> build · glm-5.3-flash
+The bundle's `hyperref.sty` (v7.00n) was shadowing the system one (v7.00m), which matches the system `hpdftex.def`. The review kept the system hyperref — replicating that:
+[0m$ [0mcd /tmp/opencode/paperbuild && cp /usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty . && export TEXINPUTS="/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c://" && pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; bibtex main >/dev/null 2>&1; echo "bibtex exit=$?"; pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; echo "--- errors:"; grep -E '^!' main.log; echo "errorcount=$(grep -cE '^!' main.log)"; echo "--- undefined citations:"; grep -c 'Citation.*undefined' main.log; echo "--- bibtex warnings:"; grep -iE 'warning|error' main.blg | head; echo "--- undefined refs:"; grep -E 'Reference.*undefined' main.log; echo "--- output:"; grep 'Output written' main.log
+bibtex exit=0
+--- errors:
+! Package hyperref Error: Version mismatch!
+errorcount=1
+--- undefined citations:
+24
+--- bibtex warnings:
+warning$ -- 0
+--- undefined refs:
+LaTeX Warning: Reference `tab:main' on page 1 undefined on input line 68.
+LaTeX Warning: Reference `app:main' on page 1 undefined on input line 68.
+LaTeX Warning: Reference `tab:stats-full' on page 2 undefined on input line 90.
+LaTeX Warning: Reference `fig:delta' on page 2 undefined on input line 110.
+LaTeX Warning: Reference `fig:delta' on page 2 undefined on input line 113.
+LaTeX Warning: Reference `tab:oracle' on page 3 undefined on input line 139.
+LaTeX Warning: Reference `tab:pretrain' on page 3 undefined on input line 146.
+LaTeX Warning: Reference `tab:pretrain' on page 3 undefined on input line 159.
+--- output:
+Output written on main.pdf (5 pages, 227587 bytes).
+> build · glm-5.3-flash
+[0m$ [0mcd /tmp/opencode/paperbuild && ls -la main.bbl main.blg main.aux 2>&1; head -20 main.blg; grep -n 'bbl\|bibdata\|bibstyle' main.log | head; grep -n 'Version mismatch' -A3 main.log | head
+-rw-rw-r-- 1 hadar hadar 6984 Dec  1 21:43 main.aux
+-rw-rw-r-- 1 hadar hadar 8070 Dec  1 21:44 main.bbl
+-rw-rw-r-- 1 hadar hadar  912 Dec  1 21:44 main.blg
+This is BibTeX, Version 0.99d (TeX Live 2022/dev/Debian)
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: main.aux
+The style file: plainnat.bst
+Database file #1: refs.bib
+You've used 19 entries,
+            2773 wiz_defined-function locations,
+            689 strings with 9510 characters,
+and the built_in function-call counts, 12432 in all, are:
+= -- 973
+> -- 1200
+< -- 2
++ -- 402
+- -- 381
+* -- 1187
+:= -- 1985
+add.period$ -- 60
+call.type$ -- 19
+change.case$ -- 184
+chr.to.int$ -- 17
+587:No file main.bbl.
+306:! Package hyperref Error: Version mismatch!
+307-(hyperref)                * 2022-02-21 v7.00n: hyperref.sty
+308-(hyperref)                * 2021-06-07 v7.00m: hpdftex.def.
+309-
+> build · glm-5.3-flash
+Found it — my `TEXINPUTS` put the bundle ahead of the build dir, so the bundle's `hyperref.sty` (7.00n) kept shadowing the system one (7.00m) that matches the system driver. Rebuilding cleanly with the build dir first:
+[0m$ [0mrm -rf /tmp/opencode/paperbuild && mkdir -p /tmp/opencode/paperbuild && cp /mnt5/home/hadar/tune-or-rocket/paper/main.tex /mnt5/home/hadar/tune-or-rocket/paper/refs.bib /tmp/opencode/paperbuild/ && cp -r /mnt5/home/hadar/tune-or-rocket/paper/generated /tmp/opencode/paperbuild/ && cd /tmp/opencode/paperbuild && printf '\\ProvidesPackage{xcolor}[stub]\n\\endinput\n' > xcolor.sty && cp /usr/share/texlive/texmf-dist/tex/latex/graphics-def/pdftex.def . && cp /usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty . && export TEXINPUTS=".:/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c://" && pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; bibtex main >/dev/null 2>&1; echo "bibtex exit=$?"; pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; echo "--- LaTeX errors:"; grep -E '^!' main.log; echo "errorcount=$(grep -cE '^!' main.log)"; echo "--- undefined citations:"; grep -c 'Citation.*undefined' main.log; echo "--- undefined references:"; grep -E 'Reference.*undefined' main.log; echo "--- bibtex problems:"; grep -icE 'warning|error' main.blg; echo "--- output:"; grep 'Output written' main.log
+bibtex exit=1
+--- LaTeX errors:
+! LaTeX Error: File `hyperref-langpatches.def' not found.
+! Emergency stop.
+!  ==> Fatal error occurred, no output PDF file produced!
+errorcount=3
+--- undefined citations:
+0
+--- undefined references:
+--- bibtex problems:
+grep: main.blg: No such file or directory
+--- output:
+> build · glm-5.3-flash
+[0m$ [0mcd /tmp/opencode/paperbuild && cp /usr/share/texlive/texmf-dist/tex/latex/hyperref/*.def /usr/share/texlive/texmf-dist/tex/latex/hyperref/*.sty /usr/share/texlive/texmf-dist/tex/latex/hyperref/*.cfg . 2>/dev/null; export TEXINPUTS=".:/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c://" && pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; bibtex main >/dev/null 2>&1; echo "bibtex exit=$?"; pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; echo "--- LaTeX errors:"; grep -E '^!' main.log; echo "errorcount=$(grep -cE '^!' main.log)"; echo "--- undefined citations:"; grep -c 'Citation.*undefined' main.log; echo "--- undefined references:"; grep -E 'Reference.*undefined' main.log; echo "--- bibtex problems:"; grep -icE 'warning|error' main.blg; echo "--- output:"; grep 'Output written' main.log
+bibtex exit=1
+--- LaTeX errors:
+! LaTeX Error: File `l3backend-pdftex.def' not found.
+! Emergency stop.
+!  ==> Fatal error occurred, no output PDF file produced!
+errorcount=3
+--- undefined citations:
+0
+--- undefined references:
+--- bibtex problems:
+grep: main.blg: No such file or directory
+--- output:
+> build · glm-5.3-flash
+[0m$ [0mB=/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c; ls "$B" | grep -i 'l3backend\|l3' | head; kpsewhich l3backend-pdftex.def; find /usr/share/texlive -name 'l3backend-pdftex.def' 2>/dev/null
+expl3-code.tex
+expl3.ltx
+expl3.sty
+l3backend-xetex.def
+l3keys2e.sty
+/usr/share/texlive/texmf-dist/tex/latex/l3backend/l3backend-pdftex.def
+/usr/share/texlive/texmf-dist/tex/latex/l3backend/l3backend-pdftex.def
+> build · glm-5.3-flash
+[0m$ [0mcd /tmp/opencode/paperbuild && grep -n -B8 'l3backend-pdftex' main.log | head -30; grep -n 'TEXINPUTS\|kpathsea' main.log | head
+317-Package: uniquecounter 2019/12/15 v1.4 Provide unlimited unique counter (HO)
+318-)
+319-Package uniquecounter Info: New unique counter `rerunfilecheck' on input line 2
+320-86.
+321-)
+322-\Hy@SectionHShift=\skip54
+323-) (./generated/numbers.tex)
+324-
+325:! LaTeX Error: File `l3backend-pdftex.def' not found.
+> build · glm-5.3-flash
+The search-path quirk means pdflatex only reliably sees the build dir; copying the remaining driver files locally and iterating until clean:
+[0m$ [0mcd /tmp/opencode/paperbuild && cp /usr/share/texlive/texmf-dist/tex/latex/l3backend/l3backend-pdftex.def . && export TEXINPUTS=".:/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c://" && for i in 1 2 3 4 5 6; do pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; miss=$(grep -m1 "File \`.*' not found" main.log | sed "s/.*File \`\(.*\)'.*/\1/"); if [ -n "$miss" ]; then f=$(kpsewhich "$miss"); if [ -n "$f" ]; then cp "$f" .; else break; fi; else break; fi; done; bibtex main >/dev/null 2>&1; echo "bibtex exit=$?"; pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; echo "--- LaTeX errors:"; grep -E '^!' main.log; echo "errorcount=$(grep -cE '^!' main.log)"; echo "--- undefined citations:"; grep -c 'Citation.*undefined' main.log; echo "--- undefined references:"; grep -E 'Reference.*undefined' main.log; echo "--- bibtex problems:"; grep -icE 'warning|error' main.blg 2>/dev/null; echo "--- output:"; grep 'Output written' main.log
+bibtex exit=2
+--- LaTeX errors:
+! LaTeX Error: File `epstopdf-base.sty' not found.
+! Emergency stop.
+!  ==> Fatal error occurred, no output PDF file produced!
+errorcount=3
+--- undefined citations:
+0
+--- undefined references:
+--- bibtex problems:
+2
+--- output:
+> build · glm-5.3-flash
+[0m$ [0mgrep -n 'includegraphics\|graphicx' /mnt5/home/hadar/tune-or-rocket/paper/main.tex; grep -n 'epstopdf' /usr/share/texlive/texmf-dist/tex/latex/graphics-def/pdftex.def | head -3; ls /home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/ | grep -i -E 'epstopdf|pdftex.def|graphics' 
+3:\usepackage{booktabs,graphicx,amsmath,xcolor}
+122:\includegraphics[width=0.48\linewidth]{generated/fig_delta.pdf}\hfill
+123:\includegraphics[width=0.48\linewidth]{generated/fig_cd.pdf}
+647:% Load package epstopdf if
+659:% More information about the epstopdf run will be in the .log file;
+660:% see http://ctan.org/pkg/epstopdf-pkg for more info about the
+graphics.cfg
+graphics.sty
+> build · glm-5.3-flash
+[0m$ [0msed -n '635,700p' /usr/share/texlive/texmf-dist/tex/latex/graphics-def/pdftex.def
+to convert MetaPost output files to PDF.
+        These files are part of ConTeXt and can also be found here:%
+        \GPT@space\GPT@space CTAN:macros/pdftex/graphics/.
+        You'll get more errors if you'll continue now.%
+      }%
+    }%
+  }{}%
+  \let\GPT@LoadSuppPdf\relax
+}
+\AtBeginDocument{%
+  \GPT@LoadSuppPdf
+}
+% Load package epstopdf if
+% a) LaTeX is running (plain TeX users are on their own),
+% b) and shell escape (\write18) is enabled (possibly restricted),
+% c) and \DoNotLoadEpstopdf either does not exist or is not \relax,
+% d) and neither pst-pdf nor pdftricks is loaded (by \begin{document}).
+%
+% In other words, by default .eps files will be automatically
+% converted to .pdf files when outputting pdf.  This can be wrong!
+% If the .pdf is the source, rather than the .eps, you should put
+%  \newcommand{\DoNotLoadEpstopdf}{}
+% before even the \documentclass line of your document.
+%
+% More information about the epstopdf run will be in the .log file;
+% see http://ctan.org/pkg/epstopdf-pkg for more info about the
+% epstopdf package itself.  In turn, it calls the epstopdf script
+% (http://ctan.org/pkg/epstopdf).
+%
+% For the first discussion and background on this, see the thread on latex-l:
+% http://thread.gmane.org/gmane.comp.tex.latex.latex3/1465
+%
+\begingroup\expandafter\expandafter\expandafter\endgroup
+\expandafter\ifx\csname DoNotLoadEpstopdf\endcsname\relax
+  \begingroup\expandafter\expandafter\expandafter\endgroup
+  \expandafter\ifx\csname AtEndOfPackage\endcsname\relax
+  \else
+    \AtEndOfPackage{%
+      \AtBeginDocument{%
+        \ifx\includegraphics\@undefined\else
+        \@ifpackageloaded{pst-pdf}{}{%
+          \@ifpackageloaded{pdftricks}{}{%
+            \@ifpackageloaded{graphics}{%
+              \ifnum\pdfshellescape>0 %
+          % only add .eps to file extension list if epstopdf is loaded
+                \edef\Gin@extensions{\Gin@extensions,.eps}%
+                \RequirePackage{epstopdf-base}[2009/07/12]%
+              \fi}{}
+          }% pdftricks not loaded
+        }% pst-pdf not loaded
+        \fi
+      }% AtBeginDocument block
+    }% AtEndofPackage block
+  \fi % AtEndofPackage not defined
+\fi % DoNotLoadEpstopdf not defined
+\endinput
+> build · glm-5.3-flash
+`epstopdf-base` is only pulled in when shell escape is on; using `-no-shell-escape` (as an equivalent clean build would) and rerunning:
+[0m$ [0mcd /tmp/opencode/paperbuild && export TEXINPUTS=".:/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c://" && pdflatex -no-shell-escape -interaction=nonstopmode main.tex >/dev/null 2>&1; bibtex main >/dev/null 2>&1; echo "bibtex exit=$?"; pdflatex -no-shell-escape -interaction=nonstopmode main.tex >/dev/null 2>&1; pdflatex -no-shell-escape -interaction=nonstopmode main.tex >/dev/null 2>&1; echo "--- LaTeX errors:"; grep -E '^!' main.log; echo "errorcount=$(grep -cE '^!' main.log)"; echo "--- undefined citations:"; grep -c 'Citation.*undefined' main.log; echo "--- undefined references:"; grep -E 'Reference.*undefined' main.log; echo "--- bibtex warnings/errors:"; grep -iE 'warning|error' main.blg; echo "--- output:"; grep 'Output written' main.log
+bibtex exit=0
+--- LaTeX errors:
+errorcount=0
+--- undefined citations:
+0
+--- undefined references:
+--- bibtex warnings/errors:
+warning$ -- 0
+--- output:
+Output written on main.pdf (7 pages, 257569 bytes).
+> build · glm-5.3-flash
+Done. Summary:
+
+**1. `paper/refs.bib` — nothing to remove.** I checked all 21 entries: there are no `note=` fields, no editorial annotation fields, and no BibTeX comments that would print in the PDF (the two `%` header lines at the top are file comments and don't print). There is also **no separate MultiRocket-Hydra entry** in `refs.bib` — MR-Hydra is cited through `dempster2023hydra` (the HYDRA paper), which `main.tex` cites twice (lines 34 and 79), so it stays untouched. `refs.bib` is unchanged.
+
+**2. Review file.** Appended the exact superseded line at the end of section 4 of `experiments/reviews/paper-assets_fix3.md` (before "## Verification"); no other text altered.
+
+**3. Build check** — `pdflatex` → `bibtex` → `pdflatex` ×2 in a temp build tree outside the repo (repo files untouched), using the §3 workaround: cached tectonic bundle for `booktabs.sty`/hyperref deps, no-op `xcolor.sty` stub, and the system hyperref/driver pair (v7.00m) kept consistent so the bundle's newer `hyperref.sty` doesn't shadow it.
+
+- **LaTeX errors: 0** (`^!` count 0)
+- **Undefined citations: 0** (all 19 `refs.bib` entries used by `main.tex` resolve; bibtex exit 0, 0 warnings)
+- **Undefined references: 0** (the previously flagged `tab:stats` ref is now `tab:stats-full` and resolves — `main.tex` has evidently been fixed since the fix-round-3 build)
+- PDF built: 7 pages (6 in the old review build; the paper has grown since the E2c rerun regenerated `numbers.tex`)
+
+No commits, no GPU jobs, no secrets touched.

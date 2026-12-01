@@ -145,6 +145,8 @@ missing, length ≥ 16, 2–10 classes, ≥ 8 per class in the pool, ShapeletSim
 committed before any run." `docs/phase1/decisions.md` adds no dataset-selection rule (it records
 venue, baselines, pilot models, TIGER and the TabPFN version only).
 
+Superseded 2026-12-01: the E2c rerun of the moment-large and unishape full seed-0 cells changed the rank recomputation; current ranks are in paper/generated/numbers.tex (assets @ a989831).
+
 ## Verification
 
 - `python scripts/paper/make_assets.py --out paper/generated --strict` → exit 0, "wrote 9 files".

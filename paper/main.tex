@@ -26,7 +26,7 @@ on what tuning can achieve, does not change this. Two controls, the same archite
 scratch and the same architecture with random frozen weights, show that the value of pretraining
 differs sharply between models. On frozen features it is large for Chronos-Bolt and MOMENT and
 indistinguishable from zero for MantisV2 and UniShape, whose random-weight features are already the
-strongest of the five.
+strongest of the five with full data.
 \end{abstract}
 
 \section{Introduction}
@@ -65,7 +65,7 @@ MOMENT-large~\cite{goswami2024moment}, Chronos-Bolt-base~\cite{ansari2024chronos
 UniShape~\cite{liu2026unishape}. For each we train a linear probe on frozen features, a classification
 head on a frozen backbone, LoRA adapters~\cite{hu2022lora}, and the full network, and we fit
 TabPFN~\cite{hollmann2025tabpfn} on the features of the fully fine-tuned network (results for these arms in
-Table~\ref{tab:main}, Appendix~\ref{app:main}). All trained arms share
+Table~\ref{tab:main}, Appendix~\ref{app:main}). The probe, head, LoRA and full-training arms and the scratch control share
 one recipe fixed before any accuracy was observed: AdamW with weight decay 0.01, 10\% linear warm-up and
 cosine decay; learning rate $10^{-3}$ for the head, $5\times10^{-4}$ for LoRA and $10^{-4}$ for full
 training; $\min(100,\max(10,\lceil 500/s\rceil))$ epochs for $s$ steps per epoch. The final epoch is
@@ -76,8 +76,8 @@ architecture from random initialisation with the full-training recipe (MantisV2,
 Chronos-Bolt). The \emph{random-probe} control fits the linear probe on the same architecture with
 random, frozen weights (all five models).
 
-\paragraph{Baselines and statistics.} MultiRocket-Hydra (MR-Hydra)~\cite{dempster2023hydra} and
-RocketPFN~\cite{orourke2026rocketpfn}, both at their published defaults. Differences are paired by
+\paragraph{Baselines and statistics.} MultiRocket-Hydra (MR-Hydra)~\cite{dempster2023hydra,tan2022multirocket}, with the feature construction and ridge head of aeon 1.6.0 at its defaults (re-assembled from aeon's transformers; only threading and per-seed kernel seeds differ), and
+RocketPFN~\cite{orourke2026rocketpfn} with its published recipe (10 groups of 1{,}000 kernels, TabPFN~v2.5, 8 estimators). Differences are paired by
 dataset. We report means with 95\% bootstrap intervals over datasets (10{,}000 resamples) and Wilcoxon
 signed-rank tests, two-sided for comparisons with the baselines and one-sided for the pretraining
 controls, Holm-corrected within each family. Claims of a difference rest on the corrected test; the
@@ -173,8 +173,10 @@ no GPU (measured on a shared host, so an upper bound).
 
 Two recent studies apply the random-weight control to frozen time-series foundation models, on the UEA
 multivariate archive~\cite{isiacik2026random} and on large MONSTER datasets~\cite{jain2026bigmodels}.
-Both find that pretrained weights add little beyond the architecture, consistent with our probe results
-for MantisV2 and UniShape but not for Chronos-Bolt and MOMENT. We add full fine-tuning, a from-scratch
+The first finds pretraining gains of 1.4--5.2 points (2.6 on average, with only one model significant after
+correction), consistent in direction with our probe results for MantisV2 and UniShape but not for MOMENT; the second finds larger gains for its
+frozen forecasters (up to 23 points; its two forecasters include Chronos-Bolt), in line with ours for Chronos-Bolt, yet their frozen
+representations still lose to the strongest non-pretrained baseline in most settings. We add full fine-tuning, a from-scratch
 control, a low-label regime, an oracle bound on tuning, and RocketPFN as the reference.
 \citet{auer2025pretrained} use frozen forecasting models as zero-shot feature extractors, and
 \citet{xu2025specialized} report that specialised foundation models in several domains do not beat

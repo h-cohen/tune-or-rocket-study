@@ -1,0 +1,785 @@
+[0m
+> build · mimo-v2.6-pro
+[0m→ [0mRead experiments/reviews/paper-assets_fix3.md 
+[0m→ [0mRead experiments/reviews/paper_r3.md 
+[0m→ [0mRead paper/baseline_configs.md 
+[0m→ [0mRead experiments/reviews/citation_check_r4.md 
+> build · mimo-v2.6-pro
+I'll start by gathering the build prerequisites and the diff under review.
+[0m$ [0mgit diff 86fbf13 -- paper/main.tex
+diff --git a/paper/main.tex b/paper/main.tex
+index c730a28..fab6f31 100644
+--- a/paper/main.tex
++++ b/paper/main.tex
+@@ -76,8 +76,8 @@ architecture from random initialisation with the full-training recipe (MantisV2,
+ Chronos-Bolt). The \emph{random-probe} control fits the linear probe on the same architecture with
+ random, frozen weights (all five models).
+ 
+-\paragraph{Baselines and statistics.} MultiRocket-Hydra (MR-Hydra)~\cite{dempster2023hydra} and
+-RocketPFN~\cite{orourke2026rocketpfn}, both at their published defaults. Differences are paired by
++\paragraph{Baselines and statistics.} MultiRocket-Hydra (MR-Hydra)~\cite{dempster2023hydra,tan2022multirocket}, with the feature construction and ridge head of aeon 1.6.0 at its defaults, and
++RocketPFN~\cite{orourke2026rocketpfn} with its published recipe (10 groups of 1{,}000 kernels, TabPFN~v2.5, 8 estimators). Differences are paired by
+ dataset. We report means with 95\% bootstrap intervals over datasets (10{,}000 resamples) and Wilcoxon
+ signed-rank tests, two-sided for comparisons with the baselines and one-sided for the pretraining
+ controls, Holm-corrected within each family. Claims of a difference rest on the corrected test; the
+@@ -173,8 +173,10 @@ no GPU (measured on a shared host, so an upper bound).
+ 
+ Two recent studies apply the random-weight control to frozen time-series foundation models, on the UEA
+ multivariate archive~\cite{isiacik2026random} and on large MONSTER datasets~\cite{jain2026bigmodels}.
+-Both find that pretrained weights add little beyond the architecture, consistent with our probe results
+-for MantisV2 and UniShape but not for Chronos-Bolt and MOMENT. We add full fine-tuning, a from-scratch
++The first finds pretraining gains of 1.4--5.2 points (2.6 on average, with only one model significant after
++correction), consistent with our probe results for MantisV2 and UniShape but not for MOMENT; the second finds larger gains for its
++frozen forecasters (up to 23 points, Chronos-Bolt among them), in line with ours for Chronos-Bolt, yet their frozen
++representations still lose to the strongest non-pretrained baseline in most settings. We add full fine-tuning, a from-scratch
+ control, a low-label regime, an oracle bound on tuning, and RocketPFN as the reference.
+ \citet{auer2025pretrained} use frozen forecasting models as zero-shot feature extractors, and
+ \citet{xu2025specialized} report that specialised foundation models in several domains do not beat
+[0m$ [0mls paper/generated/; wc -l paper/main.tex paper/generated/*.tex paper/generated/provenance.md
+fig_cd.pdf
+fig_cost.pdf
+fig_delta.pdf
+numbers.tex
+provenance.md
+tab_main.tex
+tab_oracle.tex
+tab_pretrain.tex
+tab_stats_bestfm.tex
+tab_stats_full.tex
+tab_stats_pretrain.tex
+  200 paper/main.tex
+  314 paper/generated/numbers.tex
+   54 paper/generated/tab_main.tex
+   25 paper/generated/tab_oracle.tex
+   21 paper/generated/tab_pretrain.tex
+   19 paper/generated/tab_stats_bestfm.tex
+   33 paper/generated/tab_stats_full.tex
+   36 paper/generated/tab_stats_pretrain.tex
+  255 paper/generated/provenance.md
+  957 total
+[0m$ [0mls /tmp/texdeps /tmp/paperbuild2 /tmp/paperbuild_r3 2>/dev/null; ls ~/.cache/tectonic/bundles/data/ 2>/dev/null | head; which pdflatex bibtex latexmk 2>/dev/null
+/tmp/paperbuild2:
+bib.log
+generated
+main.aux
+main.bbl
+main.blg
+main.log
+main.out
+main.pdf
+main.tex
+p1.log
+p2.log
+p3.log
+refs.bib
+
+/tmp/paperbuild_r3:
+bibtex.log
+generated
+main.aux
+main.bbl
+main.blg
+main.log
+main.out
+main.pdf
+main.tex
+page6-6.png
+pass1.log
+pass2.log
+pass3.log
+refs.bib
+
+/tmp/texdeps:
+algorithmicx.sty
+algorithm.sty
+algpseudocode.sty
+amsbsy.sty
+amsfonts.sty
+amsgen.sty
+amsmath.sty
+amsopn.sty
+amssymb.sty
+amstext.sty
+array.sty
+article.cls
+atbegshi-ltx.sty
+atbegshi.sty
+atveryend-ltx.sty
+atveryend.sty
+auxhook.sty
+balance.sty
+bigintcalc.sty
+bitset.sty
+booktabs.sty
+caption3.sty
+caption.sty
+CaseFolding.txt
+ckx.map
+cmbsy10.tfm
+cmbsy5.tfm
+cmbsy7.tfm
+cmbx10.pfb
+cmbx10.tfm
+cmbx5.tfm
+cmbx7.tfm
+cmex10.pfb
+cmex10.tfm
+cmex7.tfm
+cmex8.tfm
+cmmi10.pfb
+cmmi10.tfm
+cmmi12.pfb
+cmmi12.tfm
+cmmi5.pfb
+cmmi5.tfm
+cmmi6.pfb
+cmmi6.tfm
+cmmi7.pfb
+cmmi7.tfm
+cmmi8.tfm
+cmmib10.pfb
+cmmib10.tfm
+cmmib5.tfm
+cmmib7.pfb
+cmmib7.tfm
+cmr10.pfb
+cmr10.tfm
+cmr12.tfm
+cmr5.pfb
+cmr5.tfm
+cmr6.tfm
+cmr7.pfb
+cmr7.tfm
+cmr8.tfm
+cmsy10.pfb
+cmsy10.tfm
+cmsy5.pfb
+cmsy5.tfm
+cmsy6.tfm
+cmsy7.pfb
+cmsy7.tfm
+cmsy8.tfm
+color.cfg
+color.sty
+dehyphn-x-2022-03-16.pat
+dehyphn-x-2022-03-16.tex
+dehypht-x-2022-03-16.pat
+dehypht-x-2022-03-16.tex
+dumyhyph.tex
+etexcmds.sty
+etoolbox.sty
+expl3-code.tex
+expl3.ltx
+expl3.sty
+float.sty
+fontmath.cfg
+fontmath.ltx
+fonttext.cfg
+fonttext.ltx
+geometry.sty
+gettitlestring.sty
+glyphlist.txt
+graphics.cfg
+graphics.sty
+graphicx.sty
+hxetex.def
+hycolor.sty
+hyph-af.tex
+hyph-as.tex
+hyph-be.tex
+hyph-bg.tex
+hyph-bn.tex
+hyph-ca.tex
+hyph-cop.tex
+hyph-cs.tex
+hyph-cu.tex
+hyph-cy.tex
+hyph-da.tex
+hyph-de-1901.tex
+hyph-de-1996.tex
+hyph-de-ch-1901.tex
+hyph-el-monoton.tex
+hyph-el-polyton.tex
+hyphen.cfg
+hyph-en-gb.tex
+hyphen.tex
+hyph-en-us.tex
+hyph-eo.tex
+hyph-es.tex
+hyph-et.tex
+hyph-eu.tex
+hyph-fi.tex
+hyph-fi-x-school.tex
+hyph-fr.tex
+hyph-fur.tex
+hyph-ga.tex
+hyph-gl.tex
+hyph-grc.tex
+hyph-gu.tex
+hyph-hi.tex
+hyph-hr.tex
+hyph-hsb.tex
+hyph-hu.tex
+hyph-hy.tex
+hyph-ia.tex
+hyph-id.tex
+hyph-is.tex
+hyph-it.tex
+hyph-ka.tex
+hyph-kmr.tex
+hyph-kn.tex
+hyph-la.tex
+hyph-la-x-classic.tex
+hyph-la-x-liturgic.tex
+hyph-lt.tex
+hyph-lv.tex
+hyph-mk.tex
+hyph-ml.tex
+hyph-mn-cyrl.tex
+hyph-mn-cyrl-x-lmc.tex
+hyph-mr.tex
+hyph-mul-ethi.tex
+hyph-nb.tex
+hyph-nl.tex
+hyph-nn.tex
+hyph-no.tex
+hyph-oc.tex
+hyph-or.tex
+hyph-pa.tex
+hyph-pi.tex
+hyph-pl.tex
+hyph-pms.tex
+hyph-pt.tex
+hyph-quote-af.tex
+hyph-quote-be.tex
+hyph-quote-fr.tex
+hyph-quote-fur.tex
+hyph-quote-it.tex
+hyph-quote-oc.tex
+hyph-quote-pms.tex
+hyph-quote-rm.tex
+hyph-quote-uk.tex
+hyph-rm.tex
+hyph-ro.tex
+hyph-ru.tex
+hyph-sa.tex
+hyph-sh-cyrl.tex
+hyph-sh-latn.tex
+hyph-sk.tex
+hyph-sl.tex
+hyph-sv.tex
+hyph-ta.tex
+hyph-te.tex
+hyph-th.tex
+hyph-tk.tex
+hyph-tr.tex
+hyph-uk.tex
+hyph-zh-latn-pinyin.tex
+ibyhyph.tex
+iftex.sty
+ifthen.sty
+ifvtex.sty
+infwarerr.sty
+intcalc.sty
+kanjix.map
+keyval.sty
+kvdefinekeys.sty
+kvoptions.sty
+kvsetkeys.sty
+l3backend-xetex.def
+l3keys2e.sty
+language.dat
+latex2e-first-aid-for-external-files.ltx
+latex.ltx
+lcircle10.tfm
+lcirclew10.tfm
+letltxmacro.sty
+line10.tfm
+linew10.tfm
+lmmono10-regular.otf
+lmroman10-bolditalic.otf
+lmroman10-bold.otf
+lmroman10-italic.otf
+lmroman10-regular.otf
+lmroman12-bold.otf
+lmroman12-regular.otf
+lmroman17-regular.otf
+lmroman8-regular.otf
+lmroman9-bold.otf
+lmroman9-regular.otf
+loadhyph-af.tex
+loadhyph-as.tex
+loadhyph-be.tex
+loadhyph-bg.tex
+loadhyph-bn.tex
+loadhyph-ca.tex
+loadhyph-cop.tex
+loadhyph-cs.tex
+loadhyph-cu.tex
+loadhyph-cy.tex
+loadhyph-da.tex
+loadhyph-de-1901.tex
+loadhyph-de-1996.tex
+loadhyph-de-ch-1901.tex
+loadhyph-el-monoton.tex
+loadhyph-el-polyton.tex
+loadhyph-en-gb.tex
+loadhyph-en-us.tex
+loadhyph-eo.tex
+loadhyph-es.tex
+loadhyph-et.tex
+loadhyph-eu.tex
+loadhyph-fi.tex
+loadhyph-fi-x-school.tex
+loadhyph-fr.tex
+loadhyph-fur.tex
+loadhyph-ga.tex
+loadhyph-gl.tex
+loadhyph-grc.tex
+loadhyph-gu.tex
+loadhyph-hi.tex
+loadhyph-hr.tex
+loadhyph-hsb.tex
+loadhyph-hu.tex
+loadhyph-hy.tex
+loadhyph-ia.tex
+loadhyph-id.tex
+loadhyph-is.tex
+loadhyph-it.tex
+loadhyph-ka.tex
+loadhyph-kmr.tex
+loadhyph-kn.tex
+loadhyph-la.tex
+loadhyph-la-x-classic.tex
+loadhyph-la-x-liturgic.tex
+loadhyph-lt.tex
+loadhyph-lv.tex
+loadhyph-mk.tex
+loadhyph-ml.tex
+loadhyph-mn-cyrl.tex
+loadhyph-mn-cyrl-x-lmc.tex
+loadhyph-mr.tex
+loadhyph-mul-ethi.tex
+loadhyph-nb.tex
+loadhyph-nl.tex
+loadhyph-nn.tex
+loadhyph-oc.tex
+loadhyph-or.tex
+loadhyph-pa.tex
+loadhyph-pi.tex
+loadhyph-pl.tex
+loadhyph-pms.tex
+loadhyph-pt.tex
+loadhyph-rm.tex
+loadhyph-ro.tex
+loadhyph-ru.tex
+loadhyph-sa.tex
+loadhyph-sk.tex
+loadhyph-sl.tex
+loadhyph-sr-cyrl.tex
+loadhyph-sr-latn.tex
+loadhyph-sv.tex
+loadhyph-ta.tex
+loadhyph-te.tex
+loadhyph-th.tex
+loadhyph-tk.tex
+loadhyph-tr.tex
+loadhyph-uk.tex
+loadhyph-zh-latn-pinyin.tex
+load-unicode-data.tex
+ltxcmds.sty
+msam10.tfm
+msam5.tfm
+msam7.tfm
+msbm10.tfm
+msbm5.tfm
+msbm7.tfm
+nameref.sty
+natbib.sty
+needspace.sty
+omlcmm.fd
+omlenc.def
+omscmsy.fd
+omsenc.def
+omxcmex.fd
+ot1cmr.fd
+ot1cmss.fd
+ot1cmtt.fd
+ot1enc.def
+pd1enc.def
+pdfescape.sty
+pdfglyphlist.txt
+pdftexcmds.sty
+pdftex.map
+preload.cfg
+preload.ltx
+puenc.def
+pzdr.tfm
+refcount.sty
+rerunfilecheck.sty
+siunitx.sty
+size10.clo
+SpecialCasing.txt
+stringenc.sty
+subcaption.sty
+t1cmr.fd
+t1enc.def
+tectonic-format-latex.tex
+texglyphlist.txt
+texsys.cfg
+tex-text.tec
+translations-basic-dictionary-english.trsl
+translations.sty
+trig.sty
+ts1cmr.fd
+ts1enc.def
+ts1lmr.fd
+tuenc.def
+tulmr.fd
+tulmss.fd
+tulmtt.fd
+ucmr.fd
+umsa.fd
+umsb.fd
+UnicodeData.txt
+uniquecounter.sty
+unsrtnat.bst
+url.sty
+xcolor.sty
+xebabel.def
+xelatex.ini
+xetex.def
+zerohyph.tex
+6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c
+6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c.index
+https,58,,47,,47,relay.fullyjustified.net,47,default_bundle_v33.tar.prefetch
+/usr/bin/pdflatex
+/usr/bin/bibtex
+> build · mimo-v2.6-pro
+The build tree from fix3 is still around. Let me inspect the workaround files and read the paper and generated assets.
+[0m→ [0mRead paper/main.tex 
+[0m$ [0mhead -5 /tmp/texdeps/xcolor.sty; ls /tmp/texdeps | grep -iE 'hyperref|hpdftex|booktabs|pdftexcmds|infwarerr'; kpsewhich hyperref.sty booktabs.sty xcolor.sty 2>/dev/null
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{xcolor}[2026/11/27 local stub for a TeX install without xcolor]
+\newcommand{\textcolor}[2]{#2}
+\newcommand{\color}[2][]{}
+\newcommand{\definecolor}[3]{}
+booktabs.sty
+infwarerr.sty
+pdftexcmds.sty
+/usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty
+/home/hadar/texmf/tex/latex/booktabs/booktabs.sty
+> build · mimo-v2.6-pro
+Now building the PDF in a fresh temp dir using the fix3 §3 workarounds (`/tmp/texdeps` supplies the tectonic-bundle `booktabs` + hyperref dependency chain, system hyperref, `xcolor` stub):
+[0m$ [0mgrep -nE 'note|annote|TODO|FIXME|editorial|NOTE' paper/refs.bib | head -30; echo ---; grep -c '@' paper/refs.bib
+---
+21
+[0m$ [0mrm -rf /tmp/paperbuild_r4 && mkdir -p /tmp/paperbuild_r4 && cp paper/main.tex paper/refs.bib /tmp/paperbuild_r4/ && cp -r paper/generated /tmp/paperbuild_r4/ && cd /tmp/paperbuild_r4 && TEXINPUTS=/tmp/texdeps: pdflatex -interaction=nonstopmode main.tex > pass1.log 2>&1; bibtex main > bibtex.log 2>&1; TEXINPUTS=/tmp/texdeps: pdflatex -interaction=nonstopmode main.tex > pass2.log 2>&1; TEXINPUTS=/tmp/texdeps: pdflatex -interaction=nonstopmode main.tex > pass3.log 2>&1; echo "exit=$?"; ls -la main.pdf
+exit=0
+-rw-rw-r-- 1 hadar hadar 257806 Dec  1 22:10 main.pdf
+> build · mimo-v2.6-pro
+Build succeeded, and `refs.bib` has no `note`/`annote` fields (21 entries) so nothing editorial can print. Now analyzing the log and PDF pagination:
+[0m$ [0mcd /tmp/paperbuild_r4 && grep -niE 'warning|error' bibtex.log | head; which pdftotext pdfinfo; pdfinfo main.pdf 2>/dev/null | grep Pages
+/usr/bin/pdftotext
+/usr/bin/pdfinfo
+Pages:           7
+[0m$ [0mcd /tmp/paperbuild_r4 && grep -c '^!' pass3.log; grep -n '^!' pass3.log | head; grep -niE 'undefined|multiply defined|Citation.*undefined|Reference.*undefined' pass3.log | head -20; grep -nE 'Overfull' pass3.log | head -20; grep -nE 'Underfull' pass3.log | head; grep -niE 'rerun|Warning' pass3.log | head -20
+0
+29:(/tmp/texdeps/atveryend-ltx.sty) (/tmp/texdeps/rerunfilecheck.sty
+> build · mimo-v2.6-pro
+Clean log: 0 errors, 0 undefined refs/cites/macros, 0 overfull/underfull, bibtex clean. Total PDF is 7 pages. Now locating the body/references boundary and checking the appendix float order:
+[0m$ [0mcd /tmp/paperbuild_r4 && for p in 1 2 3 4 5 6 7; do echo "== page $p =="; pdftotext -f $p -l $p main.pdf - | head -3; pdftotext -f $p -l $p main.pdf - | grep -nE '^References$|^A |All arms|^Limitations|^Related work' ; done
+== page 1 ==
+Pretrained or Random? Fine-Tuned Time-Series Foundation
+Models
+Against Random-Feature Classifiers
+== page 2 ==
+Table 1: Full fine-tuning against the two training-free baselines. ∆ is the mean per-dataset accuracy difference
+(95% bootstrap CI over datasets); p is the paired two-sided Wilcoxon signed-rank test, Holm-adjusted over
+the 5 models × 2 references × 2 budgets family.
+== page 3 ==
+5 per class: Friedman p < 0.001, CD=2.01 (k=7, N=20)
+
+CD = 2.01
+== page 4 ==
+Table 2: Oracle: the best of six learning-rate and training-length grid settings chosen on the held-out split
+itself (seed 0), minus the seed-0 best training-free arm. At full data only settings trained on 100% of the
+training pool enter, never the settings trained on an inner 80% of it. ∆ is the mean per-dataset accuracy
+105:Related work
+119:Limitations
+== page 5 ==
+References
+[1] Abdul Fatir Ansari, Lorenzo Stella, Caner Turkmen, Xiyuan Zhang, Pedro Mercado, Huibin Shen, Oleksandr Shchur, Syama Sundar Rangapuram, Sebastian Pineda Arango, Shubham Kapoor, Jasper Zschiegner, Danielle C. Maddix, Hao Wang, Michael W. Mahoney, Kari Torkkola, Andrew Gordon Wilson,
+Michael Bohlke-Schneider, and Yuyang Wang. Chronos: Learning the language of time series. Transactions on Machine Learning Research, 2024. URL https://openreview.net/forum?id=gerNCVqqtR.
+1:References
+== page 6 ==
+[15] Zhen Liu, Yucheng Wang, Boyuan Li, Junhao Zheng, Emadeldeen Eldele, Min Wu, and Qianli Ma.
+A unified shape-aware foundation model for time series classification. In Proceedings of the AAAI
+Conference on Artificial Intelligence, 2026.
+2:A unified shape-aware foundation model for time series classification. In Proceedings of the AAAI
+== page 7 ==
+Table 4: Mean accuracy on the held-out 30% of the TRAIN split (exploratory) and mean accuracy difference
+vs. RocketPFN, at 5 examples per class and with the full training split. Average over seeds, then datasets
+(n = 20 datasets at 5 per class, n = 20 with full data).
+185:All arms
+> build · mimo-v2.6-pro
+Body is 4 pages (ends with Limitations on page 4); References start at top of page 5. Checking the appendix region (r3 NEW ISSUE 1 float/heading inversion) on pages 6–7:
+[0m$ [0mcd /tmp/paperbuild_r4 && pdftotext -f 6 -l 6 main.pdf - | grep -nE '^\[[0-9]+\]' | head; pdftotext -f 7 -l 7 main.pdf - | sed -n '1,10p;180,200p'
+1:[15] Zhen Liu, Yucheng Wang, Boyuan Li, Junhao Zheng, Emadeldeen Eldele, Min Wu, and Qianli Ma.
+4:[16] Matthew Middlehurst, Patrick Schäfer, and Anthony Bagnall. Bake off redux: a review and experimental
+7:[17] Franco Martino O’Rourke, Ana Trisovic, and Dimitris Bertsimas. RocketPFN: Accurate time series
+9:[18] Chang Wei Tan, Angus Dempster, Christoph Bergmeir, and Geoffrey I. Webb. MultiRocket: multiple
+12:[19] Zongzhe Xu, Ritvik Gupta, Wenduo Cheng, Alexander Shen, Junhong Shen, Ameet Talwalkar, and
+Table 4: Mean accuracy on the held-out 30% of the TRAIN split (exploratory) and mean accuracy difference
+vs. RocketPFN, at 5 examples per class and with the full training split. Average over seeds, then datasets
+(n = 20 datasets at 5 per class, n = 20 with full data).
+
+A
+
+5 per class
+
+Full data
+
+0.916
+
+-0.020
+0.000
+
+All arms
+
+7
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/paperbuild_r4 && pdftotext -layout -f 7 -l 7 main.pdf - | grep -nE 'All arms|^A$|Table 4' ; pdftotext -layout -f 7 -l 7 main.pdf - | wc -l
+1:Table 4: Mean accuracy on the held-out 30% of the TRAIN split (exploratory) and mean accuracy difference
+42:A     All arms
+47
+> build · mimo-v2.6-pro
+The float/heading inversion persists on page 7. Now let me check the commit history to place `86fbf13` relative to what `paper_r3` reviewed, and read the generated assets:
+[0m→ [0mRead paper/generated/provenance.md 
+[0m$ [0mgit log --oneline -n 12 -- paper/main.tex; echo ===; git log --oneline -n 6
+86fbf13 paper v5 follow-up (r3 minors); docs: handoff, state, evidence matrix current; r3 review; agent logs
+55d1ee3 paper: v5 prose fixes from paper_r2 (CD sentence, seeds, oracle training, inference rule, appendix tab_main)
+f4b2ef1 paper: apply v4 text fixes from review r1 (pre-pause state)
+4fea104 paper: draft v3 (ranks, full-pool oracle)
+e63a457 docs: signal2 addendum E1c; paper draft selection rule
+0793ff5 paper: draft v2 with statistics
+===
+86fbf13 paper v5 follow-up (r3 minors); docs: handoff, state, evidence matrix current; r3 review; agent logs
+55d1ee3 paper: v5 prose fixes from paper_r2 (CD sentence, seeds, oracle training, inference rule, appendix tab_main)
+5ade5c3 docs: closeout after E2b recovery + E2c; fact-check r2; state/evidence ledgers updated
+a989831 paper assets: regenerate with strict mode after E2b recovery and E2c chain
+6657f51 reports: regenerate signal2 report after E2b recovery and E2c chain
+57c9754 records: E2b recovery + E2c chain runlog, results, chain script and status
+> build · mimo-v2.6-pro
+Now reading the generated numbers and tables for the quantifier re-check:
+[0m→ [0mRead paper/generated/numbers.tex 
+[0m$ [0mgit log --oneline -n 3 -- paper/generated/; git diff 55d1ee3 86fbf13 -- paper/main.tex | head -60
+a989831 paper assets: regenerate with strict mode after E2b recovery and E2c chain
+fa1e74e paper: regenerate assets after E1c
+34d6bcf paper assets: rank 1 = most accurate in CD; split stats table; add rank/Friedman/CD macros
+diff --git a/paper/main.tex b/paper/main.tex
+index 903da90..c730a28 100644
+--- a/paper/main.tex
++++ b/paper/main.tex
+@@ -64,7 +64,7 @@ seeds and then compared per dataset.
+ MOMENT-large~\cite{goswami2024moment}, Chronos-Bolt-base~\cite{ansari2024chronosbolt}, and
+ UniShape~\cite{liu2026unishape}. For each we train a linear probe on frozen features, a classification
+ head on a frozen backbone, LoRA adapters~\cite{hu2022lora}, and the full network, and we fit
+-TabPFN~\cite{hollmann2025tabpfn} on the features of the fully fine-tuned network (all arms in
++TabPFN~\cite{hollmann2025tabpfn} on the features of the fully fine-tuned network (results for these arms in
+ Table~\ref{tab:main}, Appendix~\ref{app:main}). All trained arms share
+ one recipe fixed before any accuracy was observed: AdamW with weight decay 0.01, 10\% linear warm-up and
+ cosine decay; learning rate $10^{-3}$ for the head, $5\times10^{-4}$ for LoRA and $10^{-4}$ for full
+@@ -152,7 +152,7 @@ Chronos-Bolt by \numProbeRandChronosboltFullMean{}
+ (\numProbeRandUnishapeFullMean{}, $p=\numProbeRandUnishapeFullP$) the improvement is not distinguishable
+ from zero. Fine-tuning shows the same ordering. A Chronos-Bolt trained from scratch is
+ \numFtScratchChronosboltFullMean{} behind its fine-tuned counterpart and MOMENT-base
+-\numFtScratchMomentbaseFullMean{}. For MantisV2 the gap is \numFtScratchMantisFullMean{}
++\numFtScratchMomentbaseFullMean{}. A scratch-trained MantisV2 trails its fine-tuned counterpart by \numFtScratchMantisFullMean{}
+ \ci{\numFtScratchMantisFullCiLo}{\numFtScratchMantisFullCiHi}: small but significant.
+ 
+ The two models that gain least from pretraining, MantisV2 and UniShape, are the two whose random-weight
+@@ -191,6 +191,7 @@ of the five models.
+ \bibliographystyle{plainnat}
+ \bibliography{refs}
+ 
++\clearpage
+ \appendix
+ \section{All arms}\label{app:main}
+ \input{generated/tab_main}
+> build · mimo-v2.6-pro
+Now the table files (captions carry quantifier claims) and a check of the rendered bibliography:
+[0m$ [0mhead -40 paper/generated/tab_pretrain.tex paper/generated/tab_oracle.tex paper/generated/tab_stats_full.tex paper/generated/tab_main.tex
+==> paper/generated/tab_pretrain.tex <==
+% Generated by scripts/paper/make_assets.py -- do not edit by hand.
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Linear-probe and full fine-tune accuracy with full data. Probe gain is pretrained minus random-initialised backbone; fine-tune gain is full fine-tune minus the same architecture trained from scratch. Paired cells only; means over datasets. ``--'' marks an arm that does not exist for that model.}
+\label{tab:pretrain}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Linear probe} & \multicolumn{3}{c}{Full fine-tune} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Model & pre. & rand. & gain & FT & scratch & gain \\
+\midrule
+MantisV2 & 0.848 & 0.842 & +0.006 & 0.894 & 0.864 & +0.029 \\
+Moment-base & 0.825 & 0.776 & +0.049 & 0.858 & 0.791 & +0.068 \\
+Chronos-Bolt & 0.856 & 0.725 & +0.131 & 0.873 & 0.600 & +0.273 \\
+Moment-Large & 0.852 & 0.769 & +0.083 & 0.846 & -- & -- \\
+UniShape & 0.825 & 0.815 & +0.010 & 0.833 & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+==> paper/generated/tab_oracle.tex <==
+% Generated by scripts/paper/make_assets.py -- do not edit by hand.
+% Oracle = best of the six full-data grid configs on the held-out split (seed 0) minus the
+% seed-0 best training-free arm; at full data only settings trained on 100% of the training
+% pool count, never the settings trained on an inner 80% of it.
+% Percentile bootstrap 95% CI over datasets; W/T/L tie band +/-0.01.
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Oracle: the best of six learning-rate and training-length grid settings chosen on the held-out split itself (seed 0), minus the seed-0 best training-free arm. At full data only settings trained on 100\% of the training pool enter, never the settings trained on an inner 80\% of it. $\Delta$ is the mean per-dataset accuracy difference with a 95\% bootstrap CI; W/T/L counts datasets with $\Delta>0.01$, $|\Delta|\le0.01$, $\Delta<-0.01$. ``--'' marks a model and budget without grid cells.}
+\label{tab:oracle}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{5 per class} & \multicolumn{2}{c}{Full data} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Model & $\Delta$ [95\% CI] & W/T/L & $\Delta$ [95\% CI] & W/T/L \\
+\midrule
+MantisV2 & -0.035 [-0.080, +0.011] & 5/2/13 & -0.017 [-0.036, -0.002] & 4/5/11 \\
+Moment-base & -0.058 [-0.103, -0.014] & 5/2/13 & -0.039 [-0.068, -0.015] & 3/6/11 \\
+Chronos-Bolt & -0.063 [-0.106, -0.025] & 4/4/12 & -0.029 [-0.049, -0.011] & 3/7/10 \\
+Moment-Large & -0.045 [-0.088, 0.000] & 5/1/14 & -0.046 [-0.087, -0.013] & 2/6/12 \\
+UniShape & -0.050 [-0.097, -0.007] & 2/7/11 & -0.025 [-0.049, -0.006] & 4/6/10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+==> paper/generated/tab_stats_full.tex <==
+% Generated by scripts/paper/make_assets.py -- do not edit by hand.
+% Mean per-dataset differences (seeds averaged first), percentile bootstrap 95% CI
+% (10000 resamples over datasets), paired Wilcoxon signed-rank p (Holm-adjusted).
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Full fine-tuning against the two training-free baselines. $\Delta$ is the mean per-dataset accuracy difference (95\% bootstrap CI over datasets); $p$ is the paired two-sided Wilcoxon signed-rank test, Holm-adjusted over the 5 models $\times$ 2 references $\times$ 2 budgets family.}
+\label{tab:stats-full}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{vs RocketPFN} & \multicolumn{2}{c}{vs MR-Hydra} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Model & Budget & $\Delta$ [95\% CI] & $p$ & $\Delta$ [95\% CI] & $p$ \\
+\midrule
+MantisV2 & 5 per class & -0.035 [-0.063, -0.005] & 0.133 & -0.033 [-0.072, +0.005] & 0.185 \\
+MantisV2 & Full data & -0.022 [-0.047, -0.003] & 0.185 & -0.002 [-0.022, +0.019] & 0.679 \\
+\midrule
+Moment-base & 5 per class & -0.058 [-0.091, -0.024] & 0.075 & -0.056 [-0.095, -0.017] & 0.085 \\
+Moment-base & Full data & -0.057 [-0.087, -0.031] & 0.014 & -0.037 [-0.061, -0.013] & 0.075 \\
+\midrule
+Chronos-Bolt & 5 per class & -0.076 [-0.120, -0.042] & <0.001 & -0.074 [-0.118, -0.037] & 0.012 \\
+Chronos-Bolt & Full data & -0.043 [-0.063, -0.024] & 0.018 & -0.023 [-0.047, -0.005] & 0.139 \\
+\midrule
+Moment-Large & 5 per class & -0.080 [-0.125, -0.039] & 0.014 & -0.078 [-0.124, -0.034] & 0.018 \\
+Moment-Large & Full data & -0.070 [-0.114, -0.033] & 0.016 & -0.049 [-0.092, -0.018] & 0.063 \\
+\midrule
+UniShape & 5 per class & -0.069 [-0.122, -0.024] & 0.075 & -0.066 [-0.119, -0.020] & 0.139 \\
+UniShape & Full data & -0.083 [-0.117, -0.052] & 0.006 & -0.063 [-0.090, -0.041] & 0.006 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+==> paper/generated/tab_main.tex <==
+% Generated by scripts/paper/make_assets.py -- do not edit by hand.
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Mean accuracy on the held-out 30\% of the TRAIN split (exploratory) and mean accuracy difference vs.\ RocketPFN, at 5 examples per class and with the full training split. Average over seeds, then datasets ($n=20$ datasets at 5 per class, $n=20$ with full data).}
+\label{tab:main}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{5 per class} & \multicolumn{2}{c}{Full data} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Arm & Acc. & $\Delta$ & Acc. & $\Delta$ \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{MantisV2}} \\
+probe & 0.696 & -0.074 & 0.848 & -0.068 \\
+head & 0.682 & -0.088 & 0.809 & -0.107 \\
+LoRA & 0.729 & -0.041 & 0.873 & -0.043 \\
+full & 0.735 & -0.035 & 0.894 & -0.022 \\
+FT-TabPFN & 0.737 & -0.033 & 0.892 & -0.024 \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Moment-base}} \\
+probe & 0.687 & -0.083 & 0.825 & -0.091 \\
+head & 0.615 & -0.156 & 0.695 & -0.221 \\
+LoRA & 0.712 & -0.058 & 0.843 & -0.073 \\
+full & 0.712 & -0.058 & 0.858 & -0.057 \\
+FT-TabPFN & 0.711 & -0.060 & 0.859 & -0.057 \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Chronos-Bolt}} \\
+probe & 0.709 & -0.062 & 0.856 & -0.059 \\
+head & 0.669 & -0.101 & 0.776 & -0.140 \\
+LoRA & 0.710 & -0.060 & 0.862 & -0.054 \\
+full & 0.694 & -0.076 & 0.873 & -0.043 \\
+FT-TabPFN & 0.697 & -0.073 & 0.876 & -0.040 \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Moment-Large}} \\
+probe & 0.695 & -0.075 & 0.852 & -0.064 \\
+head & 0.638 & -0.133 & 0.704 & -0.212 \\
+LoRA & 0.708 & -0.062 & 0.847 & -0.069 \\
+full & 0.690 & -0.080 & 0.846 & -0.070 \\
+FT-TabPFN & 0.698 & -0.072 & 0.846 & -0.069 \\
+[0m$ [0mcd /tmp/paperbuild_r4 && pdftotext main.pdf - | grep -niE 'TODO|FIXME|XXX|editorial|note:' | head; pdftotext -f 5 -l 6 main.pdf - | grep -cE '^\[[0-9]+\]'; pdftotext -f 5 -l 6 main.pdf - | grep -E '^\[[0-9]+\]' | sed -E 's/^\[([0-9]+)\].*/\1/' | tr '\n' ' '
+18
+1 2 3 4 5 6 7 8 9 10 11 12 13 14 16 17 18 19
+> build · mimo-v2.6-pro
+Final verification pass — `refs.bib` fields (editorial-note check) and a scan of the rendered bibliography:
+[0m$ [0mgrep -oE '^[[:space:]]*[a-zA-Z]+[[:space:]]*=' paper/refs.bib | sort | uniq -c | sort -rn; echo ===; grep -cE '^@' paper/refs.bib
+8   year    =
+      8   title   =
+      8   journal =
+      8   author  =
+      7   year      =
+      7   volume  =
+      7   title     =
+      7   pages   =
+      7   number  =
+      7   doi     =
+      7   booktitle =
+      7   author    =
+      5   year          =
+      5   title         =
+      5   primaryClass  =
+      5   eprint        =
+      5   author        =
+      5   archivePrefix =
+      1   year         =
+      1   url     =
+      1   title        =
+      1   series    =
+      1   pages     =
+      1   howpublished =
+      1   doi       =
+      1   author       =
+===
+21
+[0m$ [0mcd /tmp/paperbuild_r4 && pdftotext -f 5 -l 6 main.pdf - | grep -iE 'to appear|submitted|under review|anonymous|preprint note|editorial|draft' | head; pdftotext -f 2 -l 2 main.pdf - | grep -E 'TabPFN v2.5|10 groups|aeon 1.6.0' 
+ridge head of aeon 1.6.0 at its defaults, and RocketPFN [17] with its published recipe (10 groups of 1,000
+kernels, TabPFN v2.5, 8 estimators). Differences are paired by dataset. We report means with 95% bootstrap
+> build · mimo-v2.6-pro
+All checks are complete. Writing the review file:
+[0m← [0mWrite experiments/reviews/paper_r4.md
+Created file successfully: experiments/reviews/paper_r4.md
+> build · mimo-v2.6-pro
+BUILD: body 4 pages before References (body ends with §5 Limitations on p.4; References p.5–6, [1]–[19]; appendix `tab_main` p.7; total PDF 7 pages); LaTeX errors 0 (`^!` count 0); undefined refs/cites/`\num` macros 0; overfull boxes 0 (none > 5 pt; underfull 0); no editorial note prints from `refs.bib` (21 entries, no `note`/`annote`/comment fields). Build: fresh `/tmp/paperbuild_r4`, fix3 §3 workarounds (`/tmp/texdeps`: tectonic-bundle `booktabs` + hyperref deps, system hyperref 7.00n, `xcolor` stub), `pdflatex → bibtex → pdflatex ×2` (`latexmk` absent).
+
+FACTS: 28 checked; wrong: none. (Changed sentences 10/10 true vs `citation_check_r4.md` + `baseline_configs.md` — MR-Hydra wording is honest with a disclosure gap: `n_jobs`/per-seed `random_state` overrides and the by-hand re-implementation unstated; quantifier re-check 18/18 true vs `paper/generated/*.tex` + `provenance.md`, incl. ranks/CD re-verified at current assets @ a989831. R3 items: R10/R11/R12 fixed; NEW ISSUES 2–3 fixed; NEW ISSUE 1 partially (appendix on own page, `tab_main` still floats above "A All arms"); R14 mitigated by superseding note only.)
+
+REVIEW counts by severity: 5 ranked rejection reasons (3 major, 2 minor) + 6 additional items (0 major, 6 minor) = 11 items: **3 major, 8 minor**. Full detail in `experiments/reviews/paper_r4.md`.
