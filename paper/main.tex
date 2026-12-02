@@ -3,7 +3,6 @@
 \usepackage{booktabs,graphicx,amsmath,xcolor}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[hidelinks]{hyperref}
-\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 \newcommand{\ci}[2]{$[#1,\,#2]$}
 \input{generated/numbers}
 
@@ -22,8 +21,8 @@ datasets, scored on held-out training data, we fine-tune five public models
 (MantisV2, MOMENT-base, MOMENT-large, Chronos-Bolt, UniShape) with five
 labels per class and with full training data, and compare them with MultiRocket-Hydra and RocketPFN.
 No model is more accurate than RocketPFN at either budget; four of the five are significantly less
-accurate than RocketPFN with full data. A learning-rate and length sweep scored on the evaluation data, an upper bound
-on what choosing among its settings can achieve, does not change this. Two controls, the same architecture trained from
+accurate than RocketPFN with full data. A learning-rate and length sweep scored on the evaluation
+data --- an upper bound on what hyperparameter selection could achieve --- does not close the gap. Two controls, the same architecture trained from
 scratch and the same architecture with random frozen weights, show that the value of pretraining
 differs sharply between models. On frozen features it is large for Chronos-Bolt and MOMENT and
 not significantly greater than zero for MantisV2 and UniShape, whose random-weight features are already the
@@ -78,8 +77,9 @@ architecture from random initialisation with the full-training recipe (MantisV2,
 Chronos-Bolt). The \emph{random-probe} control fits the linear probe on the same architecture with
 random, frozen weights (all five models).
 
-\paragraph{Baselines and statistics.} MultiRocket-Hydra (MR-Hydra)~\cite{dempster2023hydra,tan2022multirocket}, with the feature construction and ridge head of aeon 1.6.0 at its defaults (re-assembled from aeon's transformers; only threading and per-seed kernel seeds differ), and
-RocketPFN~\cite{orourke2026rocketpfn} with its published recipe (10 groups of 1{,}000 kernels, TabPFN~v2.5, 8 estimators). Differences are paired by
+\paragraph{Baselines and statistics.} MultiRocket-Hydra (MR-Hydra)~\cite{dempster2023hydra,tan2022multirocket} at the defaults of aeon
+1.6.0, and RocketPFN~\cite{orourke2026rocketpfn} with its published recipe (10 groups of 1{,}000
+kernels, TabPFN~v2.5, 8 estimators). Differences are paired by
 dataset. We report means with 95\% bootstrap intervals over datasets (10{,}000 resamples) and Wilcoxon
 signed-rank tests, two-sided for comparisons with the baselines and one-sided for the pretraining
 controls, Holm-corrected within each family. Claims of a difference rest on the corrected test; the
@@ -100,7 +100,9 @@ significantly worse after correction. MantisV2 is the closest: \numFullStatManti
 \numFullStatMantisFullMrhydraMean{}
 \ci{\numFullStatMantisFullMrhydraCiLo}{\numFullStatMantisFullMrhydraCiHi} against MR-Hydra. Its
 interval against RocketPFN excludes zero, but the corrected test separates MantisV2 from neither
-baseline; its mean gap to RocketPFN is about two points.
+baseline; its mean gap to RocketPFN is about two points. At five labels per class the pattern is the
+same: all five models trail both baselines, and the mean gaps are at least as large
+(Table~\ref{tab:stats-full}).
 
 \input{generated/tab_stats_full}
 
@@ -136,7 +138,7 @@ the full fine-tune, and kept, per dataset, the setting with the best accuracy \e
 split}. Every setting that enters the oracle is trained on all training data of its budget (full-data
 settings first fitted on an inner 80\% split were retrained on 100\%), and the sweep uses one seed;
 choosing the maximum of six noisy scores biases the oracle upwards, in the foundation models' favour.
-No rule for choosing among these six settings can exceed it. It still trails the best baseline (both at seed 0) for every model at both budgets
+No rule for choosing among these six settings can exceed it. It still trails the best baseline for every model at both budgets (here comparing at seed 0)
 (Table~\ref{tab:oracle}), and with full data the interval excludes zero for all five. For the best model,
 MantisV2 with full data, the gap is \numOracleMantisFullMean{}
 \ci{\numOracleMantisFullCiLo}{\numOracleMantisFullCiHi}, with \numOracleMantisFullWins{} wins in
@@ -189,7 +191,7 @@ well-tuned supervised baselines.
 Twenty datasets give limited power. Every claimed accuracy difference between arms rests on the Holm-corrected
 tests, the rank comparisons rest on the Friedman and Nemenyi tests, and the intervals report effect sizes.
 Where we report a difference that is not significant we do not claim equivalence, and a non-significant result is not evidence of no difference: in an exploratory analysis
-(Appendix~\ref{app:equiv}) of six comparisons at a two-point margin, the bootstrap TOST is
+(Appendix~\ref{app:equiv}) of six comparisons at a margin of $\delta = 0.02$, the bootstrap TOST is
 equivalent in \numEquivCountBootstrapDTwo{} of the six and the signed-rank TOST in \numEquivCountSignedRankDTwo{}, and the
 minimum detectable effect at 80\% power is \numEquivMdeSmallest{} to \numEquivMdeLargest{}.
 Scores come from a held-out part of the training split; the official test splits are reserved for a
@@ -200,6 +202,14 @@ the MR-Hydra arm matches aeon's \texttt{MultiRocketHydraClassifier} predictions 
 seeds, and no official RocketPFN code exists to compare against. Only two ROCKET-family classifiers are
 tested; we make no claim about MiniRocket or MultiRocket alone, about multivariate data, or about the causes
 of the pretraining differences.
+
+\section{Summary}
+
+On \numNDatasets{} UCR datasets, no fine-tuning recipe closes the gap to the strongest random-feature
+baselines. The value of pretraining splits sharply by model: large for Chronos-Bolt and MOMENT, near
+zero for MantisV2 and UniShape, whose random-weight features are already the strongest of the five. A
+practitioner with labelled time series should try a ROCKET-family classifier before investing in
+foundation-model fine-tuning.
 
 \section{Reproducibility}
 
@@ -232,6 +242,10 @@ dimensions per channel) for MantisV2; mean-pooled patch tokens for MOMENT and Ch
 (128 dimensions per channel) for UniShape. The trained head is LayerNorm and a linear layer for MantisV2, dropout
 and a linear layer for MOMENT, a linear layer for Chronos-Bolt, and a two-layer perceptron with batch
 normalisation for UniShape.
+\paragraph{Baselines.} MR-Hydra uses the feature construction and ridge head of aeon 1.6.0 at its
+defaults, re-assembled from aeon's \texttt{MultiRocketTransformer} and \texttt{HydraTransformer};
+only threading and per-seed kernel seeds differ from the upstream
+\texttt{MultiRocketHydraClassifier}.
 \paragraph{Training recipe.} The recipe constants are defined in \texttt{tor/signal/recipe.py} and used by
 \texttt{tor/train.py}; training runs a fixed number of epochs with no early stopping. All runs behind this paper used RTX 2080 Ti
 GPUs.
