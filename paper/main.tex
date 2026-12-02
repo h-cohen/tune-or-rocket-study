@@ -23,7 +23,7 @@ datasets, scored on held-out training data, we fine-tune five public models
 labels per class and with full training data, and compare them with MultiRocket-Hydra and RocketPFN.
 No model is more accurate than RocketPFN at either budget; four of the five are significantly less
 accurate than RocketPFN with full data. A learning-rate and length sweep scored on the evaluation data, an upper bound
-on what tuning can achieve, does not change this. Two controls, the same architecture trained from
+on what choosing among its settings can achieve, does not change this. Two controls, the same architecture trained from
 scratch and the same architecture with random frozen weights, show that the value of pretraining
 differs sharply between models. On frozen features it is large for Chronos-Bolt and MOMENT and
 indistinguishable from zero for MantisV2 and UniShape, whose random-weight features are already the
@@ -58,15 +58,16 @@ if every class has at least eight training examples after the split below, stopp
 \numNDatasets{}. The official test splits are held back for a later preregistered study. Each
 method is trained on a stratified 70\% of the official training split and evaluated on the remaining
 30\%; the split is fixed per dataset. Two label budgets are drawn from the 70\%: five examples per
-class, and all of it. Every arm we report is run with \numNSeeds{} seeds; the tuning sweep below uses one. Accuracies are averaged over
+class, and all of the 70\%. Every arm we report is run with \numNSeeds{} seeds; the tuning sweep below uses one. Accuracies are averaged over
 seeds and then compared per dataset.
 
 \paragraph{Foundation models.} MantisV2~\cite{feofanov2026mantisv2}, MOMENT-base and
 MOMENT-large~\cite{goswami2024moment}, Chronos-Bolt-base~\cite{ansari2024chronosbolt}, and
-UniShape~\cite{liu2026unishape}. For each we train a linear probe on frozen features, a classification
-head on a frozen backbone, LoRA adapters~\cite{hu2022lora}, and the full network, and we fit
+UniShape~\cite{liu2026unishape}. For each we fit a linear probe (a standardised-feature logistic regression on
+the frozen backbone's features, no gradient training), train a classification
+head on the frozen backbone, train LoRA adapters~\cite{hu2022lora} or the full network, and we fit
 TabPFN~\cite{hollmann2025tabpfn} on the features of the fully fine-tuned network (results for these arms in
-Table~\ref{tab:main}, Appendix~\ref{app:main}). The probe, head, LoRA and full-training arms and the scratch control share
+Table~\ref{tab:main}; checkpoints and per-model heads in Appendix~\ref{app:details}). The head, LoRA and full-training arms and the scratch control share
 one recipe fixed before any accuracy was observed: AdamW with weight decay 0.01, 10\% linear warm-up and
 cosine decay; learning rate $10^{-3}$ for the head, $5\times10^{-4}$ for LoRA and $10^{-4}$ for full
 training; $\min(100,\max(10,\lceil 500/s\rceil))$ epochs for $s$ steps per epoch. The final epoch is
@@ -135,7 +136,7 @@ the full fine-tune, and kept, per dataset, the setting with the best accuracy \e
 split}. Every setting that enters the oracle is trained on all training data of its budget (full-data
 settings first fitted on an inner 80\% split were retrained on 100\%), and the sweep uses one seed;
 choosing the maximum of six noisy scores biases the oracle upwards, in the foundation models' favour.
-No selection rule that does not see the evaluation split can exceed it. It still trails the best baseline for every model at both budgets
+No rule for choosing among these six settings can exceed it. It still trails the best baseline (both at seed 0) for every model at both budgets
 (Table~\ref{tab:oracle}), and with full data the interval excludes zero for all five. For the best model,
 MantisV2 with full data, the gap is \numOracleMantisFullMean{}
 \ci{\numOracleMantisFullCiLo}{\numOracleMantisFullCiHi}, with \numOracleMantisFullWins{} wins in
@@ -158,8 +159,8 @@ from zero. Fine-tuning shows the same ordering. A Chronos-Bolt trained from scra
 The two models that gain least from pretraining, MantisV2 and UniShape, are the two whose random-weight
 features are strongest (Table~\ref{tab:pretrain}). For them the architecture, not the pretrained
 weights, carries most of the representation. Random weights alone do not explain the result, however.
-Averaged over models, a linear probe on a randomly initialised foundation model trails MR-Hydra by
-\numRandomProbeMinusMrhydraMean{}. As a random feature map, a stack of random convolutions is far
+Averaged over the five models and both budgets, the accuracy of a linear probe on a randomly initialised
+foundation model minus that of MR-Hydra is \numRandomProbeMinusMrhydraMean{}. As a random feature map, a stack of random convolutions is far
 better than a random transformer.
 
 \input{generated/tab_pretrain}
@@ -174,7 +175,7 @@ no GPU (shared host, so an upper bound).
 Two recent studies apply the random-weight control to frozen time-series foundation models, on the UEA
 multivariate archive~\cite{isiacik2026random} and on large MONSTER datasets~\cite{jain2026bigmodels}.
 The first finds pretraining gains of 1.4--5.2 points (2.6 on average, with only one model significant after
-correction), consistent in direction with our probe results for MantisV2 and UniShape but not for MOMENT; the second finds larger gains for its
+correction), comparable to ours for MantisV2 and UniShape and below our gains for MOMENT-large and Chronos-Bolt; the second finds larger gains for its
 frozen forecasters (up to 23 points; its two forecasters include Chronos-Bolt), in line with ours for Chronos-Bolt, yet their frozen
 representations still lose to the strongest non-pretrained baseline in most settings. We add full fine-tuning, a from-scratch
 control, a low-label regime, an oracle bound on tuning, and RocketPFN as the reference.
@@ -184,7 +185,7 @@ well-tuned supervised baselines.
 
 \section{Limitations}
 
-Twenty datasets give limited power; the corrected tests carry our claims and the intervals show their size.
+Twenty datasets give limited power; all claims rest on the Holm-corrected tests, and the intervals report effect sizes.
 Where we report no detectable difference we do not claim equivalence: in an exploratory analysis
 (Appendix~\ref{app:equiv}) of six comparisons at a two-point margin, the bootstrap TOST is
 equivalent in \numEquivCountBootstrapDTwo{} and the signed-rank TOST in \numEquivCountSignedRankDTwo{}, and the
@@ -214,4 +215,21 @@ the repository accompanying this paper, \url{https://github.com/h-cohen/tune-or-
 
 \section{Equivalence and power}\label{app:equiv}
 \input{generated/tab_equiv}
+
+\section{Setup details}\label{app:details}
+\paragraph{Datasets.} Car, TwoPatterns, DistalPhalanxOutlineAgeGroup, ElectricDevices, Lightning2,
+SemgHandGenderCh2, UWaveGestureLibraryAll, ToeSegmentation2, HandOutlines, FreezerRegularTrain, TwoLeadECG,
+GunPointAgeSpan, ScreenType, UWaveGestureLibraryX, UWaveGestureLibraryZ, MiddlePhalanxOutlineAgeGroup,
+GunPoint, MixedShapesRegularTrain, SemgHandSubjectCh2, WormsTwoClass.
+\paragraph{Checkpoints.} MantisV2: \texttt{paris-noah/MantisV2}; MOMENT: \texttt{AutonLab/MOMENT-1-base} and
+\texttt{-large}; Chronos-Bolt: \texttt{amazon/chronos-bolt-base}; UniShape: the authors' public code
+(\texttt{qianlima-lab/UniShape}, commit \texttt{78d3265}).
+\paragraph{Features and heads.} The probe and the head arm use the same frozen features: the class token (256
+dimensions per channel) for MantisV2; mean-pooled patch tokens for MOMENT and Chronos-Bolt; the class token
+(128 dimensions per channel) for UniShape. The trained head is LayerNorm and a linear layer for MantisV2, dropout
+and a linear layer for MOMENT, a linear layer for Chronos-Bolt, and a two-layer perceptron with batch
+normalisation for UniShape.
+\paragraph{Training recipe.} The recipe constants are defined in \texttt{tor/signal/recipe.py} and used by
+\texttt{tor/train.py}; training runs a fixed number of epochs with no early stopping. Runs used RTX 2080 Ti GPUs, and a
+few cells used an RTX A6000.
 \end{document}
