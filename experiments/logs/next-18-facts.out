@@ -1,0 +1,89 @@
+[0m
+> build · mimo-v2.6-flash
+[0m✱ [0mGlob "**/*probe*" [90m3 matches[0m
+[0m✱ [0mGrep "probe|frozen" [90m60 matches[0m
+[0m✱ [0mGlob "splits/pilot/*" [90m21 matches[0m
+> build · mimo-v2.6-flash
+[0m✱ [0mGlob "tor/**/*.py" [90m40 matches[0m
+[0m✱ [0mGrep ""head"|mode == .head|head mode" [90m60 matches[0m
+> build · mimo-v2.6-flash
+[0m→ [0mRead splits/pilot/datasets.json 
+[0m✱ [0mGrep "probe" [90min tor/signal · 77 matches[0m
+> build · mimo-v2.6-flash
+[0m→ [0mRead tor/signal/pilot.py 
+> build · mimo-v2.6-flash
+[0m✱ [0mGrep "MODELS|MODELS_E2|MODELS_E3|MODELS_E2B" [90min tor/signal/signal2.py · 24 matches[0m
+[0m✱ [0mGrep "def _embed|def _predict|embed" [90min tor/signal/run.py · 6 matches[0m
+> build · mimo-v2.6-flash
+[0m→ [0mRead tor/signal/recipe.py 
+[0m✱ [0mGrep "HF_ID|hf_id|checkpoint|from_pretrained|MODEL_ID|repo" [90min tor/models · 100 matches[0m
+> build · mimo-v2.6-flash
+[0m✱ [0mGrep "hf_repo|def embed|def classifier|mode == "head"|head =|LayerNorm|pool" [90min tor/models/unishape.py · 11 matches[0m
+[0m✱ [0mGrep "gpu_model|nvidia-smi|name" [90min tor/cost.py · 9 matches[0m
+[0m✱ [0mGrep "CrossEntropy|def train_epochs|warmup|cosine|early|Recipe|criterion|weight_decay" [90min tor/train.py · 13 matches[0m
+> build · mimo-v2.6-flash
+[0m→ [0mRead tor/models/mantis.py [90m[offset=170, limit=120][0m
+[0m→ [0mRead tor/models/moment.py [90m[offset=240, limit=120][0m
+> build · mimo-v2.6-flash
+[0m→ [0mRead tor/models/moment.py [90m[limit=160][0m
+[0m✱ [0mGrep "def embed|class .*Classifier|def forward|head|mean|norm" [90min tor/models/mantis.py · 16 matches[0m
+> build · mimo-v2.6-flash
+[0m→ [0mRead tor/models/mantis.py [90m[limit=115, offset=40][0m
+[0m✱ [0mGrep "def embed|class Chronos.*Classifier|self.head|def features|mean|max|LayerNorm|Linear|def classifier|mode == "head"" [90min tor/models/chronos.py · 17 matches[0m
+> build · mimo-v2.6-flash
+[0m→ [0mRead tor/models/unishape.py [90m[limit=220, offset=280][0m
+[0m→ [0mRead tor/models/chronos.py [90m[limit=150, offset=85][0m
+> build · mimo-v2.6-flash
+[0m→ [0mRead tor/train.py [90m[limit=85, offset=118][0m
+[0m✱ [0mGrep "gpu|cost" [90min tor/runlog.py · 3 matches[0m
+> build · mimo-v2.6-flash
+[0m✱ [0mGrep "gpu_model|get_device_name" [90min tor/cost.py · 2 matches[0m
+[0m$ [0mls -la experiments/reviews/ | head -n 30; ls runs/ 2>/dev/null | head
+total 380
+drwxrwxr-x 2 hadar hadar  4096 Dec  2 04:21 .
+drwxrwxr-x 9 hadar hadar  4096 Dec  1 00:44 ..
+-rw-rw-r-- 1 hadar hadar  7920 Dec  1 21:57 citation_check_r4.md
+-rw-rw-r-- 1 hadar hadar 10706 Nov 26 23:05 oom-accum_impl.md
+-rw-rw-r-- 1 hadar hadar 10613 Dec  1 21:41 paper-assets_fix3.md
+-rw-rw-r-- 1 hadar hadar  4670 Nov 26 18:49 paper-assets_r1.md
+-rw-rw-r-- 1 hadar hadar   921 Nov 26 19:38 paper-assets_r2.md
+-rw-rw-r-- 1 hadar hadar  1138 Nov 27 07:27 paper-assets_r3.md
+-rw-rw-r-- 1 hadar hadar 16300 Nov 27 16:18 paper_r1.md
+-rw-rw-r-- 1 hadar hadar 17077 Dec  1 02:42 paper_r2.md
+-rw-rw-r-- 1 hadar hadar  9429 Dec  1 21:20 paper_r3.md
+-rw-rw-r-- 1 hadar hadar 19381 Dec  1 22:22 paper_r4.md
+-rw-rw-r-- 1 hadar hadar 12454 Dec  2 01:31 paper_r5.md
+-rw-rw-r-- 1 hadar hadar  4889 Dec  2 01:48 paper_r6.md
+-rw-rw-r-- 1 hadar hadar  2356 Dec  2 01:53 paper_r7.md
+-rw-rw-r-- 1 hadar hadar 14190 Dec  2 04:21 paper_r8.md
+-rw-rw-r-- 1 hadar hadar   929 Nov 24 23:35 phase1-pilot_final_fix1.md
+-rw-rw-r-- 1 hadar hadar   375 Nov 24 23:27 phase1-pilot_final_r1.md
+-rw-rw-r-- 1 hadar hadar    65 Nov 24 23:42 phase1-pilot_final_r2.md
+-rw-rw-r-- 1 hadar hadar    65 Nov 24 22:02 phase1-pilot_r1.md
+-rw-rw-r-- 1 hadar hadar   216 Nov 24 22:14 phase1-pilot_r2.md
+-rw-rw-r-- 1 hadar hadar   252 Nov 24 22:30 phase1-pilot_r3.md
+-rw-rw-r-- 1 hadar hadar   315 Nov 24 22:42 phase1-pilot_r4.md
+-rw-rw-r-- 1 hadar hadar    65 Nov 24 22:51 phase1-pilot_r5.md
+-rw-rw-r-- 1 hadar hadar   487 Nov 24 23:04 phase1-pilot_r6.md
+-rw-rw-r-- 1 hadar hadar    45 Nov 24 23:21 phase1-pilot_r7.md
+-rw-rw-r-- 1 hadar hadar  1915 Nov 24 21:59 phase1-pilot_task1_impl.md
+-rw-rw-r-- 1 hadar hadar  2254 Nov 24 22:10 phase1-pilot_task2_impl.md
+-rw-rw-r-- 1 hadar hadar  4059 Nov 24 22:26 phase1-pilot_task3_impl.md
+runlog.jsonl
+> build · mimo-v2.6-flash
+[0m$ [0mhead -n 1 runs/runlog.jsonl | tr ',' '\n' | grep -m3 -i 'gpu'
+(no output)
+> build · mimo-v2.6-flash
+[0m$ [0mgrep -o '"gpu_model": *"[^"]*"' runs/runlog.jsonl | sort | uniq -c
+7205 "gpu_model": "NVIDIA GeForce RTX 2080 Ti"
+     52 "gpu_model": "NVIDIA RTX A6000"
+> build · mimo-v2.6-flash
+[0m→ [0mRead tor/models/chronos.py [90m[limit=18, offset=258][0m
+[0m✱ [0mGrep "COMMIT =|_D =|_MIN_LEN =|_UNIT =" [90min tor/models/unishape.py · 4 matches[0m
+> build · mimo-v2.6-flash
+[0m→ [0mRead tor/models/mantis.py [90m[limit=39][0m
+> build · mimo-v2.6-flash
+[0m← [0mWrite experiments/reviews/facts_probe_head.md
+Created file successfully: experiments/reviews/facts_probe_head.md
+> build · mimo-v2.6-flash
+experiments/reviews/facts_probe_head.md

@@ -1,0 +1,545 @@
+[0m
+> build · mimo-v2.6-pro
+[0m✱ [0mGrep "xcolor|stub|no-op" [90min experiments/reviews/paper-assets_fix3.md · 2 matches[0m
+[0m$ [0mls advisor/ paper/generated/ 2>/dev/null; wc -l advisor/advisor_note.tex
+advisor/:
+advisor_note.tex
+
+paper/generated/:
+fig_cd.pdf
+fig_cost.pdf
+fig_delta.pdf
+numbers.tex
+provenance.md
+tab_equiv.tex
+tab_main.tex
+tab_oracle.tex
+tab_pretrain.tex
+tab_stats_bestfm.tex
+tab_stats_full.tex
+tab_stats_pretrain.tex
+93 advisor/advisor_note.tex
+> build · mimo-v2.6-pro
+[0m✱ [0mGrep "section 3|^## 3|^### 3|texmf|stub" [90min experiments/reviews/paper-assets_fix3.md · 2 matches[0m
+[0m$ [0msed -n '55,110p' experiments/reviews/paper-assets_fix3.md
+## 2. The three r3 minors
+
+1. `paper/generated/provenance.md` "failed cells ... excluded per cell" is gone. `cells_frame` now
+   records, per failed config, whether a sibling config (same dataset/budget/model/arm/seed, only
+   `grad_ckpt` flipped) has an `ok` record. The text is derived from those counts:
+   67 failed attempts, 67 recovered by a sibling config, 0 leave a missing cell. This is also more
+   accurate than the reviewer's premise: 53 are OOM `grad_ckpt=False` attempts recovered by a
+   gradient-checkpointed retry, and 14 are `grad_ckpt=True` HandOutlines attempts whose
+   non-checkpointed sibling succeeded. The UniShape block says the same and "Missing cells: None"
+   is unchanged.
+2. `\numRocketpfnCpuCoreHours` removed (not used in `paper/main.tex`): CPU core-hours are defined
+   only for the CPU-only MR-Hydra arm. Macro count 296 → 295, no `--` macros.
+3. `FM_ARMS` removed from `scripts/paper/make_assets.py` (dead since R1; `tab_main` uses
+   `MAIN_ARMS`, the best-FM series uses `WTL_ARMS`).
+
+## 3. Build
+
+`latexmk` is **not installed** on this host (`/usr/bin/latexmk` absent). `pdflatex` exists, but the
+system TeX tree is `texlive-latex-base` only: `booktabs.sty`, `xcolor.sty` and hyperref's
+`pdftexcmds.sty` / `infwarerr.sty` are missing, and nothing may be installed. A faithful build was
+still possible without installing anything: a cached tectonic bundle on the host
+(`~/.cache/tectonic/bundles/data/…`, read-only) supplies the real `booktabs.sty` and hyperref's
+dependency chain; the system hyperref 7.00n is kept (the bundle's hyperref mismatches the system
+`hpdftex.def`), and only `xcolor.sty` is a no-op stub, which affects just the three `\todo` colour
+markers (text unchanged). Build in `/tmp/paperbuild2` (`pdflatex` → `bibtex` → `pdflatex` ×2);
+`paper/main.tex`, `paper/refs.bib` and `paper/generated/` untouched.
+
+- **Body:** 4 pages (pages 1–4, ending with Section 5, Limitations); `References` starts on
+  page 5; total PDF 6 pages.
+- **LaTeX errors:** none (`^!` count 0). No undefined `\num...` macros, no undefined citations.
+- **Undefined references:** 1 — `\ref{tab:stats}` (`paper/main.tex:81`) has no matching label; the
+  generated tables define `tab:stats-full`, `tab:stats-bestfm`, `tab:stats-pretrain`,
+  `tab:stats-oracle`. The fix is `tab:stats-full` (not applied: `main.tex` is off-limits in this task).
+- **Overfull boxes:** 0, so none >5 pt.
+
+Because `latexmk` is missing, `latexmk -pdf -interaction=nonstopmode main.tex` could not be run
+verbatim; the numbers above come from the equivalent `pdflatex`/`bibtex` sequence. No PDF was
+committed (the build tree is outside the repo).
+
+## 4. Critical-difference data and the 20-dataset selection
+
+`fig_cd.pdf` data, recomputed from `_cd_panel(cells, budget)` (seed-mean accuracy per dataset,
+ranks per dataset, average over the 20 common datasets; k = 7 methods, N = 20; α = 0.05, Nemenyi
+CD via the studentized range):
+
+**5 per class** — CD = 2.014, Friedman p = 0.00167
+
+| method | avg rank |
+|---|---|
+| Chronos-Bolt | 2.875 |
+| MOMENT-base | 3.400 |
+| MOMENT-large | 3.400 |
+| MantisV2 | 3.775 |
+| UniShape | 4.200 |
+| MR-Hydra | 5.125 |
+| RocketPFN | 5.225 |
+> build · mimo-v2.6-pro
+[0m$ [0msed -n '1,40p' advisor/advisor_note.tex
+\documentclass[10pt]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{booktabs,amsmath,xcolor,enumitem}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\ci}[2]{$[#1,\,#2]$}
+\input{../paper/generated/numbers}
+\setlist{nosep,leftmargin=1.3em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\pagestyle{empty}
+\renewcommand{\section}[1]{\par\vspace{6pt}{\normalsize\bfseries\color{black!70!blue}#1}\par\vspace{1pt}}
+
+\begin{document}
+
+{\large\bfseries Do fine-tuned time-series foundation models beat ROCKET?}\\
+{\small Research summary for discussion \hfill Hadar Cohen \hfill December 2026}
+\vspace{2pt}\hrule
+
+\section{The problem}
+Random-convolution classifiers of the ROCKET family (here MultiRocket-Hydra, and RocketPFN, which puts a tabular
+foundation model on ROCKET features) need no gradient training and remain among the most accurate time-series
+classifiers. Time-series foundation models (MantisV2, MOMENT, Chronos-Bolt, UniShape) are promoted as pretrained
+starting points to fine-tune per task. Whether that route actually beats a strong training-free baseline for
+classification, with few or many labels, and \emph{how much of the foundation model's accuracy comes from
+pretraining} rather than from its architecture, is not settled.
+
+\section{The concept}
+A controlled comparison with one recipe fixed before any accuracy was seen: five public models, two label budgets (five
+labels per class, full training data), \numNSeeds{} seeds, on \numNDatasets{} UCR datasets chosen by a frozen
+hash rule and scored on a held-out 30\% of the training split (official test splits untouched, reserved for a
+confirmatory study). Beyond accuracy it adds three things that make the result interpretable: (i) an
+\emph{oracle tuning bound} (learning-rate and length sweep scored on the evaluation split, a deliberate upper
+bound on choosing among the six swept settings), (ii) two pretraining controls, the \emph{same architecture trained from scratch} and the
+\emph{same architecture with random frozen weights}, and (iii) measured cost.
+
+\section{Results so far}
+\begin{itemize}
+\item \textbf{No foundation model beats RocketPFN} at either budget; all ten mean differences are negative.
+With full data four of five are significantly worse after Holm correction; MantisV2 is the closest
+(\numFullStatMantisFullRocketpfnMean{} \ci{\numFullStatMantisFullRocketpfnCiLo}{\numFullStatMantisFullRocketpfnCiHi}
+[0m$ [0mgrep -rn "xcolor" experiments/reviews/paper-assets_fix3.md | head; ls /tmp/paperbuild2 2>/dev/null | head; find /tmp/opencode /tmp -maxdepth 3 -name "xcolor.sty" 2>/dev/null | head
+73:system TeX tree is `texlive-latex-base` only: `booktabs.sty`, `xcolor.sty` and hyperref's
+78:`hpdftex.def`), and only `xcolor.sty` is a no-op stub, which affects just the three `\todo` colour
+bib.log
+generated
+main.aux
+main.bbl
+main.blg
+main.log
+main.out
+main.pdf
+main.tex
+p1.log
+/tmp/opencode/paper_r6_build/xcolor.sty
+/tmp/opencode/paperbuild_r7/sty/xcolor.sty
+/tmp/opencode/advisor_build/advisor/xcolor.sty
+/tmp/opencode/paperbuild/xcolor.sty
+/tmp/opencode/build19/paper/xcolor.sty
+/tmp/opencode/next20_advisor/advisor/xcolor.sty
+/tmp/opencode/paperbuild_r8/sty/xcolor.sty
+/tmp/opencode/arxiv_test/xcolor.sty
+/tmp/paperbuild-release/texmf/xcolor.sty
+/tmp/paperbuild-release/sty/xcolor.sty
+> build · mimo-v2.6-pro
+[0m$ [0mkpsewhich xcolor.sty booktabs.sty enumitem.sty hyperref.sty geometry.sty amsmath.sty; echo ---; cat /tmp/opencode/paperbuild/xcolor.sty 2>/dev/null; echo ---; sed -n '40,93p' advisor/advisor_note.tex
+/home/hadar/texmf/tex/latex/booktabs/booktabs.sty
+/home/hadar/texmf/tex/latex/enumitem/enumitem.sty
+/usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty
+/usr/share/texlive/texmf-dist/tex/latex/geometry/geometry.sty
+/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsmath.sty
+---
+\ProvidesPackage{xcolor}[stub]
+\endinput
+---
+(\numFullStatMantisFullRocketpfnMean{} \ci{\numFullStatMantisFullRocketpfnCiLo}{\numFullStatMantisFullRocketpfnCiHi}
+against RocketPFN, \numFullStatMantisFullMrhydraMean{} \ci{\numFullStatMantisFullMrhydraCiLo}{\numFullStatMantisFullMrhydraCiHi}
+against MR-Hydra, i.e.\ level with MR-Hydra). RocketPFN has the best average rank (\numRankRocketpfnFull).
+\item \textbf{Picking the best fine-tuned configuration per dataset reaches parity, not a win}:
+\numBestFmStatFullMean{} \ci{\numBestFmStatFullCiLo}{\numBestFmStatFullCiHi} with full data.
+\item \textbf{Tuning is not the explanation.} Even the oracle sweep, which sees the evaluation data, trails the best
+baseline for all five models; for the best model (MantisV2, full data) \numOracleMantisFullMean{}
+\ci{\numOracleMantisFullCiLo}{\numOracleMantisFullCiHi}, winning \numOracleMantisFullWins{} of
+\numOracleMantisFullNdatasets{} datasets.
+\item \textbf{The value of pretraining differs sharply by model} (our most novel finding). Pretrained vs.\ random frozen
+weights, linear probe, full data: Chronos-Bolt \numProbeRandChronosboltFullMean{}, MOMENT-large
+\numProbeRandMomentlargeFullMean{}, MOMENT-base \numProbeRandMomentbaseFullMean{}, but MantisV2
+\numProbeRandMantisFullMean{} ($p=\numProbeRandMantisFullP$) and UniShape \numProbeRandUnishapeFullMean{}
+($p=\numProbeRandUnishapeFullP$), the two models whose random-weight features are already strongest. A random
+transformer is still a far worse feature map than random convolutions (\numRandomProbeMinusMrhydraMean{} vs.\ MR-Hydra).
+\item \textbf{Cost is lopsided}: full fine-tuning \numGpuHoursFull{} GPU-hours, the tuning sweep \numGpuHoursGrid{},
+RocketPFN \numGpuHoursRocketpfn{}, MR-Hydra no GPU.
+\item \textbf{Rigour in place}: every reported arm has \numNSeeds{} seeds, every number in the paper is generated from run
+records, the MR-Hydra arm reproduces the upstream aeon classifier exactly, and the code and paper are packaged for
+release. A paper draft is ready for arXiv.
+\end{itemize}
+
+\section{Why this is worth pursuing}
+The result is a clean, well-controlled, and useful negative result: a practitioner with labelled time series should
+reach for ROCKET-family methods before fine-tuning a foundation model, and the pretraining controls give a concrete,
+model-specific reason to be sceptical of some foundation-model features (for MantisV2 and UniShape the architecture, not
+the weights, carries most of the signal). Two concurrent workshop papers run the random-weight control on frozen
+models only; we add fine-tuning, a from-scratch control, a low-label regime, the oracle bound and RocketPFN as
+reference.
+
+\section{Honest caveats}
+\begin{itemize}
+\item \numNDatasets{} datasets, scored on held-out training data: limited power, and not yet the official test
+protocol. Several ``no difference'' statements (e.g.\ best configuration vs.\ baseline) are non-significance, not
+equivalence: in an exploratory TOST at a two-point margin only \numEquivCountSignedRankDTwo{} of six comparisons
+are equivalent (signed-rank test), \numEquivCountBootstrapDTwo{} by bootstrap.
+\item Novelty overlaps with two recent frozen-model studies; our claim is the combination, not the control itself.
+\item MOMENT and UniShape saw UCR training data in pretraining, which may favour them (making the negative result
+if anything conservative). Only two ROCKET-family baselines; both are our own implementations (MR-Hydra verified
+against aeon, no official RocketPFN code exists).
+\end{itemize}
+
+\section{Proposed path and questions for discussion}
+\begin{enumerate}
+\item \textbf{Now:} post to arXiv as a short preprint (draft ready), then use feedback to sharpen the story.
+\item \textbf{Then (TMLR):} a preregistered confirmatory study on the full UCR archive (optionally UEA) using the official
+test splits, an equivalence margin fixed in advance, plus MiniRocket/MultiRocket baselines. The exploratory work gives
+the effect sizes and variances needed to power it.
+\item \textbf{Decisions for you:} (a) is the ``pretraining value differs by model'' angle the right headline, or should
+the framing be ``ROCKET is hard to beat''? (b) equivalence margin and dataset set for the preregistration; (c) which
+extra models (e.g.\ TabPFN v3.5 arm, TIGER, larger Mantis corpus); (d) authorship and venue timing.
+\end{enumerate}
+
+\end{document}
+> build · mimo-v2.6-pro
+[0m$ [0mgrep -n "color\|todo" paper/main.tex | head -20; echo ---; find /tmp/paperbuild2 -name "*.sty" 2>/dev/null; echo ---; ls /tmp/opencode/next20_advisor/ /tmp/opencode/next20_advisor/advisor/ 2>/dev/null
+3:\usepackage{booktabs,graphicx,amsmath,xcolor}
+6:\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+---
+---
+/tmp/opencode/next20_advisor/:
+advisor
+advisor_note.txt
+paper
+
+/tmp/opencode/next20_advisor/advisor/:
+advisor_note.aux
+advisor_note.log
+advisor_note.out
+advisor_note.pdf
+advisor_note.tex
+p1.out
+p2.out
+sty
+xcolor.sty
+[0m$ [0mfor f in /tmp/opencode/paper_r6_build/xcolor.sty /tmp/opencode/paperbuild_r7/sty/xcolor.sty /tmp/opencode/advisor_build/advisor/xcolor.sty /tmp/opencode/next20_advisor/advisor/xcolor.sty /tmp/opencode/build19/paper/xcolor.sty /tmp/opencode/paperbuild_r8/sty/xcolor.sty /tmp/opencode/arxiv_test/xcolor.sty /tmp/paperbuild-release/texmf/xcolor.sty /tmp/paperbuild-release/sty/xcolor.sty; do echo "== $f"; cat "$f"; done
+== /tmp/opencode/paper_r6_build/xcolor.sty
+%% xcolor.sty — minimal no-op stub for the paper build (build tree only).
+%% The system TeX tree has no xcolor; the real package is absent and nothing
+%% may be installed. The paper uses xcolor only for \textcolor inside \todo
+%% markers; this stub keeps the text and drops the colour.
+\ProvidesPackage{xcolor}[2026/12/02 v0.0 no-op stub (build tree only)]
+\newcommand{\textcolor}[2]{#2}
+\endinput
+== /tmp/opencode/paperbuild_r7/sty/xcolor.sty
+%% no-op xcolor stub (texlive-latex-base has no xcolor; only \todo colours use it)
+\ProvidesPackage{xcolor}[2026/12/02 v0.0 no-op stub]
+\newcommand{\textcolor}[2]{#2}
+\newcommand{\color}[2][]{}
+\newcommand{\pagecolor}[2][]{}
+\newcommand{\definecolor}[3][]{}
+\newcommand{\colorbox}[3][]{#3}
+\newcommand{\fcolorbox}[4][]{#4}
+\endinput
+== /tmp/opencode/advisor_build/advisor/xcolor.sty
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{xcolor}[2026/11/27 local stub for a TeX install without xcolor]
+\newcommand{\textcolor}[2]{#2}
+\newcommand{\color}[2][]{}
+\newcommand{\definecolor}[3]{}
+\newcommand{\colorlet}[2]{}
+== /tmp/opencode/next20_advisor/advisor/xcolor.sty
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{xcolor}[2026/11/27 local stub for a TeX install without xcolor]
+\newcommand{\textcolor}[2]{#2}
+\newcommand{\color}[2][]{}
+\newcommand{\definecolor}[3]{}
+\newcommand{\colorlet}[2]{}
+== /tmp/opencode/build19/paper/xcolor.sty
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{xcolor}[2026/11/27 local stub for a TeX install without xcolor]
+\newcommand{\textcolor}[2]{#2}
+\newcommand{\color}[2][]{}
+\newcommand{\definecolor}[3]{}
+\newcommand{\colorlet}[2]{}
+== /tmp/opencode/paperbuild_r8/sty/xcolor.sty
+% no-op xcolor stub (colour unused except \todo markers; text unchanged)
+\ProvidesPackage{xcolor}
+\newcommand{\textcolor}[2]{#2}
+\endinput
+== /tmp/opencode/arxiv_test/xcolor.sty
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{xcolor}[2026/11/27 local stub for a TeX install without xcolor]
+\newcommand{\textcolor}[2]{#2}
+\newcommand{\color}[2][]{}
+\newcommand{\definecolor}[3]{}
+\newcommand{\colorlet}[2]{}
+== /tmp/paperbuild-release/texmf/xcolor.sty
+% Minimal no-op xcolor stub: this paper only uses \textcolor in an unused \todo marker.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{xcolor}[2026/12/02 minimal stub]
+\newcommand{\textcolor}[2]{#2}
+\newcommand{\color}[1]{}
+\newcommand{\definecolor}[3]{}
+\newcommand{\colorlet}[2]{}
+== /tmp/paperbuild-release/sty/xcolor.sty
+% Minimal no-op xcolor stub: this paper only uses \textcolor in an unused \todo marker.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{xcolor}[2026/12/02 minimal stub]
+\newcommand{\textcolor}[2]{#2}
+\newcommand{\color}[1]{}
+\newcommand{\definecolor}[3]{}
+\newcommand{\colorlet}[2]{}
+> build · mimo-v2.6-pro
+[0m$ [0mset -e
+B=/tmp/opencode/n20_adv_build
+rm -rf $B; mkdir -p $B/advisor $B/paper/generated
+cp advisor/advisor_note.tex $B/advisor/
+cp paper/generated/* $B/paper/generated/
+cp /tmp/opencode/paperbuild_r7/sty/xcolor.sty $B/advisor/xcolor.sty
+cd $B/advisor
+pdflatex -interaction=nonstopmode advisor_note.tex >/dev/null 2>&1 || true
+pdflatex -interaction=nonstopmode advisor_note.tex > p2.out 2>&1 || true
+grep -c '^!' advisor_note.log || true
+pdfinfo advisor_note.pdf | grep Pages
+grep -n "Overfull" advisor_note.log | head
+grep -in "undefined\|Undefined control\|Missing\|Error" advisor_note.log | head -15
+3
+I/O Error: Couldn't open file 'advisor_note.pdf': No such file or directory.
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/n20_adv_build/advisor; grep -n -A3 '^!' advisor_note.log | head -40; grep -n "usepackage\|not found\|\.sty" advisor_note.log | head
+148:! LaTeX Error: File `pdftexcmds.sty' not found.
+149-
+150-Type X to quit or <RETURN> to proceed,
+151-or enter new name. (Default extension: sty)
+--
+154:! Emergency stop.
+155-<read *> 
+156-         
+157-l.108 \RequirePackage{pdftexcmds}[2018/09/10]
+--
+170:!  ==> Fatal error occurred, no output PDF file produced!
+26:(/usr/share/texlive/texmf-dist/tex/latex/geometry/geometry.sty
+29:(/usr/share/texlive/texmf-dist/tex/latex/graphics/keyval.sty
+33:(/usr/share/texlive/texmf-dist/tex/generic/iftex/ifvtex.sty
+36:(/usr/share/texlive/texmf-dist/tex/generic/iftex/iftex.sty
+52:(/home/hadar/texmf/tex/latex/booktabs/booktabs.sty
+72:(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsmath.sty
+77:(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amstext.sty
+80:(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsgen.sty
+81:File: amsgen.sty 1999/11/30 v2.0 generic functions
+85:(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsbsy.sty
+> build · mimo-v2.6-pro
+[0m$ [0mls ~/.cache/tectonic/bundles 2>/dev/null | head; find ~/.cache/tectonic -name "pdftexcmds.sty" -o -name "infwarerr.sty" -o -name "ltxcmds.sty" -o -name "kvsetkeys.sty" -o -name "kvdefinekeys.sty" -o -name "pdfescape.sty" -o -name "hycolor.sty" -o -name "letltxmacro.sty" -o -name "auxhook.sty" -o -name "intcalc.sty" -o -name "etexcmds.sty" -o -name "bitset.sty" -o -name "bigintcalc.sty" -o -name "atveryend.sty" -o -name "rerunfilecheck.sty" 2>/dev/null | head -30
+data
+hashes
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/bitset.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/bigintcalc.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/letltxmacro.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/hycolor.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/ltxcmds.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/kvdefinekeys.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/atveryend.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/etexcmds.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/auxhook.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/kvsetkeys.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/pdfescape.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/rerunfilecheck.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/infwarerr.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/intcalc.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/pdftexcmds.sty
+> build · mimo-v2.6-pro
+[0m$ [0mset -e
+B=/tmp/opencode/n20_adv_build
+D=/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c
+mkdir -p $B/sty
+for f in pdftexcmds infwarerr ltxcmds kvsetkeys kvdefinekeys pdfescape hycolor letltxmacro auxhook intcalc etexcmds bitset bigintcalc atveryend rerunfilecheck; do cp $D/$f.sty $B/sty/; done
+cd $B/advisor
+TEXINPUTS="$B/sty:" pdflatex -interaction=nonstopmode advisor_note.tex >/dev/null 2>&1 || true
+TEXINPUTS="$B/sty:" pdflatex -interaction=nonstopmode advisor_note.tex > p2.out 2>&1 || true
+echo "ERRORS:"; grep -c '^!' advisor_note.log || true
+pdfinfo advisor_note.pdf | grep Pages
+echo "OVERFULL:"; grep -n "Overfull" advisor_note.log || echo none
+echo "WARN/UNDEF:"; grep -in "undefined\|multiply\|Missing\|Warning" advisor_note.log | head -15
+ERRORS:
+0
+Pages:           2
+OVERFULL:
+356:Overfull \hbox (3.63pt too wide) in paragraph at lines 43--45
+WARN/UNDEF:
+152:Package: infwarerr 2019/12/03 v1.5 Providing info/warning/error messages (HO)
+> build · mimo-v2.6-pro
+[0m$ [0mset -e
+B=/tmp/opencode/n20_adv_build
+mkdir -p /mnt5/home/hadar/deliverables
+cp $B/advisor/advisor_note.pdf /mnt5/home/hadar/deliverables/advisor_note.pdf
+cd $B/advisor
+pdftotext -layout advisor_note.pdf advisor_note.txt
+wc -l advisor_note.txt
+echo "RENDER-CHECK:"; grep -in "rerun\|missing char\|font subst\|substitut\|badness\|Underfull\|float\|lost" advisor_note.log | head -10 || echo none
+echo "DIGITS-IN-TEX:"; grep -n '[0-9]' /mnt5/home/hadar/tune-or-rocket/advisor/advisor_note.tex | grep -v 'num\|\\input\|\\newcommand\|\\usepackage\|\\documentclass\|\\renewcommand\|\\setlist\|\\setlength' || echo none
+64 advisor_note.txt
+RENDER-CHECK:
+262:(/tmp/opencode/n20_adv_build/sty/rerunfilecheck.sty
+263:Package: rerunfilecheck 2019/12/05 v1.9 Rerun checks for auxiliary files (HO)
+268:Package uniquecounter Info: New unique counter `rerunfilecheck' on input line 2
+367:Package rerunfilecheck Info: File `advisor_note.out' has not changed.
+368:(rerunfilecheck)             Checksum: D41D8CD98F00B204E9800998ECF8427E;0.
+DIGITS-IN-TEX:
+16:{\small Research summary for discussion \hfill Hadar Cohen \hfill December 2026}
+17:\vspace{2pt}\hrule
+22:classifiers. Time-series foundation models (MantisV2, MOMENT, Chronos-Bolt, UniShape) are promoted as pretrained
+30:hash rule and scored on a held-out 30\% of the training split (official test splits untouched, reserved for a
+39:With full data four of five are significantly worse after Holm correction; MantisV2 is the closest
+65:model-specific reason to be sceptical of some foundation-model features (for MantisV2 and UniShape the architecture, not
+90:extra models (e.g.\ TabPFN v3.5 arm, TIGER, larger Mantis corpus); (d) authorship and venue timing.
+> build · mimo-v2.6-pro
+[0m$ [0mcat /tmp/opencode/n20_adv_build/advisor/advisor_note.txt
+Do fine-tuned time-series foundation models beat ROCKET?
+Research summary for discussion                            Hadar Cohen                              December 2026
+
+The problem
+Random-convolution classifiers of the ROCKET family (here MultiRocket-Hydra, and RocketPFN, which puts a
+tabular foundation model on ROCKET features) need no gradient training and remain among the most accurate
+time-series classifiers. Time-series foundation models (MantisV2, MOMENT, Chronos-Bolt, UniShape) are pro-
+moted as pretrained starting points to fine-tune per task. Whether that route actually beats a strong training-free
+baseline for classification, with few or many labels, and how much of the foundation model’s accuracy comes from
+pretraining rather than from its architecture, is not settled.
+
+The concept
+A controlled comparison with one recipe fixed before any accuracy was seen: five public models, two label budgets
+(five labels per class, full training data), 3 seeds, on 20 UCR datasets chosen by a frozen hash rule and scored
+on a held-out 30% of the training split (official test splits untouched, reserved for a confirmatory study). Beyond
+accuracy it adds three things that make the result interpretable: (i) an oracle tuning bound (learning-rate and
+length sweep scored on the evaluation split, a deliberate upper bound on choosing among the six swept settings),
+(ii) two pretraining controls, the same architecture trained from scratch and the same architecture with random
+frozen weights, and (iii) measured cost.
+
+Results so far
+• No foundation model beats RocketPFN at either budget; all ten mean differences are negative. With full
+  data four of five are significantly worse after Holm correction; MantisV2 is the closest (-0.022 [−0.047, −0.003]
+  against RocketPFN, -0.002 [−0.022, +0.019] against MR-Hydra, i.e. level with MR-Hydra). RocketPFN has the
+  best average rank (2.40).
+• Picking the best fine-tuned configuration per dataset reaches parity, not a win: -0.008 [−0.024, +0.006]
+  with full data.
+• Tuning is not the explanation. Even the oracle sweep, which sees the evaluation data, trails the best baseline
+  for all five models; for the best model (MantisV2, full data) -0.017 [−0.036, −0.002], winning 4 of 20 datasets.
+• The value of pretraining differs sharply by model (our most novel finding). Pretrained vs. random frozen
+  weights, linear probe, full data: Chronos-Bolt +0.131, MOMENT-large +0.083, MOMENT-base +0.049, but
+  MantisV2 +0.006 (p = 0.619) and UniShape +0.010 (p = 0.342), the two models whose random-weight features
+  are already strongest. A random transformer is still a far worse feature map than random convolutions (-0.124
+  vs. MR-Hydra).
+• Cost is lopsided: full fine-tuning 17.1 GPU-hours, the tuning sweep 89.2, RocketPFN 7.9, MR-Hydra no GPU.
+• Rigour in place: every reported arm has 3 seeds, every number in the paper is generated from run records,
+  the MR-Hydra arm reproduces the upstream aeon classifier exactly, and the code and paper are packaged for
+  release. A paper draft is ready for arXiv.
+
+Why this is worth pursuing
+The result is a clean, well-controlled, and useful negative result: a practitioner with labelled time series should
+reach for ROCKET-family methods before fine-tuning a foundation model, and the pretraining controls give a
+concrete, model-specific reason to be sceptical of some foundation-model features (for MantisV2 and UniShape the
+architecture, not the weights, carries most of the signal). Two concurrent workshop papers run the random-weight
+control on frozen models only; we add fine-tuning, a from-scratch control, a low-label regime, the oracle bound and
+RocketPFN as reference.
+
+Honest caveats
+• 20 datasets, scored on held-out training data: limited power, and not yet the official test protocol. Several
+  “no difference” statements (e.g. best configuration vs. baseline) are non-significance, not equivalence: in an
+  exploratory TOST at a two-point margin only 2 of six comparisons are equivalent (signed-rank test), 0 by
+  bootstrap.
+• Novelty overlaps with two recent frozen-model studies; our claim is the combination, not the control itself.
+• MOMENT and UniShape saw UCR training data in pretraining, which may favour them (making the negative
+  result if anything conservative). Only two ROCKET-family baselines; both are our own implementations (MR-
+  Hydra verified against aeon, no official RocketPFN code exists).
+Proposed path and questions for discussion
+1. Now: post to arXiv as a short preprint (draft ready), then use feedback to sharpen the story.
+2. Then (TMLR): a preregistered confirmatory study on the full UCR archive (optionally UEA) using the official
+   test splits, an equivalence margin fixed in advance, plus MiniRocket/MultiRocket baselines. The exploratory
+   work gives the effect sizes and variances needed to power it.
+3. Decisions for you: (a) is the “pretraining value differs by model” angle the right headline, or should the
+   framing be “ROCKET is hard to beat”? (b) equivalence margin and dataset set for the preregistration; (c)
+   which extra models (e.g. TabPFN v3.5 arm, TIGER, larger Mantis corpus); (d) authorship and venue timing.
+> build · mimo-v2.6-pro
+[0m$ [0mgrep -n "FullStatMantisFullRocketpfnMean\|FullStatMantisFullRocketpfnCiLo\|BestFmStatFullMean" paper/generated/numbers.tex | head
+78:\newcommand{\numBestFmStatFullMean}{-0.008}
+90:\newcommand{\numFullStatMantisFullRocketpfnMean}{-0.022}
+91:\newcommand{\numFullStatMantisFullRocketpfnCiLo}{-0.047}
+> build · mimo-v2.6-pro
+Built OK (stub xcolor.sty + tectonic-bundle hyperref deps via TEXINPUTS, nothing installed, repo untouched; `pdflatex` ×2 in /tmp/opencode/n20_adv_build): **2 pages (≤2 ✓), 0 errors, 0 undefined macros/refs, no overfull >5pt** (one 3.63pt at tex lines 43–45); PDF at `/mnt5/home/hadar/deliverables/advisor_note.pdf`.
+Rendering issues: section headings render plain black (no-op xcolor stub drops `\color{black!70!blue}`), and CI bounds use a math minus while means use a hyphen (`-0.022 [−0.047, −0.003]`) — a `\ci` design defect; nothing else visible in log/text.
+Typed numbers (not macros): `30\%` (line 30), `TabPFN v3.5` (line 90), `December 2026` (line 16), digits in model names (MantisV2); all result values/seeds/dataset counts are `\num` macros.
+Defects (not edited): `\ci` math-mode minus vs text hyphen inconsistency; `xcolor`-only colour use; the typed literals above.
+
+```
+Do fine-tuned time-series foundation models beat ROCKET?
+Research summary for discussion                            Hadar Cohen                              December 2026
+
+The problem
+Random-convolution classifiers of the ROCKET family (here MultiRocket-Hydra, and RocketPFN, which puts a
+tabular foundation model on ROCKET features) need no gradient training and remain among the most accurate
+time-series classifiers. Time-series foundation models (MantisV2, MOMENT, Chronos-Bolt, UniShape) are pro-
+moted as pretrained starting points to fine-tune per task. Whether that route actually beats a strong training-free
+baseline for classification, with few or many labels, and how much of the foundation model's accuracy comes from
+pretraining rather than from its architecture, is not settled.
+
+The concept
+A controlled comparison with one recipe fixed before any accuracy was seen: five public models, two label budgets
+(five labels per class, full training data), 3 seeds, on 20 UCR datasets chosen by a frozen hash rule and scored
+on a held-out 30% of the training split (official test splits untouched, reserved for a confirmatory study). Beyond
+accuracy it adds three things that make the result interpretable: (i) an oracle tuning bound (learning-rate and
+length sweep scored on the evaluation split, a deliberate upper bound on choosing among the six swept settings),
+(ii) two pretraining controls, the same architecture trained from scratch and the same architecture with random
+frozen weights, and (iii) measured cost.
+
+Results so far
+• No foundation model beats RocketPFN at either budget; all ten mean differences are negative. With full
+  data four of five are significantly worse after Holm correction; MantisV2 is the closest (-0.022 [−0.047, −0.003]
+  against RocketPFN, -0.002 [−0.022, +0.019] against MR-Hydra, i.e. level with MR-Hydra). RocketPFN has the
+  best average rank (2.40).
+• Picking the best fine-tuned configuration per dataset reaches parity, not a win: -0.008 [−0.024, +0.006]
+  with full data.
+• Tuning is not the explanation. Even the oracle sweep, which sees the evaluation data, trails the best baseline
+  for all five models; for the best model (MantisV2, full data) -0.017 [−0.036, −0.002], winning 4 of 20 datasets.
+• The value of pretraining differs sharply by model (our most novel finding). Pretrained vs. random frozen
+  weights, linear probe, full data: Chronos-Bolt +0.131, MOMENT-large +0.083, MOMENT-base +0.049, but
+  MantisV2 +0.006 (p = 0.619) and UniShape +0.010 (p = 0.342), the two models whose random-weight features
+  are already strongest. A random transformer is still a far worse feature map than random convolutions (-0.124
+  vs. MR-Hydra).
+• Cost is lopsided: full fine-tuning 17.1 GPU-hours, the tuning sweep 89.2, RocketPFN 7.9, MR-Hydra no GPU.
+• Rigour in place: every reported arm has 3 seeds, every number in the paper is generated from run records,
+  the MR-Hydra arm reproduces the upstream aeon classifier exactly, and the code and paper are packaged for
+  release. A paper draft is ready for arXiv.
+
+Why this is worth pursuing
+The result is a clean, well-controlled, and useful negative result: a practitioner with labelled time series should
+reach for ROCKET-family methods before fine-tuning a foundation model, and the pretraining controls give a
+concrete, model-specific reason to be sceptical of some foundation-model features (for MantisV2 and UniShape the
+architecture, not the weights, carries most of the signal). Two concurrent workshop papers run the random-weight
+control on frozen models only; we add fine-tuning, a from-scratch control, a low-label regime, the oracle bound and
+RocketPFN as reference.
+
+Honest caveats
+• 20 datasets, scored on held-out training data: limited power, and not yet the official test protocol. Several
+  "no difference" statements (e.g. best configuration vs. baseline) are non-significance, not equivalence: in an
+  exploratory TOST at a two-point margin only 2 of six comparisons are equivalent (signed-rank test), 0 by
+  bootstrap.
+• Novelty overlaps with two recent frozen-model studies; our claim is the combination, not the control itself.
+• MOMENT and UniShape saw UCR training data in pretraining, which may favour them (making the negative
+  result if anything conservative). Only two ROCKET-family baselines; both are our own implementations (MR-
+  Hydra verified against aeon, no official RocketPFN code exists).
+Proposed path and questions for discussion
+1. Now: post to arXiv as a short preprint (draft ready), then use feedback to sharpen the story.
+2. Then (TMLR): a preregistered confirmatory study on the full UCR archive (optionally UEA) using the official
+   test splits, an equivalence margin fixed in advance, plus MiniRocket/MultiRocket baselines. The exploratory
+   work gives the effect sizes and variances needed to power it.
+3. Decisions for you: (a) is the "pretraining value differs by model" angle the right headline, or should
+   the framing be "ROCKET is hard to beat"? (b) equivalence margin and dataset set for the preregistration; (c)
+   which extra models (e.g. TabPFN v3.5 arm, TIGER, larger Mantis corpus); (d) authorship and venue timing.
+```
