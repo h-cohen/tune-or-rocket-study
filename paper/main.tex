@@ -8,8 +8,8 @@
 \input{generated/numbers}
 
 \title{Pretrained or Random? Fine-Tuned Time-Series Foundation Models\\Against Random-Feature Classifiers}
-\author{Anonymous}
-\date{}
+\author{Hadar Cohen\\Tel Aviv University}
+\date{December 2026}
 
 \begin{document}
 \maketitle
@@ -17,8 +17,9 @@
 \begin{abstract}
 Random-convolution classifiers of the ROCKET family need no gradient training and are among the most
 accurate methods on the UCR archive. We ask whether fine-tuning a pretrained time-series foundation
-model beats them, and what pretraining contributes when it does well. We fine-tune five public models
-(MantisV2, MOMENT-base, MOMENT-large, Chronos-Bolt, UniShape) on \numNDatasets{} UCR datasets with five
+model beats them, and what pretraining contributes when it does well. On \numNDatasets{} univariate UCR
+datasets, scored on held-out training data, we fine-tune five public models
+(MantisV2, MOMENT-base, MOMENT-large, Chronos-Bolt, UniShape) with five
 labels per class and with full training data, and compare them with MultiRocket-Hydra and RocketPFN.
 No model is more accurate than RocketPFN at either budget; four of the five are significantly less
 accurate than RocketPFN with full data. A learning-rate and length sweep scored on the evaluation data, an upper bound
@@ -108,8 +109,8 @@ the better of the two baselines. The selection favours the foundation models and
 per class and \numBestFmStatFullMean{} \ci{\numBestFmStatFullCiLo}{\numBestFmStatFullCiHi} with full
 data. Counting datasets, it wins, ties and loses \numWinsFive/\numTiesFive/\numLossesFive{} and
 \numWinsFull/\numTiesFull/\numLossesFull{} (Figure~\ref{fig:delta}, left; ties within $\pm0.01$). The
-difference is not significantly associated with training-set size (Spearman $p=\numSpearmanBestFmNTrainFiveP$ and
-$\numSpearmanBestFmNTrainFullP$). Ranked per dataset with full data (Figure~\ref{fig:delta}, right), RocketPFN comes
+difference is not significantly associated with training-set size (Spearman $\rho=\numSpearmanBestFmNTrainFive$,
+$p=\numSpearmanBestFmNTrainFiveP$, and $\rho=\numSpearmanBestFmNTrainFull$, $p=\numSpearmanBestFmNTrainFullP$). Ranked per dataset with full data (Figure~\ref{fig:delta}, right), RocketPFN comes
 first (average rank \numRankRocketpfnFull), followed by MantisV2 (\numRankMantisFull) and MR-Hydra
 (\numRankMrhydraFull); the other four models rank between \numRankChronosboltFull{} and
 \numRankUnishapeFull{} (Friedman $p\numFriedmanPFull$). MOMENT-base, MOMENT-large and UniShape are more
@@ -177,16 +178,32 @@ correction), consistent in direction with our probe results for MantisV2 and Uni
 frozen forecasters (up to 23 points; its two forecasters include Chronos-Bolt), in line with ours for Chronos-Bolt, yet their frozen
 representations still lose to the strongest non-pretrained baseline in most settings. We add full fine-tuning, a from-scratch
 control, a low-label regime, an oracle bound on tuning, and RocketPFN as the reference.
-\citet{xu2025specialized} report that specialised foundation models do not beat well-tuned supervised baselines.
+\citet{auer2025pretrained} use frozen forecasting models as zero-shot feature extractors, and
+\citet{xu2025specialized} report that specialised foundation models in several domains do not beat
+well-tuned supervised baselines.
 
 \section{Limitations}
 
-Twenty datasets give limited power. Where we report no detectable difference we do not claim equivalence: in an exploratory analysis
+Twenty datasets give limited power; the corrected tests carry our claims and the intervals show their size.
+Where we report no detectable difference we do not claim equivalence: in an exploratory analysis
 (Appendix~\ref{app:equiv}) of six comparisons at a two-point margin, the bootstrap TOST is
 equivalent in \numEquivCountBootstrapDTwo{} and the signed-rank TOST in \numEquivCountSignedRankDTwo{}, and the
-minimum detectable effect at 80\% power is \numEquivMdeSmallest{} to \numEquivMdeLargest{}. Both baselines
-are our own code (MR-Hydra matches aeon's classifier on six datasets; no official RocketPFN code exists).
-Scores are on held-out training data, not the official test splits.
+minimum detectable effect at 80\% power is \numEquivMdeSmallest{} to \numEquivMdeLargest{}.
+Scores come from a held-out part of the training split; the official test splits are reserved for a
+preregistered confirmatory study on a larger set of datasets. The from-scratch control exists for three of
+the five models. MOMENT and UniShape were pretrained on data that include UCR training splits, which may
+favour them; MantisV2 was pretrained on synthetic data only. Both baselines are our own code:
+the MR-Hydra arm matches aeon's \texttt{MultiRocketHydraClassifier} predictions exactly on six datasets and three
+seeds, and no official RocketPFN code exists to compare against. Only two ROCKET-family classifiers are
+tested; we make no claim about MiniRocket or MultiRocket alone, about multivariate data, or about the causes
+of the pretraining differences.
+
+\section{Reproducibility}
+
+All numbers, tables and figures are generated from the run records by \texttt{scripts/paper/make\_assets.py};
+the code, the dataset-selection rule and the fixed splits, the run records and the generated assets are in
+the repository accompanying this paper, \url{https://github.com/h-cohen/tune-or-rocket}.
+
 \bibliographystyle{plainnat}
 \bibliography{refs}
 
