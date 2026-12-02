@@ -91,6 +91,10 @@ Priority: scientific validity and reproducibility; then task completion; then ef
 - Caches under `TOR_CACHE=/mnt5/home/hadar/tor-cache`; env `/mnt5/home/hadar/envs/tor`.
 - Never use waiter loops on `pgrep -f`; use `kill -0 <pid>`.
 
+## Output location
+- Every output (PDFs, arXiv tarball, advisor note builds) goes inside this repo, in `deliverables/`; never
+  write to folders outside the repo (user rule 2026-12-02). Temp build dirs are allowed only if removed after.
+
 ## Closeout
 After a milestone update `RESEARCH_STATE.md`, `DECISIONS.md`, `EXPERIMENT_MAP.md`,
 `experiments/SUMMARY.md`, `PAPER_EVIDENCE.md` as applicable; when pausing, `HANDOFF.md`.

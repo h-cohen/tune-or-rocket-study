@@ -65,7 +65,8 @@ read the official test split; any new experiment (needs a spec + user authorizat
   advisor note and full history). Public release `github.com/h-cohen/tune-or-rocket` = one squashed commit `5ca1876`
   (code, splits, run log, paper sources; no agent/advisor files; `advisor/` gitignored there). Local release clone:
   `/mnt5/home/hadar/tune-or-rocket-release`; re-sync paper with `/mnt5/home/hadar/release_sync.sh`.
-- Deliverables (v13): `/mnt5/home/hadar/deliverables/paper.pdf`, `arxiv_source.tar.gz`, `advisor_note.pdf`.
+- Deliverables (v13) live in this repo: `deliverables/paper.pdf`, `deliverables/arxiv_source.tar.gz`,
+  `deliverables/advisor_note.pdf`. Nothing is written outside the repo folder.
 - Open: `tests/test_probes.py::test_timeout_includes_partial_progress` failed once in the release (passed the run
   before; likely flaky, not diagnosed); acknowledgement/funding statement (user); cite paper 1 once it has an arXiv id;
   arXiv submission (user).
