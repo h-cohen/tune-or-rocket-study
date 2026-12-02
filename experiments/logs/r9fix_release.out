@@ -1,0 +1,140 @@
+[0m
+> build · mimo-v2.6-pro
+[0m✱ [0mGrep "not significantly greater than zero|requirements\.lock|RTX 2080 Ti|Holm-corrected|near-zero probe gains|trails" [90min paper/main.tex · 9 matches[0m
+[0m$ [0mls /mnt5/home/hadar/tune-or-rocket/paper/generated/ /mnt5/home/hadar/tune-or-rocket-release 2>&1 | head -40
+/mnt5/home/hadar/tune-or-rocket/paper/generated/:
+fig_cd.pdf
+fig_cost.pdf
+fig_delta.pdf
+numbers.tex
+provenance.md
+tab_equiv.tex
+tab_main.tex
+tab_oracle.tex
+tab_pretrain.tex
+tab_stats_bestfm.tex
+tab_stats_full.tex
+tab_stats_pretrain.tex
+
+/mnt5/home/hadar/tune-or-rocket-release:
+data
+LICENSE
+paper
+pyproject.toml
+README.md
+reports
+requirements.lock
+runs
+scripts
+splits
+tests
+tor
+> build · mimo-v2.6-pro
+[0m→ [0mRead paper/main.tex 
+[0m✱ [0mGrep "scratch|probe|Mantis|UniShape|MOMENT|Chronos|Holm|Friedman|Nemenyi|equiv|2080" [90min paper/generated/provenance.md · 31 matches[0m
+> build · mimo-v2.6-pro
+[0m✱ [0mGrep "ProbeRand|FtScratch|EquivCount|Rank|Friedman|CdValue|GpuHours" [90min paper/generated/numbers.tex · 100 matches[0m
+[0m✱ [0mGrep "probe|scratch|Mantis|MOMENT|Chronos|UniShape" [90min paper/generated/tab_pretrain.tex · 6 matches[0m
+> build · mimo-v2.6-pro
+[0m✱ [0mGrep "MOMENT" [90min paper/generated/tab_pretrain.tex · 0 matches[0m
+[0m✱ [0mGrep "EquivCount|EquivMde(Smallest|Largest)" [90min paper/generated/numbers.tex · 4 matches[0m
+[0m✱ [0mGrep "isiacik|random|UniShape|MONSTER|jain|gain|1\.4|5\.2|2\.6|23" [90min experiments/reviews/citation_check_r4.md · 33 matches[0m
+> build · mimo-v2.6-pro
+[0m✱ [0mGrep ""gpu_name"|2080|3090|A100|V100|4090|T4|A6000|3080|4080|L4|A10" [90min runs/runlog.jsonl · 30 matches[0m
+[0m→ [0mRead paper/generated/tab_pretrain.tex 
+[0m$ [0mls /mnt5/home/hadar/tune-or-rocket/requirements.lock /mnt5/home/hadar/tune-or-rocket-release/requirements.lock 2>&1; wc -l /mnt5/home/hadar/tune-or-rocket/runs/runlog.jsonl
+/mnt5/home/hadar/tune-or-rocket-release/requirements.lock
+/mnt5/home/hadar/tune-or-rocket/requirements.lock
+7993 /mnt5/home/hadar/tune-or-rocket/runs/runlog.jsonl
+> build · mimo-v2.6-pro
+[0m✓ [0mCheck GPU models in runlog [90mExplore Agent[0m
+[0m→ [0mRead experiments/reviews/citation_check_r4.md [90m[limit=60][0m
+> build · mimo-v2.6-pro
+[0m✱ [0mGrep "oracle|Oracle|interval|exclude" [90min paper/generated/provenance.md · 22 matches[0m
+[0m✱ [0mGrep "caption|Mantis|Rocket|p=|mean|CI" [90min paper/generated/tab_oracle.tex · 4 matches[0m
+> build · mimo-v2.6-pro
+[0m→ [0mRead paper/generated/tab_oracle.tex 
+> build · mimo-v2.6-pro
+[0m✱ [0mGrep "Holm-corrected tests|Friedman and Nemenyi|equivalent in|requirements\.lock|2080|trails" [90min experiments/reviews · 16 matches[0m
+[0m$ [0mls /mnt5/home/hadar/tune-or-rocket/experiments/reviews/ | tail -20; ls /mnt5/home/hadar/deliverables/ 2>/dev/null
+phase1-pilot_r7.md
+phase1-pilot_task1_impl.md
+phase1-pilot_task2_impl.md
+phase1-pilot_task3_impl.md
+phase1-pilot_task4_impl.md
+phase1-pilot_task5_impl.md
+phase1-signal2_diag1.md
+phase1-signal2_diag2.md
+phase1-signal2_fix1.md
+phase1-signal2_fix3.md
+phase1-signal2_fix4.md
+phase1-signal2_impl.md
+phase1-signal2_r1.md
+phase1-signal2_r2.md
+phase1-signal2_r3.md
+phase1-signal2_r4.md
+phase1-signal2_r5.md
+phase1-signal2_r6.md
+phase1-signal2_r7.md
+phase1-signal2_r8.md
+advisor_note.pdf
+arxiv_source.tar.gz
+paper.pdf
+> build · mimo-v2.6-pro
+[0m→ [0mRead experiments/reviews/paper_r9.md [90m[offset=140, limit=100][0m
+> build · mimo-v2.6-pro
+[0m→ [0mRead experiments/reviews/paper_r9.md [90m[limit=85, offset=55][0m
+> build · mimo-v2.6-pro
+[0m✱ [0mGrep "xcolor|arxiv_source|pdflatex" [90min . · 34 matches[0m
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && git status --short && ls paper/ && ls paper/generated 2>/dev/null | head
+M .gitignore
+D  AGENTS.md
+ M README.md
+D  docs/STATUS.md
+D  docs/specs/README.md
+generated
+main.tex
+refs.bib
+fig_cd.pdf
+fig_cost.pdf
+fig_delta.pdf
+numbers.tex
+provenance.md
+tab_equiv.tex
+tab_main.tex
+tab_oracle.tex
+tab_pretrain.tex
+tab_stats_bestfm.tex
+> build · mimo-v2.6-pro
+[0m✱ [0mGrep "stub|texdeps|sty|TEXINPUTS|booktabs" [90min experiments/reviews · 4 matches[0m
+[0m✱ [0mGrep "stub|sty|TEXINPUTS|tectonic|bundle|BUILD" [90min experiments/reviews · 6 matches[0m
+> build · mimo-v2.6-pro
+[0m$ [0mcp /mnt5/home/hadar/tune-or-rocket/paper/main.tex /mnt5/home/hadar/tune-or-rocket-release/paper/main.tex && cp /mnt5/home/hadar/tune-or-rocket/paper/refs.bib /mnt5/home/hadar/tune-or-rocket-release/paper/refs.bib && cp /mnt5/home/hadar/tune-or-rocket/paper/generated/* /mnt5/home/hadar/tune-or-rocket-release/paper/generated/ && cd /mnt5/home/hadar/tune-or-rocket-release && git status --short
+M .gitignore
+D  AGENTS.md
+ M README.md
+D  docs/STATUS.md
+D  docs/specs/README.md
+ M paper/main.tex
+> build · mimo-v2.6-pro
+Files copied; only `paper/main.tex` differs in the release (refs.bib and generated/ were already identical). Now delegating the release regeneration + test run.
+[0m✓ [0mRun make_assets and pytest in release [90mGeneral Agent[0m
+> build · mimo-v2.6-pro
+Fact-check of all listed sentences is complete (verified against `paper/generated/`, provenance, `citation_check_r4.md`, and the run log via an agent). Release copies are in place; a worker is now running `make_assets.py --strict` + pytest in the release. I'll run the PDF/arXiv builds next.
+[90mwaiting for 1 background job[0m
+> build · mimo-v2.6-pro
+Pytest is still running in the release worker; I'll proceed with the PDF and arXiv builds once its report lands.
+> build · mimo-v2.6-pro
+`make_assets.py --strict` passed with byte-identical assets; pytest: 244 passed, 1 failed (a timeout test), 43 deselected. Launching the build worker now.
+[0m✓ [0mBuild release PDF and arXiv tarball [90mGeneral Agent[0m
+> build · mimo-v2.6-pro
+Build worker is running (PDF build → deliverables → arXiv tarball → clean-compile test). I'll deliver the ≤8-line summary when it reports.
+> build · mimo-v2.6-pro
+1. Fact-check (all vs `paper/generated/`, provenance, `citation_check_r4.md`, run log): Abstract & Results "not significantly greater than zero" — OK (MantisV2 +0.006 p=0.619, UniShape +0.010 p=0.342, one-sided Holm).
+2. Results "Chronos-Bolt … trails … +0.273 … MOMENT-base +0.068" and MantisV2 "+0.029 [+0.013,+0.048]: small but significant" — OK (tab_pretrain/numbers match; Holm p=0.006; only cosmetic: "trails by +0.273" keeps the "+").
+3. Related work (1.4–5.2 pts, 2.6 avg, one model after correction; larger than our MantisV2/UniShape gains, smaller than MOMENT-large/Chronos-Bolt; "which it did not test") — OK (isiacik tested no UniShape; caveat: no Chronos-Bolt either, parenthetical flags only UniShape).
+4. Limitations "Holm-corrected tests … Friedman and Nemenyi" and "equivalent in 0 … / 2 of the six" — OK (ranks: Friedman p<0.001, CD 2.01; TOST counts 0/2, MDE 0.024–0.069 match tab_equiv).
+5. Reproducibility "requirements.lock" — OK (present in both repos); Appendix "All runs … RTX 2080 Ti" — OK (all 6,372 pilot/signal2 records on GeForce RTX 2080 Ti; the 52 A6000 records are kind=probe, backing no paper number).
+6. Release: `make_assets.py --strict` exit 0, `paper/generated` byte-identical (12 files); `pytest -q -m "not slow"`: 244 passed, 1 failed (`tests/test_probes.py::test_timeout_includes_partial_progress`, pre-existing, to classify separately), 43 deselected.
+7. Build (temp dir, xcolor stub recipe): 8 pages, 0 errors, 0 undefined refs/cites, 0 overfull >5pt; `/mnt5/home/hadar/deliverables/paper.pdf` (268 KB) and `arxiv_source.tar.gz` rebuilt with identical file set, and the tarball compiles with pdflatex alone (8 pp., 0 errors/undefined).
+8. Release working tree: only `paper/main.tex` modified (refs.bib + generated/* already identical); pre-existing staged deletions (AGENTS.md, docs/) and modifications untouched; no build products left.

@@ -1,0 +1,258 @@
+[0m
+> build · mimo-v2.6-pro
+[0m✱ [0mGlob "experiments/reviews/paper_r8.md" [90m1 match[0m
+[0m→ [0mRead HANDOFF.md 
+[0m✱ [0mGlob "paper/generated/*" [90m12 matches[0m
+> build · mimo-v2.6-pro
+[0m→ [0mRead experiments/reviews/paper_r8.md 
+[0m✱ [0mGrep "^#+ " [90min experiments/reviews/paper-assets_fix3.md · 7 matches[0m
+> build · mimo-v2.6-pro
+[0m→ [0mRead experiments/reviews/paper-assets_fix3.md [90m[offset=70, limit=30][0m
+[0m✱ [0mGlob "paper/**" [90m17 matches[0m
+> build · mimo-v2.6-pro
+[0m→ [0mRead paper/main.tex 
+> build · mimo-v2.6-pro
+Now I'll set up the build per the fix3 §3 recipe and gather the evidence base in parallel.
+[0m✱ [0mGlob "reports/equivalence/*" [90m2 matches[0m
+[0m✱ [0mGlob "reports/baseline_validation/*" [90m3 matches[0m
+[0m$ [0mls ~/.cache/tectonic/bundles/ 2>/dev/null | head; which pdflatex bibtex latexmk pdfinfo pdftotext 2>/dev/null; kpsewhich booktabs.sty xcolor.sty pdftexcmds.sty infwarerr.sty natbib.sty 2>/dev/null
+data
+hashes
+/usr/bin/pdflatex
+/usr/bin/bibtex
+/usr/bin/pdfinfo
+/usr/bin/pdftotext
+/home/hadar/texmf/tex/latex/booktabs/booktabs.sty
+/usr/share/texlive/texmf-dist/tex/latex/natbib/natbib.sty
+> build · mimo-v2.6-pro
+[0m$ [0mfind ~/.cache/tectonic/bundles/data -name "pdftexcmds.sty" -o -name "infwarerr.sty" -o -name "xcolor.sty" -o -name "booktabs.sty" 2>/dev/null | head -10
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/booktabs.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/infwarerr.sty
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/pdftexcmds.sty
+> build · mimo-v2.6-pro
+[0m$ [0mls /tmp/opencode/paperbuild_r8/sty/ 2>/dev/null; ls /tmp/opencode/ 2>/dev/null | head
+booktabs.sty
+infwarerr.sty
+pdftexcmds.sty
+xcolor.sty
+2402.03885v3.pdf
+2402.03885v3.txt
+2403.07815v3.pdf
+2403.07815v3.txt
+advisor_build
+agg_complete
+agg_partial
+agg_test
+a.html
+analyze_e2b.py
+> build · mimo-v2.6-pro
+[0m$ [0mmkdir -p /tmp/opencode/paperbuild_r9/sty
+cp /tmp/opencode/paperbuild_r8/sty/*.sty /tmp/opencode/paperbuild_r9/sty/
+cp /mnt5/home/hadar/tune-or-rocket/paper/main.tex /mnt5/home/hadar/tune-or-rocket/paper/refs.bib /tmp/opencode/paperbuild_r9/
+cp -r /mnt5/home/hadar/tune-or-rocket/paper/generated /tmp/opencode/paperbuild_r9/
+cat /tmp/opencode/paperbuild_r9/sty/xcolor.sty
+md5sum /tmp/opencode/paperbuild_r9/main.tex /mnt5/home/hadar/tune-or-rocket/paper/main.tex
+% no-op xcolor stub (colour unused except \todo markers; text unchanged)
+\ProvidesPackage{xcolor}
+\newcommand{\textcolor}[2]{#2}
+\endinput
+77675f5f9c5c3265a11d8505a6c8b29c  /tmp/opencode/paperbuild_r9/main.tex
+77675f5f9c5c3265a11d8505a6c8b29c  /mnt5/home/hadar/tune-or-rocket/paper/main.tex
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/paperbuild_r9 && TEXINPUTS="./sty:" pdflatex -interaction=nonstopmode main.tex > /dev/null 2>&1; bibtex main > bibtex.out 2>&1; TEXINPUTS="./sty:" pdflatex -interaction=nonstopmode main.tex > /dev/null 2>&1; TEXINPUTS="./sty:" pdflatex -interaction=nonstopmode main.tex > pdflatex3.out 2>&1; echo "exit: $?"; pdfinfo main.pdf | grep -E "Pages|Page size"
+exit: 0
+Pages:           8
+Page size:       612 x 792 pts (letter)
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/paperbuild_r9
+echo "--- ^! errors:"; grep -c '^!' main.log
+echo "--- undefined:"; grep -iE "undefined|multiply defined" main.log | head -20
+echo "--- overfull:"; grep -E "Overfull" main.log
+echo "--- underfull:"; grep -cE "Underfull" main.log
+echo "--- missing chars:"; grep -c "Missing character" main.log
+echo "--- ?? in pdf:"; pdftotext main.pdf - | grep -c "??"
+echo "--- bibtex warnings:"; grep -iE "warning|error" bibtex.out | head
+echo "--- 'There were':"; grep -E "There were" main.log
+--- ^! errors:
+0
+--- undefined:
+--- overfull:
+--- underfull:
+0
+--- missing chars:
+0
+--- ?? in pdf:
+0
+--- bibtex warnings:
+--- 'There were':
+> build · mimo-v2.6-pro
+Build is clean. Now checking float order, page layout, and rendering:
+[0m$ [0mcd /tmp/opencode/paperbuild_r9
+for p in 1 2 3 4 5 6 7 8; do echo "=== page $p ==="; pdftotext -f $p -l $p main.pdf - | grep -nE "^(Table [0-9]+|Figure [0-9]+|References|A |B |C |[0-9]+ +[A-Z])" | head -8; done
+=== page 1 ===
+=== page 2 ===
+1:Table 1: Full fine-tuning against the two training-free baselines. ∆ is the mean per-dataset accuracy difference
+=== page 3 ===
+81:Figure 1: Left: per-dataset accuracy of the best fine-tuned configuration minus the best random-feature
+=== page 4 ===
+1:Table 2: Oracle: the best of six learning-rate and training-length grid settings chosen on the held-out split
+48:Table 3: Linear-probe and full fine-tune accuracy with full data. Probe gain is pretrained minus randominitialised backbone; fine-tune gain is full fine-tune minus the same architecture trained from scratch. Paired
+=== page 5 ===
+25:References
+=== page 6 ===
+19:A unified shape-aware foundation model for time series classification. In Proceedings of the AAAI
+=== page 7 ===
+5:Table 4: Mean accuracy on the held-out 30% of the TRAIN split (exploratory) and mean accuracy difference
+=== page 8 ===
+5:Table 5: Exploratory equivalence (TOST) and power. ∆ is the mean per-dataset accuracy difference with its
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/paperbuild_r9
+for p in 5 6 7 8; do echo "=== page $p ==="; pdftotext -f $p -l $p main.pdf - | grep -nE "(Limitations|Reproducibility|Related work|References|All arms|Equivalence and power|Setup details)" | head -6; done
+echo "=== macro check ==="
+grep -oE '\\num[A-Za-z]+' main.tex | sort -u | wc -l
+grep -oE '\\num[A-Za-z]+' generated/numbers.tex | sort -u | wc -l
+grep -oE '\\num[A-Za-z]+' main.tex | sort -u > /tmp/opencode/paperbuild_r9/used.txt
+grep -oE '\\(re)?newcommand\{\\num[A-Za-z]+' generated/numbers.tex | grep -oE '\\num[A-Za-z]+' | sort -u > /tmp/opencode/paperbuild_r9/def.txt
+comm -23 used.txt def.txt
+=== page 5 ===
+3:Limitations
+19:Reproducibility
+25:References
+=== page 6 ===
+=== page 7 ===
+3:All arms
+=== page 8 ===
+3:Equivalence and power
+68:Setup details
+=== macro check ===
+67
+368
+> build · mimo-v2.6-pro
+Build is clean and floats are in order. Now the evidence base — reading generated assets:
+[0m→ [0mRead paper/generated/numbers.tex 
+[0m→ [0mRead paper/generated/provenance.md 
+> build · mimo-v2.6-pro
+[0m→ [0mRead paper/generated/tab_stats_full.tex 
+[0m→ [0mRead paper/generated/tab_pretrain.tex 
+> build · mimo-v2.6-pro
+[0m→ [0mRead paper/generated/tab_stats_pretrain.tex 
+[0m→ [0mRead paper/generated/tab_oracle.tex 
+> build · mimo-v2.6-pro
+[0m→ [0mRead paper/generated/tab_equiv.tex 
+[0m→ [0mRead paper/generated/tab_stats_bestfm.tex 
+> build · mimo-v2.6-pro
+[0m→ [0mRead reports/equivalence/equivalence.md 
+[0m→ [0mRead reports/baseline_validation/summary.md 
+> build · mimo-v2.6-pro
+[0m→ [0mRead paper/generated/tab_main.tex 
+[0m✱ [0mGrep "isiacik|jain2026|MONSTER|1\.4|5\.2|23 point|15/17|significan" [90min experiments/reviews/citation_check_r4.md · 15 matches[0m
+> build · mimo-v2.6-pro
+[0m→ [0mRead experiments/reviews/citation_check_r4.md 
+> build · mimo-v2.6-pro
+Evidence base gathered. Now verifying the remaining external references (recipe file pointers, dataset rule, GPU models, git remote, prior verification of auer/xu):
+[0m✱ [0mGlob "tor/signal/*.py" [90m10 matches[0m
+[0m✱ [0mGrep "auer2025|xu2025|zero-shot feature|specialised" [90min experiments/reviews · 1 match[0m
+[0m✱ [0mGrep "ShapeletSim|sha256|hash|eight" [90min experiments/reviews/paper-assets_fix3.md · 4 matches[0m
+> build · mimo-v2.6-pro
+[0m✱ [0mGlob "tor/train.py" [90m1 match[0m
+[0m✱ [0mGrep "url" [90min .git/config · 1 match[0m
+[0m✱ [0mGrep "gpu_model" [90min runs/runlog.jsonl · 5 matches[0m
+> build · mimo-v2.6-pro
+Two potential findings — the git remote URL and GPU models. Let me verify both carefully:
+[0m✱ [0mGrep "remote|url" [90min .git/config · 6 matches[0m
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket
+echo "--- gpu_model values in runlog (all kinds):"
+grep -o '"gpu_model": "[^"]*"' runs/runlog.jsonl | sort | uniq -c
+echo "--- gpu_model in pilot/signal2 kinds only:"
+grep -E '"kind": "(pilot|signal2)"' runs/runlog.jsonl | grep -o '"gpu_model": "[^"]*"' | sort | uniq -c
+echo "--- kinds present:"
+grep -o '"kind": "[^"]*"' runs/runlog.jsonl | sort | uniq -c
+--- gpu_model values in runlog (all kinds):
+   7205 "gpu_model": "NVIDIA GeForce RTX 2080 Ti"
+     52 "gpu_model": "NVIDIA RTX A6000"
+--- gpu_model in pilot/signal2 kinds only:
+   5651 "gpu_model": "NVIDIA GeForce RTX 2080 Ti"
+--- kinds present:
+     15 "kind": "availability"
+     14 "kind": "baseline"
+   2401 "kind": "pilot"
+   1241 "kind": "probe"
+    288 "kind": "signal"
+   3971 "kind": "signal2"
+     60 "kind": "smoke"
+      3 "kind": "tabpfn_limits"
+> build · mimo-v2.6-pro
+Significant findings. Let me pin both down — GPU attribution by kind, and whether the paper's URL resolves:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket
+echo "--- A6000 records by kind:"
+grep '"gpu_model": "NVIDIA RTX A6000"' runs/runlog.jsonl | grep -o '"kind": "[^"]*"' | sort | uniq -c
+echo "--- pilot/signal2 records without gpu_model (count):"
+grep -E '"kind": "(pilot|signal2)"' runs/runlog.jsonl | grep -vc '"gpu_model"'
+echo "--- their device values:"
+grep -E '"kind": "(pilot|signal2)"' runs/runlog.jsonl | grep -v '"gpu_model"' | grep -o '"device": "[^"]*"' | sort | uniq -c
+echo "--- total pilot+signal2:"
+grep -cE '"kind": "(pilot|signal2)"' runs/runlog.jsonl
+--- A6000 records by kind:
+     52 "kind": "probe"
+--- pilot/signal2 records without gpu_model (count):
+600
+--- their device values:
+--- total pilot+signal2:
+6372
+[0m% [0mWebFetch https://github.com/h-cohen/tune-or-rocket 
+> build · mimo-v2.6-pro
+The paper's URL points to an almost-empty placeholder repo. Checking the actual origin remote URL:
+[0m✗ [0mWebFetch https://github.com/h-cohen/tune-or-rocket-study failed
+[91m[1mError: [0mStatusCode: non 2xx status code (404 GET https://github.com/h-cohen/tune-or-rocket-study)
+> build · mimo-v2.6-pro
+The URL claim is a serious finding. Now let me verify the two related-work citations (auer2025, xu2025) that were never re-checked, per r8's evidence base:
+[0m✱ [0mGrep "auer2025|xu2025|eprint|title|author|year" [90min paper/refs.bib · 77 matches[0m
+[0m✱ [0mGrep "." [90min experiments/reviews/paper_r7.md · 28 matches[0m
+> build · mimo-v2.6-pro
+Both major findings confirmed. Let me finish two robustness checks (grid LR values r8 verified; the 600 GPU-less records) before writing the report:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket
+echo "--- grid lr values:"
+grep -E '"kind": "(pilot|signal2)"' runs/runlog.jsonl | grep '"arm": "grid"' | grep -o '"lr": [0-9.e-]*' | sort | uniq -c
+echo "--- grid epoch_multiplier values:"
+grep -E '"kind": "(pilot|signal2)"' runs/runlog.jsonl | grep '"arm": "grid"' | grep -o '"epoch_multiplier": [0-9.]*' | sort | uniq -c
+echo "--- arms of pilot/signal2 records without gpu_model:"
+grep -E '"kind": "(pilot|signal2)"' runs/runlog.jsonl | grep -v '"gpu_model"' | grep -o '"arm": "[^"]*"' | sort | uniq -c
+--- grid lr values:
+   1170 "lr": 0.0001
+   1169 "lr": 0.0003
+   1168 "lr": 3e-05
+--- grid epoch_multiplier values:
+    908 "epoch_multiplier": 1
+    907 "epoch_multiplier": 3
+--- arms of pilot/signal2 records without gpu_model:
+    600 "arm": "ft_tabpfn"
+> build · mimo-v2.6-pro
+All checks complete. One last inventory of the special-attention wording in v12, then I'll write the report:
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket
+grep -onE "significant[a-z]*|not significantly|no detectable difference|indistinguishable|parity|equivalen[a-z]*|comparable" paper/main.tex
+24:significantly
+29:not significantly
+98:significantly
+109:not significantly
+109:equivalence
+113:not significantly
+127:not significantly
+153:not significantly
+157:significant
+177:significant
+178:comparable
+189:significant
+189:equivalence
+189:significant
+191:equivalent
+> build · mimo-v2.6-pro
+Everything is verified. Writing the review report:
+[0m← [0mWrite experiments/reviews/paper_r9.md
+Created file successfully: experiments/reviews/paper_r9.md
+> build · mimo-v2.6-pro
+Done — full report in `experiments/reviews/paper_r9.md`.
+
+BUILD: clean — 8 pages, 0 errors, 0 undefined refs/cites/macros (67/67 `\num` resolve), 0 overfull >5pt, floats in order (T1 p2 < F1 p3 < T2/T3 p4 < T4 p7 < T5 p8).
+FACTS: 87 checked, 4 wrong (related-work "comparable to ours for MantisV2 and UniShape" — magnitudes mismatch and isiacik never tested UniShape; Limitations "all claims rest on the Holm-corrected tests" — overbroad; "a few cells used an RTX A6000" — zero reported cells did, all A6000 runs are non-paper `probe` records; Reproducibility URL — points to an empty placeholder repo, the code/splits/run records are not there).
+R8 STATUS: 7 FIXED, 4 PARTLY (wrong 1/R3, R5, R9), **0 NOT FIXED**.
+REVIEW: **3 major** (URL/repo blocker before arXiv; related-work clause still wrong after two rewrites; "all claims" scope), 5 minor.

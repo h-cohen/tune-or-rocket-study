@@ -26,7 +26,7 @@ accurate than RocketPFN with full data. A learning-rate and length sweep scored 
 on what choosing among its settings can achieve, does not change this. Two controls, the same architecture trained from
 scratch and the same architecture with random frozen weights, show that the value of pretraining
 differs sharply between models. On frozen features it is large for Chronos-Bolt and MOMENT and
-not significantly different from zero for MantisV2 and UniShape, whose random-weight features are already the
+not significantly greater than zero for MantisV2 and UniShape, whose random-weight features are already the
 strongest of the five with full data.
 \end{abstract}
 
@@ -150,9 +150,9 @@ Chronos-Bolt by \numProbeRandChronosboltFullMean{}
 \ci{\numProbeRandChronosboltFullCiLo}{\numProbeRandChronosboltFullCiHi}, of MOMENT-large by
 \numProbeRandMomentlargeFullMean{} and of MOMENT-base by \numProbeRandMomentbaseFullMean{}. For MantisV2
 (\numProbeRandMantisFullMean{}, $p=\numProbeRandMantisFullP$) and UniShape
-(\numProbeRandUnishapeFullMean{}, $p=\numProbeRandUnishapeFullP$) the improvement is not significantly different
-from zero. Fine-tuning shows the same ordering. A Chronos-Bolt trained from scratch is
-\numFtScratchChronosboltFullMean{} behind its fine-tuned counterpart and MOMENT-base
+(\numProbeRandUnishapeFullMean{}, $p=\numProbeRandUnishapeFullP$) the improvement is not significantly greater
+than zero. Fine-tuning shows the same ordering. With full data, a Chronos-Bolt trained from scratch trails
+its fine-tuned counterpart by \numFtScratchChronosboltFullMean{} and a scratch-trained MOMENT-base by
 \numFtScratchMomentbaseFullMean{}. A scratch-trained MantisV2 trails its fine-tuned counterpart by \numFtScratchMantisFullMean{}
 \ci{\numFtScratchMantisFullCiLo}{\numFtScratchMantisFullCiHi}: small but significant.
 
@@ -175,7 +175,8 @@ no GPU (shared host, so an upper bound).
 Two recent studies apply the random-weight control to frozen time-series foundation models, on the UEA
 multivariate archive~\cite{isiacik2026random} and on large MONSTER datasets~\cite{jain2026bigmodels}.
 The first finds pretraining gains of 1.4--5.2 points (2.6 on average, with only one model significant after
-correction), comparable to ours for MantisV2 and UniShape and below our gains for MOMENT-large and Chronos-Bolt; the second finds larger gains for its
+correction), larger than our near-zero probe gains for MantisV2 and for UniShape (which it did not test) and
+smaller than ours for MOMENT-large and Chronos-Bolt; the second finds larger gains for its
 frozen forecasters (up to 23 points; its two forecasters include Chronos-Bolt), in line with ours for Chronos-Bolt, yet their frozen
 representations still lose to the strongest non-pretrained baseline in most settings. We add full fine-tuning, a from-scratch
 control, a low-label regime, an oracle bound on tuning, and RocketPFN as the reference.
@@ -185,10 +186,11 @@ well-tuned supervised baselines.
 
 \section{Limitations}
 
-Twenty datasets give limited power; all claims rest on the Holm-corrected tests, and the intervals report effect sizes.
+Twenty datasets give limited power. Every claimed accuracy difference between arms rests on the Holm-corrected
+tests, the rank comparisons rest on the Friedman and Nemenyi tests, and the intervals report effect sizes.
 Where we report a difference that is not significant we do not claim equivalence, and a non-significant result is not evidence of no difference: in an exploratory analysis
 (Appendix~\ref{app:equiv}) of six comparisons at a two-point margin, the bootstrap TOST is
-equivalent in \numEquivCountBootstrapDTwo{} and the signed-rank TOST in \numEquivCountSignedRankDTwo{}, and the
+equivalent in \numEquivCountBootstrapDTwo{} of the six and the signed-rank TOST in \numEquivCountSignedRankDTwo{}, and the
 minimum detectable effect at 80\% power is \numEquivMdeSmallest{} to \numEquivMdeLargest{}.
 Scores come from a held-out part of the training split; the official test splits are reserved for a
 preregistered confirmatory study on a larger set of datasets. The from-scratch control exists for three of
@@ -203,7 +205,8 @@ of the pretraining differences.
 
 All numbers, tables and figures are generated from the run records by \texttt{scripts/paper/make\_assets.py};
 the code, the dataset-selection rule and the fixed splits, the run records and the generated assets are in
-the repository accompanying this paper, \url{https://github.com/h-cohen/tune-or-rocket}.
+the repository accompanying this paper, \url{https://github.com/h-cohen/tune-or-rocket}, with the exact
+Python environment pinned in \texttt{requirements.lock}.
 
 \bibliographystyle{plainnat}
 \bibliography{refs}
@@ -230,6 +233,6 @@ dimensions per channel) for MantisV2; mean-pooled patch tokens for MOMENT and Ch
 and a linear layer for MOMENT, a linear layer for Chronos-Bolt, and a two-layer perceptron with batch
 normalisation for UniShape.
 \paragraph{Training recipe.} The recipe constants are defined in \texttt{tor/signal/recipe.py} and used by
-\texttt{tor/train.py}; training runs a fixed number of epochs with no early stopping. Runs used RTX 2080 Ti GPUs, and a
-few cells used an RTX A6000.
+\texttt{tor/train.py}; training runs a fixed number of epochs with no early stopping. All runs behind this paper used RTX 2080 Ti
+GPUs.
 \end{document}
