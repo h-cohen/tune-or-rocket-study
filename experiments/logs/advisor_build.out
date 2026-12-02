@@ -1,0 +1,823 @@
+[0m
+> build · mimo-v2.6-pro
+[0m✱ [0mGrep "xcolor" [90min experiments/reviews/paper-assets_fix3.md · 2 matches[0m
+[0m$ [0mls advisor/ paper/generated/ 2>&1; ls /mnt5/home/hadar/deliverables 2>&1
+advisor/:
+advisor_note.tex
+
+paper/generated/:
+fig_cd.pdf
+fig_cost.pdf
+fig_delta.pdf
+numbers.tex
+provenance.md
+tab_equiv.tex
+tab_main.tex
+tab_oracle.tex
+tab_pretrain.tex
+tab_stats_bestfm.tex
+tab_stats_full.tex
+tab_stats_pretrain.tex
+arxiv_source.tar.gz
+paper.pdf
+> build · mimo-v2.6-pro
+[0m✱ [0mGrep "stub|TEXINPUTS|section 3|## 3" [90min experiments/reviews/paper-assets_fix3.md · 2 matches[0m
+[0m$ [0msed -n '55,110p' experiments/reviews/paper-assets_fix3.md
+## 2. The three r3 minors
+
+1. `paper/generated/provenance.md` "failed cells ... excluded per cell" is gone. `cells_frame` now
+   records, per failed config, whether a sibling config (same dataset/budget/model/arm/seed, only
+   `grad_ckpt` flipped) has an `ok` record. The text is derived from those counts:
+   67 failed attempts, 67 recovered by a sibling config, 0 leave a missing cell. This is also more
+   accurate than the reviewer's premise: 53 are OOM `grad_ckpt=False` attempts recovered by a
+   gradient-checkpointed retry, and 14 are `grad_ckpt=True` HandOutlines attempts whose
+   non-checkpointed sibling succeeded. The UniShape block says the same and "Missing cells: None"
+   is unchanged.
+2. `\numRocketpfnCpuCoreHours` removed (not used in `paper/main.tex`): CPU core-hours are defined
+   only for the CPU-only MR-Hydra arm. Macro count 296 → 295, no `--` macros.
+3. `FM_ARMS` removed from `scripts/paper/make_assets.py` (dead since R1; `tab_main` uses
+   `MAIN_ARMS`, the best-FM series uses `WTL_ARMS`).
+
+## 3. Build
+
+`latexmk` is **not installed** on this host (`/usr/bin/latexmk` absent). `pdflatex` exists, but the
+system TeX tree is `texlive-latex-base` only: `booktabs.sty`, `xcolor.sty` and hyperref's
+`pdftexcmds.sty` / `infwarerr.sty` are missing, and nothing may be installed. A faithful build was
+still possible without installing anything: a cached tectonic bundle on the host
+(`~/.cache/tectonic/bundles/data/…`, read-only) supplies the real `booktabs.sty` and hyperref's
+dependency chain; the system hyperref 7.00n is kept (the bundle's hyperref mismatches the system
+`hpdftex.def`), and only `xcolor.sty` is a no-op stub, which affects just the three `\todo` colour
+markers (text unchanged). Build in `/tmp/paperbuild2` (`pdflatex` → `bibtex` → `pdflatex` ×2);
+`paper/main.tex`, `paper/refs.bib` and `paper/generated/` untouched.
+
+- **Body:** 4 pages (pages 1–4, ending with Section 5, Limitations); `References` starts on
+  page 5; total PDF 6 pages.
+- **LaTeX errors:** none (`^!` count 0). No undefined `\num...` macros, no undefined citations.
+- **Undefined references:** 1 — `\ref{tab:stats}` (`paper/main.tex:81`) has no matching label; the
+  generated tables define `tab:stats-full`, `tab:stats-bestfm`, `tab:stats-pretrain`,
+  `tab:stats-oracle`. The fix is `tab:stats-full` (not applied: `main.tex` is off-limits in this task).
+- **Overfull boxes:** 0, so none >5 pt.
+
+Because `latexmk` is missing, `latexmk -pdf -interaction=nonstopmode main.tex` could not be run
+verbatim; the numbers above come from the equivalent `pdflatex`/`bibtex` sequence. No PDF was
+committed (the build tree is outside the repo).
+
+## 4. Critical-difference data and the 20-dataset selection
+
+`fig_cd.pdf` data, recomputed from `_cd_panel(cells, budget)` (seed-mean accuracy per dataset,
+ranks per dataset, average over the 20 common datasets; k = 7 methods, N = 20; α = 0.05, Nemenyi
+CD via the studentized range):
+
+**5 per class** — CD = 2.014, Friedman p = 0.00167
+
+| method | avg rank |
+|---|---|
+| Chronos-Bolt | 2.875 |
+| MOMENT-base | 3.400 |
+| MOMENT-large | 3.400 |
+| MantisV2 | 3.775 |
+| UniShape | 4.200 |
+| MR-Hydra | 5.125 |
+| RocketPFN | 5.225 |
+> build · mimo-v2.6-pro
+[0m$ [0mgrep -rn "xcolor" experiments/reviews/*.md experiments/agent_logs 2>/dev/null | head; ls ~/.cache/tectonic/bundles/data 2>/dev/null | head
+experiments/reviews/paper-assets_fix3.md:73:system TeX tree is `texlive-latex-base` only: `booktabs.sty`, `xcolor.sty` and hyperref's
+experiments/reviews/paper-assets_fix3.md:78:`hpdftex.def`), and only `xcolor.sty` is a no-op stub, which affects just the three `\todo` colour
+experiments/reviews/paper_r1.md:19:tectonic-bundle `booktabs.sty` + hyperref dependency chain, system hyperref 7.00n kept, `xcolor.sty`
+experiments/reviews/paper_r2.md:23:hyperref kept; `xcolor.sty` the no-op stub — no `\todo` remains in current `main.tex`).
+experiments/reviews/paper_r4.md:26:the bundle dir, system hyperref 7.00n kept, `xcolor.sty` a no-op stub that only affects `\todo` colour
+experiments/reviews/paper_r5.md:41:hyperref 7.00n kept, `xcolor.sty` no-op stub — verified still a stub), `pdflatex → bibtex →
+experiments/reviews/paper_r6.md:15:kept; `xcolor.sty` a no-op stub — irrelevant here, `\todo` is defined but never invoked. Sequence
+experiments/reviews/paper_r7.md:7:chain, system hyperref, no-op `xcolor.sty` stub), `latexmk` absent. Repo untouched except this file.
+experiments/reviews/paper_r8.md:15:tectonic bundle; system hyperref kept; `xcolor.sty` no-op stub — no `\todo` marker is used in the
+6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c
+6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c.index
+https,58,,47,,47,relay.fullyjustified.net,47,default_bundle_v33.tar.prefetch
+[0m$ [0mfind /tmp /mnt5/home/hadar -maxdepth 4 -name 'xcolor.sty' 2>/dev/null | head; ls /tmp/paperbuild2 2>/dev/null | head -20
+/tmp/paperbuild-release/texmf/xcolor.sty
+/tmp/paperbuild-release/sty/xcolor.sty
+/tmp/opencode/paper_r6_build/xcolor.sty
+/tmp/opencode/paperbuild_r7/sty/xcolor.sty
+/tmp/opencode/advisor_build/advisor/xcolor.sty
+/tmp/opencode/paperbuild/xcolor.sty
+/tmp/opencode/build19/paper/xcolor.sty
+/tmp/opencode/paperbuild_r8/sty/xcolor.sty
+/tmp/opencode/arxiv_test/xcolor.sty
+/tmp/paperbuild/stubs/xcolor.sty
+bib.log
+generated
+main.aux
+main.bbl
+main.blg
+main.log
+main.out
+main.pdf
+main.tex
+p1.log
+p2.log
+p3.log
+refs.bib
+> build · mimo-v2.6-pro
+[0m$ [0mhead -20 /tmp/paperbuild/stubs/xcolor.sty; echo ---; head -5 /tmp/opencode/advisor_build/advisor/xcolor.sty
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{xcolor}[2026/11/27 local stub for a TeX install without xcolor]
+\newcommand{\textcolor}[2]{#2}
+\newcommand{\color}[2][]{}
+\newcommand{\definecolor}[3]{}
+\newcommand{\colorlet}[2]{}
+---
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{xcolor}[2026/11/27 local stub for a TeX install without xcolor]
+\newcommand{\textcolor}[2]{#2}
+\newcommand{\color}[2][]{}
+\newcommand{\definecolor}[3]{}
+[0m$ [0mwc -l advisor/advisor_note.tex paper/generated/numbers.tex
+93 advisor/advisor_note.tex
+  372 paper/generated/numbers.tex
+  465 total
+> build · mimo-v2.6-pro
+[0m→ [0mRead advisor/advisor_note.tex 
+> build · mimo-v2.6-pro
+[0m$ [0mls ~/.cache/tectonic/bundles/data/6ffe*/ 2>/dev/null; find ~/.cache/tectonic -name 'booktabs.sty' 2>/dev/null | head; find /tmp/paperbuild2 /tmp/opencode/paperbuild_r7 -maxdepth 2 -name '*.sty' 2>/dev/null | head -30
+algorithmicx.sty
+algorithm.sty
+algpseudocode.sty
+amsbsy.sty
+amsfonts.sty
+amsgen.sty
+amsmath.sty
+amsopn.sty
+amssymb.sty
+amstext.sty
+array.sty
+article.cls
+atbegshi-ltx.sty
+atbegshi.sty
+atveryend-ltx.sty
+atveryend.sty
+auxhook.sty
+balance.sty
+bigintcalc.sty
+bitset.sty
+booktabs.sty
+caption3.sty
+caption.sty
+CaseFolding.txt
+ckx.map
+cmbsy10.tfm
+cmbsy5.tfm
+cmbsy7.tfm
+cmbx10.pfb
+cmbx10.tfm
+cmbx5.tfm
+cmbx7.tfm
+cmex10.pfb
+cmex10.tfm
+cmex7.tfm
+cmex8.tfm
+cmmi10.pfb
+cmmi10.tfm
+cmmi12.pfb
+cmmi12.tfm
+cmmi5.pfb
+cmmi5.tfm
+cmmi6.pfb
+cmmi6.tfm
+cmmi7.pfb
+cmmi7.tfm
+cmmi8.tfm
+cmmib10.pfb
+cmmib10.tfm
+cmmib5.tfm
+cmmib7.pfb
+cmmib7.tfm
+cmr10.pfb
+cmr10.tfm
+cmr12.tfm
+cmr5.pfb
+cmr5.tfm
+cmr6.tfm
+cmr7.pfb
+cmr7.tfm
+cmr8.tfm
+cmsy10.pfb
+cmsy10.tfm
+cmsy5.pfb
+cmsy5.tfm
+cmsy6.tfm
+cmsy7.pfb
+cmsy7.tfm
+cmsy8.tfm
+color.cfg
+color.sty
+dehyphn-x-2022-03-16.pat
+dehyphn-x-2022-03-16.tex
+dehypht-x-2022-03-16.pat
+dehypht-x-2022-03-16.tex
+dumyhyph.tex
+etexcmds.sty
+etoolbox.sty
+expl3-code.tex
+expl3.ltx
+expl3.sty
+float.sty
+fontmath.cfg
+fontmath.ltx
+fonttext.cfg
+fonttext.ltx
+geometry.sty
+gettitlestring.sty
+glyphlist.txt
+graphics.cfg
+graphics.sty
+graphicx.sty
+hxetex.def
+hycolor.sty
+hyperref.sty
+hyph-af.tex
+hyph-as.tex
+hyph-be.tex
+hyph-bg.tex
+hyph-bn.tex
+hyph-ca.tex
+hyph-cop.tex
+hyph-cs.tex
+hyph-cu.tex
+hyph-cy.tex
+hyph-da.tex
+hyph-de-1901.tex
+hyph-de-1996.tex
+hyph-de-ch-1901.tex
+hyph-el-monoton.tex
+hyph-el-polyton.tex
+hyphen.cfg
+hyph-en-gb.tex
+hyphen.tex
+hyph-en-us.tex
+hyph-eo.tex
+hyph-es.tex
+hyph-et.tex
+hyph-eu.tex
+hyph-fi.tex
+hyph-fi-x-school.tex
+hyph-fr.tex
+hyph-fur.tex
+hyph-ga.tex
+hyph-gl.tex
+hyph-grc.tex
+hyph-gu.tex
+hyph-hi.tex
+hyph-hr.tex
+hyph-hsb.tex
+hyph-hu.tex
+hyph-hy.tex
+hyph-ia.tex
+hyph-id.tex
+hyph-is.tex
+hyph-it.tex
+hyph-ka.tex
+hyph-kmr.tex
+hyph-kn.tex
+hyph-la.tex
+hyph-la-x-classic.tex
+hyph-la-x-liturgic.tex
+hyph-lt.tex
+hyph-lv.tex
+hyph-mk.tex
+hyph-ml.tex
+hyph-mn-cyrl.tex
+hyph-mn-cyrl-x-lmc.tex
+hyph-mr.tex
+hyph-mul-ethi.tex
+hyph-nb.tex
+hyph-nl.tex
+hyph-nn.tex
+hyph-no.tex
+hyph-oc.tex
+hyph-or.tex
+hyph-pa.tex
+hyph-pi.tex
+hyph-pl.tex
+hyph-pms.tex
+hyph-pt.tex
+hyph-quote-af.tex
+hyph-quote-be.tex
+hyph-quote-fr.tex
+hyph-quote-fur.tex
+hyph-quote-it.tex
+hyph-quote-oc.tex
+hyph-quote-pms.tex
+hyph-quote-rm.tex
+hyph-quote-uk.tex
+hyph-rm.tex
+hyph-ro.tex
+hyph-ru.tex
+hyph-sa.tex
+hyph-sh-cyrl.tex
+hyph-sh-latn.tex
+hyph-sk.tex
+hyph-sl.tex
+hyph-sv.tex
+hyph-ta.tex
+hyph-te.tex
+hyph-th.tex
+hyph-tk.tex
+hyph-tr.tex
+hyph-uk.tex
+hyph-zh-latn-pinyin.tex
+ibyhyph.tex
+iftex.sty
+ifthen.sty
+ifvtex.sty
+infwarerr.sty
+intcalc.sty
+kanjix.map
+keyval.sty
+kvdefinekeys.sty
+kvoptions.sty
+kvsetkeys.sty
+l3backend-xetex.def
+l3keys2e.sty
+language.dat
+latex2e-first-aid-for-external-files.ltx
+latex.ltx
+lcircle10.tfm
+lcirclew10.tfm
+letltxmacro.sty
+line10.tfm
+linew10.tfm
+lmmono10-regular.otf
+lmroman10-bolditalic.otf
+lmroman10-bold.otf
+lmroman10-italic.otf
+lmroman10-regular.otf
+lmroman12-bold.otf
+lmroman12-regular.otf
+lmroman17-regular.otf
+lmroman8-regular.otf
+lmroman9-bold.otf
+lmroman9-regular.otf
+loadhyph-af.tex
+loadhyph-as.tex
+loadhyph-be.tex
+loadhyph-bg.tex
+loadhyph-bn.tex
+loadhyph-ca.tex
+loadhyph-cop.tex
+loadhyph-cs.tex
+loadhyph-cu.tex
+loadhyph-cy.tex
+loadhyph-da.tex
+loadhyph-de-1901.tex
+loadhyph-de-1996.tex
+loadhyph-de-ch-1901.tex
+loadhyph-el-monoton.tex
+loadhyph-el-polyton.tex
+loadhyph-en-gb.tex
+loadhyph-en-us.tex
+loadhyph-eo.tex
+loadhyph-es.tex
+loadhyph-et.tex
+loadhyph-eu.tex
+loadhyph-fi.tex
+loadhyph-fi-x-school.tex
+loadhyph-fr.tex
+loadhyph-fur.tex
+loadhyph-ga.tex
+loadhyph-gl.tex
+loadhyph-grc.tex
+loadhyph-gu.tex
+loadhyph-hi.tex
+loadhyph-hr.tex
+loadhyph-hsb.tex
+loadhyph-hu.tex
+loadhyph-hy.tex
+loadhyph-ia.tex
+loadhyph-id.tex
+loadhyph-is.tex
+loadhyph-it.tex
+loadhyph-ka.tex
+loadhyph-kmr.tex
+loadhyph-kn.tex
+loadhyph-la.tex
+loadhyph-la-x-classic.tex
+loadhyph-la-x-liturgic.tex
+loadhyph-lt.tex
+loadhyph-lv.tex
+loadhyph-mk.tex
+loadhyph-ml.tex
+loadhyph-mn-cyrl.tex
+loadhyph-mn-cyrl-x-lmc.tex
+loadhyph-mr.tex
+loadhyph-mul-ethi.tex
+loadhyph-nb.tex
+loadhyph-nl.tex
+loadhyph-nn.tex
+loadhyph-oc.tex
+loadhyph-or.tex
+loadhyph-pa.tex
+loadhyph-pi.tex
+loadhyph-pl.tex
+loadhyph-pms.tex
+loadhyph-pt.tex
+loadhyph-rm.tex
+loadhyph-ro.tex
+loadhyph-ru.tex
+loadhyph-sa.tex
+loadhyph-sk.tex
+loadhyph-sl.tex
+loadhyph-sr-cyrl.tex
+loadhyph-sr-latn.tex
+loadhyph-sv.tex
+loadhyph-ta.tex
+loadhyph-te.tex
+loadhyph-th.tex
+loadhyph-tk.tex
+loadhyph-tr.tex
+loadhyph-uk.tex
+loadhyph-zh-latn-pinyin.tex
+load-unicode-data.tex
+ltxcmds.sty
+msam10.tfm
+msam5.tfm
+msam7.tfm
+msbm10.tfm
+msbm5.tfm
+msbm7.tfm
+nameref.sty
+natbib.sty
+needspace.sty
+omlcmm.fd
+omlenc.def
+omscmsy.fd
+omsenc.def
+omxcmex.fd
+ot1cmr.fd
+ot1cmss.fd
+ot1cmtt.fd
+ot1enc.def
+pd1enc.def
+pdfescape.sty
+pdfglyphlist.txt
+pdftexcmds.sty
+pdftex.map
+preload.cfg
+preload.ltx
+puenc.def
+pzdr.tfm
+refcount.sty
+rerunfilecheck.sty
+siunitx.sty
+size10.clo
+SpecialCasing.txt
+stringenc.sty
+subcaption.sty
+t1cmr.fd
+t1enc.def
+tectonic-format-latex.tex
+texglyphlist.txt
+texsys.cfg
+tex-text.tec
+translations-basic-dictionary-english.trsl
+translations.sty
+trig.sty
+ts1cmr.fd
+ts1enc.def
+ts1lmr.fd
+tuenc.def
+tulmr.fd
+tulmss.fd
+tulmtt.fd
+ucmr.fd
+umsa.fd
+umsb.fd
+UnicodeData.txt
+uniquecounter.sty
+unsrtnat.bst
+url.sty
+xebabel.def
+xelatex.ini
+xetex.def
+zerohyph.tex
+/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/booktabs.sty
+/tmp/opencode/paperbuild_r7/sty/xcolor.sty
+/tmp/opencode/paperbuild_r7/sty/infwarerr.sty
+/tmp/opencode/paperbuild_r7/sty/pdftexcmds.sty
+/tmp/opencode/paperbuild_r7/sty/booktabs.sty
+[0m$ [0mgrep -n "TEXINPUTS\|bundle" experiments/reviews/paper_r7.md experiments/reviews/paper_r8.md | head -20
+experiments/reviews/paper_r7.md:6:`pdflatex → bibtex → pdflatex ×2` with `TEXINPUTS="./sty:"` (tectonic-bundle `booktabs.sty` + hyperref dep
+experiments/reviews/paper_r8.md:13:`pdflatex -> bibtex -> pdflatex x2` in `/tmp/opencode/paperbuild_r8` with `TEXINPUTS="./sty:"`
+experiments/reviews/paper_r8.md:15:tectonic bundle; system hyperref kept; `xcolor.sty` no-op stub — no `\todo` marker is used in the
+> build · mimo-v2.6-pro
+[0m$ [0mfind / -name 'enumitem.sty' 2>/dev/null | head; ls /tmp/opencode/advisor_build /tmp/opencode/advisor_build/advisor 2>/dev/null
+Command moved to the background (shell ID: sh_234bab03f001el1W2Y0kuY4e4D).
+PID: 927083
+Output is streaming to: /home/hadar/.local/share/opencode/shell/cba7766c240d3da86ce9058e793d8c7a654aa959/sh_234bab03f001el1W2Y0kuY4e4D.out
+
+The command did not finish within its timeout of 120 seconds and was moved to the background. Do not start another copy while it is running.
+> build · mimo-v2.6-pro
+While that broad search runs, let me set up the build directory and check for `enumitem.sty` in the likely trees.
+[0m$ [0mls /tmp/opencode/advisor_build/advisor 2>/dev/null; ls /usr/share/texlive/texmf-dist/tex/latex 2>/dev/null | head -40; kpsewhich enumitem.sty booktabs.sty xcolor.sty geometry.sty amsmath.sty hyperref.sty 2>/dev/null
+a1.out
+a2.out
+advisor_note.log
+advisor_note.tex
+sty
+xcolor.sty
+ae
+amscls
+amsfonts
+amsmath
+atveryend
+auxhook
+babelbib
+base
+bookmark
+carlisle
+colortbl
+epstopdf-pkg
+etex-pkg
+fancyhdr
+firstaid
+fix2col
+geometry
+graphics
+graphics-cfg
+graphics-def
+grfext
+hopatch
+hycolor
+hyperref
+ifplatform
+kvoptions
+l3backend
+l3kernel
+l3packages
+latexconfig
+letltxmacro
+ltxmisc
+mflogo
+mfnfss
+natbib
+oberdiek
+pagesel
+pslatex
+psnfss
+pspicture
+/home/hadar/texmf/tex/latex/enumitem/enumitem.sty
+/home/hadar/texmf/tex/latex/booktabs/booktabs.sty
+/usr/share/texlive/texmf-dist/tex/latex/geometry/geometry.sty
+/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsmath.sty
+/usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty
+[0m$ [0mmkdir -p /tmp/opencode/next20_advisor/advisor /tmp/opencode/next20_advisor/paper/generated && cp advisor/advisor_note.tex /tmp/opencode/next20_advisor/advisor/ && cp paper/generated/numbers.tex /tmp/opencode/next20_advisor/paper/generated/ && cp /tmp/paperbuild/stubs/xcolor.sty /tmp/opencode/next20_advisor/advisor/xcolor.sty && ls -R /tmp/opencode/next20_advisor
+/tmp/opencode/next20_advisor:
+advisor
+paper
+
+/tmp/opencode/next20_advisor/advisor:
+advisor_note.tex
+xcolor.sty
+
+/tmp/opencode/next20_advisor/paper:
+generated
+
+/tmp/opencode/next20_advisor/paper/generated:
+numbers.tex
+> build · mimo-v2.6-pro
+`enumitem.sty` and `booktabs.sty` are in the user tree `~/texmf`; only `xcolor.sty` is absent and the no-op stub is in place. Building now:
+[0m$ [0mpdflatex -interaction=nonstopmode advisor_note.tex > p1.out 2>&1; pdflatex -interaction=nonstopmode advisor_note.tex > p2.out 2>&1; grep -c '^!' advisor_note.log; grep -n 'Overfull\|Underfull\|undefined\|Undefined\|Warning' advisor_note.log | head -30
+3
+> build · mimo-v2.6-pro
+[0m$ [0mgrep -n -A3 '^!' advisor_note.log | head -40; tail -20 advisor_note.log
+148:! LaTeX Error: File `pdftexcmds.sty' not found.
+149-
+150-Type X to quit or <RETURN> to proceed,
+151-or enter new name. (Default extension: sty)
+--
+154:! Emergency stop.
+155-<read *> 
+156-         
+157-l.108 \RequirePackage{pdftexcmds}[2018/09/10]
+--
+170:!  ==> Fatal error occurred, no output PDF file produced!
+or enter new name. (Default extension: sty)
+
+Enter file name: 
+! Emergency stop.
+<read *> 
+         
+l.108 \RequirePackage{pdftexcmds}[2018/09/10]
+                                             ^^M
+*** (cannot \read from terminal in nonstop modes)
+
+ 
+Here is how much of TeX's memory you used:
+ 2127 strings out of 480247
+ 32359 string characters out of 5896150
+ 321301 words of memory out of 5000000
+ 20111 multiletter control sequences out of 15000+600000
+ 469259 words of font info for 28 fonts, out of 8000000 for 9000
+ 14 hyphenation exceptions out of 8191
+ 55i,0n,62p,240b,36s stack positions out of 5000i,500n,10000p,200000b,80000s
+!  ==> Fatal error occurred, no output PDF file produced!
+> build · mimo-v2.6-pro
+The documented gap: hyperref's dependency chain (`pdftexcmds.sty`, `infwarerr.sty`) is missing — as in `paper-assets_fix3.md` §3, these come from the tectonic bundle via `TEXINPUTS="./sty:"`, keeping the system hyperref:
+[0m$ [0mB=~/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c; mkdir -p sty && cp $B/pdftexcmds.sty $B/infwarerr.sty $B/iftex.sty $B/letltxmacro.sty $B/etexcmds.sty $B/kvdefinekeys.sty $B/ltxcmds.sty $B/pdfescape.sty $B/ifluatex.sty sty/ 2>&1; ls sty
+cp: cannot stat '/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c/ifluatex.sty': No such file or directory
+etexcmds.sty
+iftex.sty
+infwarerr.sty
+kvdefinekeys.sty
+letltxmacro.sty
+ltxcmds.sty
+pdfescape.sty
+pdftexcmds.sty
+> build · mimo-v2.6-pro
+[0m$ [0mexport TEXINPUTS="./sty:"; pdflatex -interaction=nonstopmode advisor_note.tex > p1.out 2>&1; pdflatex -interaction=nonstopmode advisor_note.tex > p2.out 2>&1; echo "errors:"; grep -c '^!' advisor_note.log; echo "overfull:"; grep -n 'Overfull' advisor_note.log; echo "warnings:"; grep -n 'Warning\|undefined\|Undefined' advisor_note.log | head -20; pdfinfo advisor_note.pdf 2>/dev/null | grep Pages
+errors:
+0
+overfull:
+351:Overfull \hbox (3.63pt too wide) in paragraph at lines 43--45
+warnings:
+Pages:           2
+> build · mimo-v2.6-pro
+Clean build. Now final checks, copy out, and extract text:
+[0m$ [0mgrep -n '[0-9]' advisor/advisor_note.tex | grep -v '^\s*%' | head -20
+1:\documentclass[10pt]{article}
+2:\usepackage[margin=0.8in]{geometry}
+5:\newcommand{\ci}[2]{$[#1,\,#2]$}
+7:\setlist{nosep,leftmargin=1.3em}
+8:\setlength{\parindent}{0pt}
+9:\setlength{\parskip}{3pt}
+11:\renewcommand{\section}[1]{\par\vspace{6pt}{\normalsize\bfseries\color{black!70!blue}#1}\par\vspace{1pt}}
+16:{\small Research summary for discussion \hfill Hadar Cohen \hfill December 2026}
+17:\vspace{2pt}\hrule
+22:classifiers. Time-series foundation models (MantisV2, MOMENT, Chronos-Bolt, UniShape) are promoted as pretrained
+30:hash rule and scored on a held-out 30\% of the training split (official test splits untouched, reserved for a
+39:With full data four of five are significantly worse after Holm correction; MantisV2 is the closest
+46:baseline for all five models; for the best model (MantisV2, full data) \numOracleMantisFullMean{}
+51:\numProbeRandMomentlargeFullMean{}, MOMENT-base \numProbeRandMomentbaseFullMean{}, but MantisV2
+65:model-specific reason to be sceptical of some foundation-model features (for MantisV2 and UniShape the architecture, not
+90:extra models (e.g.\ TabPFN v3.5 arm, TIGER, larger Mantis corpus); (d) authorship and venue timing.
+[0m$ [0mgrep -n 'Missing character\|Font\|Rerun\|Label(s)' advisor_note.log | head; grep -n '\\num\|Undefined' advisor_note.log | head; sed -n '345,360p' advisor_note.log
+103:LaTeX Font Info:    Redeclaring font encoding OML on input line 743.
+104:LaTeX Font Info:    Redeclaring font encoding OMS on input line 744.
+258:Package: rerunfilecheck 2019/12/05 v1.9 Rerun checks for auxiliary files (HO)
+277:LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 13.
+278:LaTeX Font Info:    ... okay on input line 13.
+279:LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 13.
+280:LaTeX Font Info:    ... okay on input line 13.
+281:LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 13.
+282:LaTeX Font Info:    ... okay on input line 13.
+283:LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 13.
+
+(./advisor_note.out) (./advisor_note.out)
+\@outlinefile=\write3
+\openout3 = `advisor_note.out'.
+
+
+Overfull \hbox (3.63pt too wide) in paragraph at lines 43--45
+[]\OT1/cmr/bx/n/10 Picking the best fine-tuned con-fig-u-ra-tion per dataset re
+aches par-ity, not a win\OT1/cmr/m/n/10 : -0.008 $[\OMS/cmsy/m/n/10 ^^@\OT1/cmr
+/m/n/10 0\OML/cmm/m/it/10 :\OT1/cmr/m/n/10 024\OML/cmm/m/it/10 ;  \OT1/cmr/m/n/
+10 +0\OML/cmm/m/it/10 :\OT1/cmr/m/n/10 006]$
+ []
+
+[1
+
+{/home/hadar/.texlive2021/texmf-var/fonts/map/pdftex/updmap/pdftex.map}]
+> build · mimo-v2.6-pro
+[0m$ [0mmkdir -p /mnt5/home/hadar/deliverables && cp /tmp/opencode/next20_advisor/advisor/advisor_note.pdf /mnt5/home/hadar/deliverables/advisor_note.pdf && pdftotext -layout /mnt5/home/hadar/deliverables/advisor_note.pdf /tmp/opencode/next20_advisor/advisor_note.txt && wc -l /tmp/opencode/next20_advisor/advisor_note.txt
+64 /tmp/opencode/next20_advisor/advisor_note.txt
+> build · mimo-v2.6-pro
+[0m→ [0mRead /tmp/opencode/next20_advisor/advisor_note.txt 
+[0m$ [0mgrep -in 'warning\|undefined\|??' /tmp/opencode/next20_advisor/advisor/advisor_note.log | head; grep -n '??' /tmp/opencode/next20_advisor/advisor_note.txt
+148:Package: infwarerr 2019/12/03 v1.5 Providing info/warning/error messages (HO)
+> build · mimo-v2.6-pro
+[0m$ [0mgrep -n 'numNSeeds\|numNDatasets\|numRankRocketpfnFull\|numGpuHours\|numEquivCount\|numOracleMantisFullWins\|numOracleMantisFullNdatasets' paper/generated/numbers.tex
+5:\newcommand{\numNDatasets}{20}
+6:\newcommand{\numNSeeds}{3}
+56:\newcommand{\numGpuHoursProbe}{3.4}
+57:\newcommand{\numGpuHoursHead}{6.9}
+58:\newcommand{\numGpuHoursLora}{14.1}
+59:\newcommand{\numGpuHoursFull}{17.1}
+60:\newcommand{\numGpuHoursScratch}{6.4}
+61:\newcommand{\numGpuHoursGrid}{89.2}
+62:\newcommand{\numGpuHoursTuned}{4.0}
+63:\newcommand{\numGpuHoursProbeRandom}{5.2}
+64:\newcommand{\numGpuHoursRocketpfn}{7.9}
+65:\newcommand{\numGpuHoursTotal}{154.2}
+66:\newcommand{\numGpuHoursFtTabpfn}{2.1}
+243:\newcommand{\numOracleMantisFullWins}{4}
+246:\newcommand{\numOracleMantisFullNdatasets}{20}
+312:\newcommand{\numRankRocketpfnFull}{2.40}
+369:\newcommand{\numEquivCountBootstrapDTwo}{0}
+370:\newcommand{\numEquivCountSignedRankDTwo}{2}
+> build · mimo-v2.6-pro
+Build complete. Report below.
+
+## Build
+
+- **Setup:** fresh temp dir `/tmp/opencode/next20_advisor/` with `advisor/advisor_note.tex` and `paper/generated/numbers.tex` copied in, so `\input{../paper/generated/numbers}` resolves. The no-op `xcolor.sty` stub (per `experiments/reviews/paper-assets_fix3.md` §3) was placed in the build dir only — repo untouched. Hyperref's missing deps (`pdftexcmds.sty`, `infwarerr.sty` chain) came from the tectonic bundle via `TEXINPUTS="./sty:"`, system hyperref kept. `advisor/advisor_note.tex` was not edited; **no defects requiring edits were found** (see below).
+- **Sequence:** `pdflatex` × 2 (no bibtex needed — no citations).
+- **Pages: 2** ✓ (≤ 2 required)
+- **LaTeX errors:** 0 (`^!` count 0). **Undefined macros: none** — every `\num…` macro resolved (no `??` in log or PDF text).
+- **Overfull boxes > 5 pt: none.** One overfull hbox of **3.63 pt** at `advisor_note.tex:43–45` ("Picking the best fine-tuned configuration per dataset reaches parity, not a win: -0.008 […]"), under the 5 pt threshold — a slightly loose headline line, cosmetically invisible at this size.
+- **Warnings:** none (no undefined references/citations, no missing characters, no font substitution; only routine font-encoding info lines).
+- **Rendering issues detectable from the log:** none. PDF copied to `/mnt5/home/hadar/deliverables/advisor_note.pdf`.
+
+## Typed numbers vs. macros
+
+All statistical values in the text are macros (`\num…` from `paper/generated/numbers.tex`) — spot-checked rendered values against the macro definitions and they match. Typed (literal) numbers in the body text:
+
+| Line | Literal | Verdict |
+|---|---|---|
+| 30 | `30\%` ("held-out 30% of the training split") | typed constant (protocol, not a result) — could be a macro for consistency |
+| 16 | "December 2026" | typed (date, fine) |
+| 90 | "TabPFN v3.5" | typed (model name, fine) |
+
+Everything else numeric is either a macro or spelled out in words ("five public models", "ten mean differences", "four of five", "six comparisons").
+
+## Extracted text (pdftotext, 64 lines)
+
+```
+Do fine-tuned time-series foundation models beat ROCKET?
+Research summary for discussion                            Hadar Cohen                              December 2026
+
+The problem
+Random-convolution classifiers of the ROCKET family (here MultiRocket-Hydra, and RocketPFN, which puts a
+tabular foundation model on ROCKET features) need no gradient training and remain among the most accurate
+time-series classifiers. Time-series foundation models (MantisV2, MOMENT, Chronos-Bolt, UniShape) are pro-
+moted as pretrained starting points to fine-tune per task. Whether that route actually beats a strong training-free
+baseline for classification, with few or many labels, and how much of the foundation model's accuracy comes from
+pretraining rather than from its architecture, is not settled.
+
+The concept
+A controlled comparison with one recipe fixed before any accuracy was seen: five public models, two label budgets
+(five labels per class, full training data), 3 seeds, on 20 UCR datasets chosen by a frozen hash rule and scored
+on a held-out 30% of the training split (official test splits untouched, reserved for a confirmatory study). Beyond
+accuracy it adds three things that make the result interpretable: (i) an oracle tuning bound (learning-rate and
+length sweep scored on the evaluation split, a deliberate upper bound on any tuning), (ii) two pretraining controls,
+the same architecture trained from scratch and the same architecture with random frozen weights, and (iii) measured
+cost.
+
+Results so far
+• No foundation model beats RocketPFN at either budget; all ten mean differences are negative. With full
+  data four of five are significantly worse after Holm correction; MantisV2 is the closest (-0.022 [−0.047, −0.003]
+  against RocketPFN, -0.002 [−0.022, +0.019] against MR-Hydra, i.e. level with MR-Hydra). RocketPFN has the
+  best average rank (2.40).
+• Picking the best fine-tuned configuration per dataset reaches parity, not a win: -0.008 [−0.024, +0.006]
+  with full data.
+• Tuning is not the explanation. Even the oracle sweep, which sees the evaluation data, trails the best baseline
+  for all five models; for the best model (MantisV2, full data) -0.017 [−0.036, −0.002], winning 4 of 20 datasets.
+• The value of pretraining differs sharply by model (our most novel finding). Pretrained vs. random frozen
+  weights, linear probe, full data: Chronos-Bolt +0.131, MOMENT-large +0.083, MOMENT-base +0.049, but
+  MantisV2 +0.006 (p = 0.619) and UniShape +0.010 (p = 0.342), the two models whose random-weight features
+  are already strongest. A random transformer is still a far worse feature map than random convolutions (-0.124
+  vs. MR-Hydra).
+• Cost is lopsided: full fine-tuning 17.1 GPU-hours, the tuning sweep 89.2, RocketPFN 7.9, MR-Hydra no GPU.
+• Rigour in place: every reported arm has 3 seeds, every number in the paper is generated from run records,
+  the MR-Hydra arm reproduces the upstream aeon classifier exactly, and the code and paper are packaged for
+  release. A paper draft is ready for arXiv.
+
+Why this is worth pursuing
+The result is a clean, well-controlled, and useful negative result: a practitioner with labelled time series should
+reach for ROCKET-family methods before fine-tuning a foundation model, and the pretraining controls give a
+concrete, model-specific reason to be sceptical of some foundation-model features (for MantisV2 and UniShape the
+architecture, not the weights, carries most of the signal). Two concurrent workshop papers run the random-weight
+control on frozen models only; we add fine-tuning, a from-scratch control, a low-label regime, the oracle bound and
+RocketPFN as reference.
+
+Honest caveats
+• 20 datasets, scored on held-out training data: limited power, and not yet the official test protocol. Several
+  "no difference" statements (e.g. best configuration vs. baseline) are non-significance, not equivalence: in an
+  exploratory TOST at a two-point margin only 2 of six comparisons are equivalent (signed-rank test), 0 by
+  bootstrap.
+• Novelty overlaps with two recent frozen-model studies; our claim is the combination, not the control itself.
+• MOMENT and UniShape saw UCR training data in pretraining, which may favour them (making the negative
+  result if anything conservative). Only two ROCKET-family baselines; both are our own implementations (MR-
+  Hydra verified against aeon, no official RocketPFN code exists).
+Proposed path and questions for discussion
+1. Now: post to arXiv as a short preprint (draft ready), then use feedback to sharpen the story.
+2. Then (TMLR): a preregistered confirmatory study on the full UCR archive (optionally UEA) using the official
+   test splits, an equivalence margin fixed in advance, plus MiniRocket/MultiRocket baselines. The exploratory
+   work gives the effect sizes and variances needed to power it.
+3. Decisions for you: (a) is the "pretraining value differs by model" angle the right headline, or should the
+   framing be "ROCKET is hard to beat"? (b) equivalence margin and dataset set for the preregistration; (c)
+   which extra models (e.g. TabPFN v3.5 arm, TIGER, larger Mantis corpus); (d) authorship and venue timing.
+```
+
+## Proofreading notes (content-level, for your review — no edits made)
+
+1. **Mixed digit/word style:** "3 seeds, on 20 UCR datasets" and "only 2 of six comparisons" sit next to spelled-out "five public models", "ten mean differences", "four of five". Style is inconsistent (digits from macros vs. written-out words in prose).
+2. **"2 of six comparisons are equivalent … 0 by bootstrap"** — the `0` reads oddly next to `2 of six`; and "0 by bootstrap" could be misread as zero comparisons run rather than zero equivalent.
+3. **"all ten mean differences are negative"** vs. later "four of five are significantly worse" — consistent, but "ten" implicitly means 5 models × 2 budgets; might be worth "(five models × two budgets)" for a first-time reader.
+4. The 3.63 pt overfull line (Results bullet 2) is the only box issue; below threshold, no action needed.
+[90mwaiting for 1 background job[0m
+> build · mimo-v2.6-pro
+The background search has now finished and confirms what the build already relied on: `enumitem.sty` exists only in the user tree `/mnt5/home/hadar/texmf/tex/latex/enumitem/enumitem.sty` (nothing system-wide), and the earlier `/tmp/opencode/advisor_build` tree matches the setup I used. No change to the report above — the build in `/tmp/opencode/next20_advisor/` already used that user-tree copy successfully.
+
+Final status (unchanged):
+- **2 pages**, 0 errors, 0 undefined macros, no overfull > 5 pt (one at 3.63 pt)
+- PDF at `/mnt5/home/hadar/deliverables/advisor_note.pdf`, full extracted text in the previous message
+- All result numbers are `\num…` macros; the only typed literals in body text are `30\%`, "December 2026", and "TabPFN v3.5"
