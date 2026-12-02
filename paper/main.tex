@@ -26,7 +26,7 @@ accurate than RocketPFN with full data. A learning-rate and length sweep scored 
 on what choosing among its settings can achieve, does not change this. Two controls, the same architecture trained from
 scratch and the same architecture with random frozen weights, show that the value of pretraining
 differs sharply between models. On frozen features it is large for Chronos-Bolt and MOMENT and
-indistinguishable from zero for MantisV2 and UniShape, whose random-weight features are already the
+not significantly different from zero for MantisV2 and UniShape, whose random-weight features are already the
 strongest of the five with full data.
 \end{abstract}
 
@@ -106,7 +106,7 @@ baseline; its mean gap to RocketPFN is about two points.
 
 The most favourable comparison we can construct picks, for every dataset, the best of all fine-tuned
 configurations (full, LoRA, and TabPFN on fine-tuned features, across five models) and sets it against
-the better of the two baselines. The selection favours the foundation models and shows no detectable difference from the baselines (not a test of equivalence; see Limitations): \numBestFmStatFiveMean{} \ci{\numBestFmStatFiveCiLo}{\numBestFmStatFiveCiHi} with five labels
+the better of the two baselines. The selection favours the foundation models and is not significantly different from the baselines (this is not a test of equivalence; see Limitations): \numBestFmStatFiveMean{} \ci{\numBestFmStatFiveCiLo}{\numBestFmStatFiveCiHi} with five labels
 per class and \numBestFmStatFullMean{} \ci{\numBestFmStatFullCiLo}{\numBestFmStatFullCiHi} with full
 data. Counting datasets, it wins, ties and loses \numWinsFive/\numTiesFive/\numLossesFive{} and
 \numWinsFull/\numTiesFull/\numLossesFull{} (Figure~\ref{fig:delta}, left; ties within $\pm0.01$). The
@@ -150,7 +150,7 @@ Chronos-Bolt by \numProbeRandChronosboltFullMean{}
 \ci{\numProbeRandChronosboltFullCiLo}{\numProbeRandChronosboltFullCiHi}, of MOMENT-large by
 \numProbeRandMomentlargeFullMean{} and of MOMENT-base by \numProbeRandMomentbaseFullMean{}. For MantisV2
 (\numProbeRandMantisFullMean{}, $p=\numProbeRandMantisFullP$) and UniShape
-(\numProbeRandUnishapeFullMean{}, $p=\numProbeRandUnishapeFullP$) the improvement is not distinguishable
+(\numProbeRandUnishapeFullMean{}, $p=\numProbeRandUnishapeFullP$) the improvement is not significantly different
 from zero. Fine-tuning shows the same ordering. A Chronos-Bolt trained from scratch is
 \numFtScratchChronosboltFullMean{} behind its fine-tuned counterpart and MOMENT-base
 \numFtScratchMomentbaseFullMean{}. A scratch-trained MantisV2 trails its fine-tuned counterpart by \numFtScratchMantisFullMean{}
@@ -186,7 +186,7 @@ well-tuned supervised baselines.
 \section{Limitations}
 
 Twenty datasets give limited power; all claims rest on the Holm-corrected tests, and the intervals report effect sizes.
-Where we report no detectable difference we do not claim equivalence: in an exploratory analysis
+Where we report a difference that is not significant we do not claim equivalence, and a non-significant result is not evidence of no difference: in an exploratory analysis
 (Appendix~\ref{app:equiv}) of six comparisons at a two-point margin, the bootstrap TOST is
 equivalent in \numEquivCountBootstrapDTwo{} and the signed-rank TOST in \numEquivCountSignedRankDTwo{}, and the
 minimum detectable effect at 80\% power is \numEquivMdeSmallest{} to \numEquivMdeLargest{}.

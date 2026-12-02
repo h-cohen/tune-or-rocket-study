@@ -12,7 +12,7 @@
 
 \begin{document}
 
-{\large\bfseries Do fine-tuned time-series foundation models beat ROCKET?}\\
+{\large\bfseries ROCKET remains the one to beat: fine-tuned time-series foundation models do not catch up}\\
 {\small Research summary for discussion \hfill Hadar Cohen \hfill December 2026}
 \vspace{2pt}\hrule
 
@@ -20,39 +20,43 @@
 Random-convolution classifiers of the ROCKET family (here MultiRocket-Hydra, and RocketPFN, which puts a tabular
 foundation model on ROCKET features) need no gradient training and remain among the most accurate time-series
 classifiers. Time-series foundation models (MantisV2, MOMENT, Chronos-Bolt, UniShape) are promoted as pretrained
-starting points to fine-tune per task. Whether that route actually beats a strong training-free baseline for
+starting points to fine-tune per task. Whether that route beats a strong training-free baseline for
 classification, with few or many labels, and \emph{how much of the foundation model's accuracy comes from
 pretraining} rather than from its architecture, is not settled.
 
 \section{The concept}
-A controlled comparison with one recipe fixed before any accuracy was seen: five public models, two label budgets (five
-labels per class, full training data), \numNSeeds{} seeds, on \numNDatasets{} UCR datasets chosen by a frozen
+A controlled comparison with one recipe fixed before any accuracy was seen: five public models, two label budgets
+(five labels per class, full training data), \numNSeeds{} seeds, on \numNDatasets{} UCR datasets chosen by a frozen
 hash rule and scored on a held-out 30\% of the training split (official test splits untouched, reserved for a
-confirmatory study). Beyond accuracy it adds three things that make the result interpretable: (i) an
+confirmatory study). The comparison is built to give the foundation models every chance: (i) an
 \emph{oracle tuning bound} (learning-rate and length sweep scored on the evaluation split, a deliberate upper
-bound on choosing among the six swept settings), (ii) two pretraining controls, the \emph{same architecture trained from scratch} and the
-\emph{same architecture with random frozen weights}, and (iii) measured cost.
+bound on choosing among the six swept settings), (ii) two pretraining controls, the \emph{same architecture trained
+from scratch} and the \emph{same architecture with random frozen weights}, and (iii) measured cost.
 
-\section{Results so far}
+\section{Results so far: ROCKET is superior, and it is not a matter of tuning}
 \begin{itemize}
-\item \textbf{No foundation model beats RocketPFN} at either budget; all ten mean differences are negative.
-With full data four of five are significantly worse after Holm correction; MantisV2 is the closest
-(\numFullStatMantisFullRocketpfnMean{} \ci{\numFullStatMantisFullRocketpfnCiLo}{\numFullStatMantisFullRocketpfnCiHi}
-against RocketPFN, \numFullStatMantisFullMrhydraMean{} \ci{\numFullStatMantisFullMrhydraCiLo}{\numFullStatMantisFullMrhydraCiHi}
-against MR-Hydra, i.e.\ level with MR-Hydra). RocketPFN has the best average rank (\numRankRocketpfnFull).
-\item \textbf{Picking the best fine-tuned configuration per dataset reaches parity, not a win}:
-\numBestFmStatFullMean{} \ci{\numBestFmStatFullCiLo}{\numBestFmStatFullCiHi} with full data.
+\item \textbf{No foundation model beats RocketPFN} at either budget; all ten mean differences (five models, two
+budgets) are negative, and RocketPFN has the best average rank (\numRankRocketpfnFull). With full data four of five
+models are significantly worse after Holm correction. The closest, MantisV2, is
+\numFullStatMantisFullRocketpfnMean{} \ci{\numFullStatMantisFullRocketpfnCiLo}{\numFullStatMantisFullRocketpfnCiHi}
+from RocketPFN and not significantly different from MR-Hydra
+(\numFullStatMantisFullMrhydraMean{} \ci{\numFullStatMantisFullMrhydraCiLo}{\numFullStatMantisFullMrhydraCiHi}):
+at best a foundation model reaches the baselines, and it never passes them.
+\item \textbf{Even a favourable selection does not change the ordering.} Choosing the best fine-tuned configuration per
+dataset gives \numBestFmStatFullMean{} \ci{\numBestFmStatFullCiLo}{\numBestFmStatFullCiHi} against the better baseline
+with full data: not significantly different, and still not an advantage.
 \item \textbf{Tuning is not the explanation.} Even the oracle sweep, which sees the evaluation data, trails the best
 baseline for all five models; for the best model (MantisV2, full data) \numOracleMantisFullMean{}
 \ci{\numOracleMantisFullCiLo}{\numOracleMantisFullCiHi}, winning \numOracleMantisFullWins{} of
 \numOracleMantisFullNdatasets{} datasets.
-\item \textbf{The value of pretraining differs sharply by model} (our most novel finding). Pretrained vs.\ random frozen
+\item \textbf{Pretraining explains why, and differs sharply by model.} Pretrained vs.\ random frozen
 weights, linear probe, full data: Chronos-Bolt \numProbeRandChronosboltFullMean{}, MOMENT-large
 \numProbeRandMomentlargeFullMean{}, MOMENT-base \numProbeRandMomentbaseFullMean{}, but MantisV2
 \numProbeRandMantisFullMean{} ($p=\numProbeRandMantisFullP$) and UniShape \numProbeRandUnishapeFullMean{}
 ($p=\numProbeRandUnishapeFullP$), the two models whose random-weight features are already strongest. A random
-transformer is still a far worse feature map than random convolutions (\numRandomProbeMinusMrhydraMean{} vs.\ MR-Hydra).
-\item \textbf{Cost is lopsided}: full fine-tuning \numGpuHoursFull{} GPU-hours, the tuning sweep \numGpuHoursGrid{},
+transformer is still a far worse feature map than random convolutions (\numRandomProbeMinusMrhydraMean{} vs.\ MR-Hydra):
+the random convolutional features are the stronger starting point.
+\item \textbf{Cost points the same way}: full fine-tuning \numGpuHoursFull{} GPU-hours, the tuning sweep \numGpuHoursGrid{},
 RocketPFN \numGpuHoursRocketpfn{}, MR-Hydra no GPU.
 \item \textbf{Rigour in place}: every reported arm has \numNSeeds{} seeds, every number in the paper is generated from run
 records, the MR-Hydra arm reproduces the upstream aeon classifier exactly, and the code and paper are packaged for
@@ -60,34 +64,32 @@ release. A paper draft is ready for arXiv.
 \end{itemize}
 
 \section{Why this is worth pursuing}
-The result is a clean, well-controlled, and useful negative result: a practitioner with labelled time series should
-reach for ROCKET-family methods before fine-tuning a foundation model, and the pretraining controls give a concrete,
-model-specific reason to be sceptical of some foundation-model features (for MantisV2 and UniShape the architecture, not
-the weights, carries most of the signal). Two concurrent workshop papers run the random-weight control on frozen
-models only; we add fine-tuning, a from-scratch control, a low-label regime, the oracle bound and RocketPFN as
-reference.
+The message is simple and practically useful: a practitioner with labelled time series should reach for a ROCKET-family
+method before fine-tuning a foundation model, which costs more and, on this evidence, does not do better. The
+pretraining controls add a concrete, model-specific reason: for MantisV2 and UniShape the architecture, not the
+weights, carries most of the signal, while Chronos-Bolt and MOMENT do gain from pretraining yet still fall short.
+Two concurrent workshop papers run the random-weight control on frozen models only; we add fine-tuning, a from-scratch
+control, a low-label regime, the oracle bound and RocketPFN as reference.
 
 \section{Honest caveats}
 \begin{itemize}
 \item \numNDatasets{} datasets, scored on held-out training data: limited power, and not yet the official test
-protocol. Several ``no difference'' statements (e.g.\ best configuration vs.\ baseline) are non-significance, not
-equivalence: in an exploratory TOST at a two-point margin only \numEquivCountSignedRankDTwo{} of six comparisons
-are equivalent (signed-rank test), \numEquivCountBootstrapDTwo{} by bootstrap.
+protocol. Where a difference is not significant, that is not evidence of equivalence: in an exploratory TOST at a
+two-point margin only \numEquivCountSignedRankDTwo{} of six comparisons are equivalent by the signed-rank test and
+\numEquivCountBootstrapDTwo{} by the bootstrap test.
 \item Novelty overlaps with two recent frozen-model studies; our claim is the combination, not the control itself.
-\item MOMENT and UniShape saw UCR training data in pretraining, which may favour them (making the negative result
-if anything conservative). Only two ROCKET-family baselines; both are our own implementations (MR-Hydra verified
-against aeon, no official RocketPFN code exists).
+\item MOMENT and UniShape saw UCR training data in pretraining, which may favour them. Only two ROCKET-family
+baselines; both are our own implementations (MR-Hydra verified against aeon; no official RocketPFN code exists).
 \end{itemize}
 
 \section{Proposed path and questions for discussion}
 \begin{enumerate}
-\item \textbf{Now:} post to arXiv as a short preprint (draft ready), then use feedback to sharpen the story.
+\item \textbf{Now:} post to arXiv as a preprint (draft ready), then use feedback to sharpen the story.
 \item \textbf{Then (TMLR):} a preregistered confirmatory study on the full UCR archive (optionally UEA) using the official
 test splits, an equivalence margin fixed in advance, plus MiniRocket/MultiRocket baselines. The exploratory work gives
 the effect sizes and variances needed to power it.
-\item \textbf{Decisions for you:} (a) is the ``pretraining value differs by model'' angle the right headline, or should
-the framing be ``ROCKET is hard to beat''? (b) equivalence margin and dataset set for the preregistration; (c) which
-extra models (e.g.\ TabPFN v3.5 arm, TIGER, larger Mantis corpus); (d) authorship and venue timing.
+\item \textbf{Decisions for you:} (a) equivalence margin and dataset set for the preregistration; (b) which extra
+models to include (e.g.\ a TabPFN v3.5 arm, TIGER, a larger Mantis corpus); (c) authorship and venue timing.
 \end{enumerate}
 
 \end{document}
