@@ -8,9 +8,7 @@
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{3pt}
 \pagestyle{empty}
-\usepackage{titlesec}
-\titleformat{\section}{\normalsize\bfseries\color{black!70!blue}}{}{0pt}{}
-\titlespacing*{\section}{0pt}{7pt}{2pt}
+\renewcommand{\section}[1]{\par\vspace{6pt}{\normalsize\bfseries\color{black!70!blue}#1}\par\vspace{1pt}}
 
 \begin{document}
 

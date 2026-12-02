@@ -1,0 +1,1642 @@
+[0m
+> build · mimo-v2.6-pro
+[0m$ [0mls /mnt5/home/hadar/tune-or-rocket-release; echo ---; ls /mnt5/home/hadar/tune-or-rocket | head -40
+data
+LICENSE
+paper
+pyproject.toml
+README.md
+reports
+requirements.lock
+runs
+scripts
+splits
+tests
+tor
+---
+advisor
+AGENT_ROUTING.md
+cache
+CLAUDE.md
+data
+DECISIONS.md
+docs
+EXPERIMENT_MAP.md
+experiments
+HANDOFF.md
+LICENSE
+NEXT-PAPER-BRIEF.md
+paper
+PAPER_EVIDENCE.md
+PROMPTS
+pyproject.toml
+README.md
+reports
+requirements.lock
+RESEARCH_BRIEF.md
+RESEARCH_STATE.md
+runs
+scripts
+splits
+tests
+tor
+tor.egg-info
+WORKFLOWS
+[0m$ [0mcat /mnt5/home/hadar/release_sync.sh
+#!/bin/bash
+# Copy the paper sources from the study repository into the release, and nothing else.
+# Re-run this whenever paper/main.tex, paper/refs.bib or paper/generated/ change upstream.
+set -euo pipefail
+
+SRC=/mnt5/home/hadar/tune-or-rocket
+DST=/mnt5/home/hadar/tune-or-rocket-release
+
+mkdir -p "$DST/paper/generated"
+cp "$SRC/paper/main.tex" "$DST/paper/main.tex"
+cp "$SRC/paper/refs.bib" "$DST/paper/refs.bib"
+cp "$SRC"/paper/generated/* "$DST/paper/generated/"
+echo "synced paper/main.tex, paper/refs.bib and $(ls -1 "$SRC"/paper/generated | wc -l) generated files"
+> build · mimo-v2.6-pro
+[0m$ [0mhead -n 20 /mnt5/home/hadar/tune-or-rocket/HANDOFF.md; echo ===; wc -l /mnt5/home/hadar/tune-or-rocket/RESEARCH_STATE.md
+# Handoff — 2026-12-01 (paper v5 done; resume only on the user's word)
+
+Previous handoffs: 2026-11-28 resume task and the 2026-11-30 post-run/E2c/fact-check session — both
+DONE (details: `experiments/agent_logs/orchestrator.log`, `RESEARCH_STATE.md`, git log).
+
+## State in one paragraph
+Phase 1 exploratory experiments are COMPLETE (E2b + recovery, E2c; every reported arm 3 seeds for all
+5 FMs; `make_assets --strict` exit 0; assets @ `a989831`, runs @ `57c9754`). The user authorized the
+paper pass on 2026-12-01: Claude revised `paper/main.tex` to v5 (`55d1ee3` + follow-up) per fact-check
+r2; fact-check r3 (`experiments/reviews/paper_r3.md`, mimo-v2.6-pro) found BUILD ok (4 body pages, 0
+LaTeX errors) and 0 wrong facts in the changed sentences; its 3 minor items were then fixed (not
+re-checked). `PAPER_EVIDENCE.md` claims matrix now holds the current numbers.
+
+## Read first
+`RESEARCH_STATE.md`, `PAPER_EVIDENCE.md` (claims matrix + "Missing inputs"),
+`experiments/reviews/paper_r3.md`, `paper/main.tex`, `paper/generated/provenance.md`.
+
+## Update 2026-12-01 (late): items 1-3 DONE via opencode agents
+Baseline configs: `paper/baseline_configs.md`; citations: `experiments/reviews/citation_check_r4.md`
+(related-work sentence fixed in main.tex); housekeeping (refs.bib, fix3 note) done; fact-check r4
+===
+61 /mnt5/home/hadar/tune-or-rocket/RESEARCH_STATE.md
+[0m$ [0mls /mnt5/home/hadar/tune-or-rocket-release/paper /mnt5/home/hadar/tune-or-rocket-release/paper/generated /mnt5/home/hadar/tune-or-rocket-release/scripts/paper /mnt5/home/hadar/tune-or-rocket-release/tor 2>&1
+/mnt5/home/hadar/tune-or-rocket-release/paper:
+generated
+main.tex
+refs.bib
+
+/mnt5/home/hadar/tune-or-rocket-release/paper/generated:
+fig_cd.pdf
+fig_cost.pdf
+fig_delta.pdf
+numbers.tex
+provenance.md
+tab_equiv.tex
+tab_main.tex
+tab_oracle.tex
+tab_pretrain.tex
+tab_stats_bestfm.tex
+tab_stats_full.tex
+tab_stats_pretrain.tex
+
+/mnt5/home/hadar/tune-or-rocket-release/scripts/paper:
+equivalence.py
+make_assets.py
+
+/mnt5/home/hadar/tune-or-rocket-release/tor:
+baselines.py
+config.py
+cost.py
+data
+gpu.py
+__init__.py
+models
+probes
+runlog.py
+signal
+splits.py
+tabpfn_arms.py
+train.py
+> build · mimo-v2.6-pro
+[0m$ [0mls /mnt5/home/hadar/tune-or-rocket-release/tor/signal /mnt5/home/hadar/tune-or-rocket-release/tor/probes /mnt5/home/hadar/tune-or-rocket-release/tor/models /mnt5/home/hadar/tune-or-rocket-release/splits 2>&1
+/mnt5/home/hadar/tune-or-rocket-release/splits:
+pilot
+
+/mnt5/home/hadar/tune-or-rocket-release/tor/models:
+base.py
+chronos.py
+__init__.py
+mantis.py
+moment.py
+unishape.py
+
+/mnt5/home/hadar/tune-or-rocket-release/tor/probes:
+__init__.py
+memtime.py
+shapes.py
+
+/mnt5/home/hadar/tune-or-rocket-release/tor/signal:
+__init__.py
+pilot.py
+recipe.py
+run.py
+signal2.py
+split.py
+[0m$ [0mmd5sum /mnt5/home/hadar/tune-or-rocket-release/paper/generated/* | sort > /tmp/opencode/gen_before.txt; cat /tmp/opencode/gen_before.txt
+0d8660d4dc72cac725eeca646eb4d692  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/tab_stats_full.tex
+117790ac48d8910fc1982f06021a54e1  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/tab_stats_bestfm.tex
+259196b81f0f1c507ac7c36c316971d9  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/fig_cost.pdf
+2924d0aae6803a4226a1ddd89e55b54b  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/tab_equiv.tex
+2a3376662ca6f9236e7233956386d4ef  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/provenance.md
+5c43e5b2265ef0c80925f9a34bfff4f6  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/fig_delta.pdf
+632d064d410a206c393b089f37bf3141  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/tab_stats_pretrain.tex
+6d19349b80c5e3e588ece5daad1ad338  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/tab_oracle.tex
+9daba8949586428e4824a606b859495d  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/tab_main.tex
+a5ac6f195265e22cdda49687bff3fb9d  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/numbers.tex
+b22f60411e3d55455f6a4ce370ac99ed  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/fig_cd.pdf
+f4d111c7743fa330b722b91a3502968a  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/tab_pretrain.tex
+> build · mimo-v2.6-pro
+[0m$ [0mbash /mnt5/home/hadar/release_sync.sh
+synced paper/main.tex, paper/refs.bib and 12 generated files
+> build · mimo-v2.6-pro
+[0m$ [0mls /mnt5/home/hadar/envs/tor/bin/python* 2>/dev/null; which python python3 2>/dev/null
+/mnt5/home/hadar/envs/tor/bin/python
+/mnt5/home/hadar/envs/tor/bin/python3
+/mnt5/home/hadar/envs/tor/bin/python3.11
+/usr/bin/python3
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && git status --short && git log --oneline -n 5
+ebd650a Initial release
+> build · mimo-v2.6-pro
+[0m$ [0mmd5sum /mnt5/home/hadar/tune-or-rocket/paper/main.tex /mnt5/home/hadar/tune-or-rocket-release/paper/main.tex /mnt5/home/hadar/tune-or-rocket/paper/refs.bib /mnt5/home/hadar/tune-or-rocket-release/paper/refs.bib; cd /mnt5/home/hadar/tune-or-rocket-release && git diff --stat && git status --short | head
+3a0dc3a0848f7f006936c8e14361df31  /mnt5/home/hadar/tune-or-rocket/paper/main.tex
+3a0dc3a0848f7f006936c8e14361df31  /mnt5/home/hadar/tune-or-rocket-release/paper/main.tex
+e1e269668cb4fbe9ee085d4d16ea6b22  /mnt5/home/hadar/tune-or-rocket/paper/refs.bib
+e1e269668cb4fbe9ee085d4d16ea6b22  /mnt5/home/hadar/tune-or-rocket-release/paper/refs.bib
+> build · mimo-v2.6-pro
+[0m$ [0mmd5sum /mnt5/home/hadar/tune-or-rocket/paper/generated/* | sort > /tmp/opencode/gen_src.txt; diff /tmp/opencode/gen_src.txt /tmp/opencode/gen_before.txt && echo GEN_IDENTICAL
+1,12c1,12
+< 0d8660d4dc72cac725eeca646eb4d692  /mnt5/home/hadar/tune-or-rocket/paper/generated/tab_stats_full.tex
+< 117790ac48d8910fc1982f06021a54e1  /mnt5/home/hadar/tune-or-rocket/paper/generated/tab_stats_bestfm.tex
+< 259196b81f0f1c507ac7c36c316971d9  /mnt5/home/hadar/tune-or-rocket/paper/generated/fig_cost.pdf
+< 2924d0aae6803a4226a1ddd89e55b54b  /mnt5/home/hadar/tune-or-rocket/paper/generated/tab_equiv.tex
+< 2a3376662ca6f9236e7233956386d4ef  /mnt5/home/hadar/tune-or-rocket/paper/generated/provenance.md
+< 5c43e5b2265ef0c80925f9a34bfff4f6  /mnt5/home/hadar/tune-or-rocket/paper/generated/fig_delta.pdf
+< 632d064d410a206c393b089f37bf3141  /mnt5/home/hadar/tune-or-rocket/paper/generated/tab_stats_pretrain.tex
+< 6d19349b80c5e3e588ece5daad1ad338  /mnt5/home/hadar/tune-or-rocket/paper/generated/tab_oracle.tex
+< 9daba8949586428e4824a606b859495d  /mnt5/home/hadar/tune-or-rocket/paper/generated/tab_main.tex
+< a5ac6f195265e22cdda49687bff3fb9d  /mnt5/home/hadar/tune-or-rocket/paper/generated/numbers.tex
+< b22f60411e3d55455f6a4ce370ac99ed  /mnt5/home/hadar/tune-or-rocket/paper/generated/fig_cd.pdf
+< f4d111c7743fa330b722b91a3502968a  /mnt5/home/hadar/tune-or-rocket/paper/generated/tab_pretrain.tex
+---
+> 0d8660d4dc72cac725eeca646eb4d692  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/tab_stats_full.tex
+> 117790ac48d8910fc1982f06021a54e1  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/tab_stats_bestfm.tex
+> 259196b81f0f1c507ac7c36c316971d9  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/fig_cost.pdf
+> 2924d0aae6803a4226a1ddd89e55b54b  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/tab_equiv.tex
+> 2a3376662ca6f9236e7233956386d4ef  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/provenance.md
+> 5c43e5b2265ef0c80925f9a34bfff4f6  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/fig_delta.pdf
+> 632d064d410a206c393b089f37bf3141  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/tab_stats_pretrain.tex
+> 6d19349b80c5e3e588ece5daad1ad338  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/tab_oracle.tex
+> 9daba8949586428e4824a606b859495d  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/tab_main.tex
+> a5ac6f195265e22cdda49687bff3fb9d  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/numbers.tex
+> b22f60411e3d55455f6a4ce370ac99ed  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/fig_cd.pdf
+> f4d111c7743fa330b722b91a3502968a  /mnt5/home/hadar/tune-or-rocket-release/paper/generated/tab_pretrain.tex
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && git ls-files | head -30 && echo === && git ls-files | wc -l && cat .gitignore 2>/dev/null
+.gitignore
+LICENSE
+README.md
+data/metadata.csv
+paper/generated/fig_cd.pdf
+paper/generated/fig_cost.pdf
+paper/generated/fig_delta.pdf
+paper/generated/numbers.tex
+paper/generated/provenance.md
+paper/generated/tab_equiv.tex
+paper/generated/tab_main.tex
+paper/generated/tab_oracle.tex
+paper/generated/tab_pretrain.tex
+paper/generated/tab_stats_bestfm.tex
+paper/generated/tab_stats_full.tex
+paper/generated/tab_stats_pretrain.tex
+paper/main.tex
+paper/refs.bib
+pyproject.toml
+reports/baseline_validation/cells.json
+reports/baseline_validation/stats.json
+reports/baseline_validation/summary.md
+reports/equivalence/equivalence.csv
+reports/equivalence/equivalence.md
+requirements.lock
+runs/runlog.jsonl
+runs/runlog.jsonl.commit
+scripts/paper/equivalence.py
+scripts/paper/make_assets.py
+scripts/run_e2b_chain.sh
+===
+103
+# Byte-compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Packaging / installs
+*.egg-info/
+build/
+dist/
+.eggs/
+
+# Caches and run-time output (TOR_CACHE defaults to ./cache)
+cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# LaTeX build products (the paper is built in a temporary directory)
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.pdf
+
+# Local run output
+logs/
+runs/results.jsonl
+runs/model_status.json
+> build · mimo-v2.6-pro
+[0m$ [0mhead -40 /mnt5/home/hadar/tune-or-rocket-release/scripts/paper/make_assets.py
+#!/usr/bin/env python
+"""Generate every number, table and figure of the workshop paper from run records.
+
+Source of truth: `runs/runlog.jsonl`, records of kind "pilot" and "signal2" only.  Both kinds
+measure accuracy on a held-out 30% of the TRAIN split; the official test split is never read
+(and never appears in these records).
+
+Outputs (written to --out, default `paper/generated`):
+
+    numbers.tex      one \\newcommand per number quoted in the text
+    tab_main.tex     main accuracy table (booktabs, single column)
+    tab_pretrain.tex pretraining / probe gains per model
+    tab_stats_full.tex     paired tests: full fine-tune vs the two references
+    tab_stats_bestfm.tex   paired test: best FM arm vs best training-free baseline
+    tab_stats_pretrain.tex paired tests: pretraining and probe gains
+    tab_oracle.tex   oracle delta and W/T/L per model and budget
+    tab_equiv.tex    equivalence (TOST) and power per comparison, from scripts/paper/equivalence.py
+    fig_delta.pdf    per-dataset delta of the best FM arm vs the best training-free arm
+    fig_cost.pdf     accuracy vs GPU-hours per arm (full data, GPU arms only)
+    fig_cd.pdf       critical-difference diagram (both budgets)
+    provenance.md    sources, filters, record counts, definitions, missing cells
+
+Determinism: no timestamps, every iteration order sorted or fixed by a module constant.  The only
+RNG is the bootstrap, which uses `numpy.random.default_rng(0)` independently for every interval.
+The equivalence block is computed by `scripts/paper/equivalence.py` (imported, not re-implemented);
+its bootstrap and power simulation use their own fixed seeds.  Run:
+`python scripts/paper/make_assets.py --out paper/generated`.  Add `--strict` to exit non-zero
+when any data cell behind a paper table is missing (a failed attempt leaves a missing cell only
+when no sibling config succeeded; nothing is imputed).
+"""
+from __future__ import annotations
+
+import argparse
+import functools
+import hashlib
+import importlib.util
+import json
+import math
+import subprocess
+from collections import Counter, defaultdict
+[0m$ [0mgrep -n "v11\|v10\|v9\|version" /mnt5/home/hadar/tune-or-rocket/paper/main.tex | head; echo ===; cd /mnt5/home/hadar/tune-or-rocket-release && git log --oneline -n 5 --stat | head -20
+===
+ebd650a Initial release
+ .gitignore                                     |   30 +
+ LICENSE                                        |   21 +
+ README.md                                      |  229 +
+ data/metadata.csv                              |  159 +
+ paper/generated/fig_cd.pdf                     |  Bin 0 -> 20019 bytes
+ paper/generated/fig_cost.pdf                   |  Bin 0 -> 17137 bytes
+ paper/generated/fig_delta.pdf                  |  Bin 0 -> 12160 bytes
+ paper/generated/numbers.tex                    |  372 ++
+ paper/generated/provenance.md                  |  268 +
+ paper/generated/tab_equiv.tex                  |   27 +
+ paper/generated/tab_main.tex                   |   55 +
+ paper/generated/tab_oracle.tex                 |   25 +
+ paper/generated/tab_pretrain.tex               |   21 +
+ paper/generated/tab_stats_bestfm.tex           |   19 +
+ paper/generated/tab_stats_full.tex             |   33 +
+ paper/generated/tab_stats_pretrain.tex         |   36 +
+ paper/main.tex                                 |  235 +
+ paper/refs.bib                                 |  191 +
+ pyproject.toml                                 |   21 +
+> build · mimo-v2.6-pro
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && /mnt5/home/hadar/envs/tor/bin/python scripts/paper/make_assets.py --strict; echo "EXIT=$?"
+wrote 12 files to paper/generated
+EXIT=0
+> build · mimo-v2.6-pro
+[0m$ [0mmd5sum /mnt5/home/hadar/tune-or-rocket-release/paper/generated/* | sort > /tmp/opencode/gen_after.txt; diff /tmp/opencode/gen_before.txt /tmp/opencode/gen_after.txt && echo GENERATED_UNCHANGED; cd /mnt5/home/hadar/tune-or-rocket-release && git status --short
+GENERATED_UNCHANGED
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && ls tor/signal/recipe.py tor/train.py && grep -rn "tor/signal/recipe.py\|tor/train.py\|scripts/paper/make_assets\|python \|runs/runlog\|pip install\|conda\|README" README.md | head -40
+tor/signal/recipe.py
+tor/train.py
+17:paper is generated from the run records in `runs/runlog.jsonl`.
+33:runs/runlog.jsonl        every run record of the study (append-only; the source of all numbers)
+34:runs/runlog.jsonl.commit pinned upstream commit of the run log (see "Regenerating every paper
+46:conda create -y -n tor python=3.11
+47:conda activate tor
+48:pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126
+49:pip install -r requirements.lock --extra-index-url https://download.pytorch.org/whl/cu126
+50:pip install -e .
+51:python -m pytest -q
+59:`pip install -e .`. Tests marked `slow` load pretrained checkpoints and need network access on first
+75:python scripts/paper/make_assets.py --strict
+78:This reads `runs/runlog.jsonl` (records of kind `pilot` and `signal2` only) and
+85:is pinned in `runs/runlog.jsonl.commit`, so a fresh clone regenerates the same bytes.
+90:python scripts/paper/equivalence.py
+114:Every run appends one record per cell to `runs/runlog.jsonl`; a cell that already has an `ok`
+121:python - <<'PY'
+134:python -m tor.signal.pilot --dry-run --jobs 1
+140:python -m tor.signal.pilot
+147:python -m tor.signal.signal2 --dry-run --only E2c   # print the E2c plan only (runs nothing)
+148:python -m tor.signal.signal2 --dry-run          # one dataset, seed 0, every cell (executes)
+149:python -m tor.signal.signal2                    # E1, E2, E3
+150:python -m tor.signal.signal2 --only E1b
+151:python -m tor.signal.signal2 --only E1c
+> build · mimo-v2.6-pro
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && grep -oE '`[^`]+`' README.md | sort -u | head -80
+`$TOR_CACHE/datasets`
+`1a908b6b…41eb65df`
+`78d3265`
+`aeon.datasets.load_classification`
+`amazon/chronos-bolt-base`
+`AutonLab/MOMENT-1-base`
+`AutonLab/MOMENT-1-large`
+`booktabs`
+`./cache`
+`~/.config/tune-or-rocket/secrets.env`
+`"cuda"`
+`data/metadata.csv`
+`error`
+`fig_cd.pdf`
+`fig_cost.pdf`
+`fig_delta.pdf`
+`generated/numbers.tex`
+`geometry`
+`HF_TOKEN`
+`hyperref`
+`--index-url https://download.pytorch.org/whl/cpu`
+`--jobs`
+`LICENSE`
+`main.tex`
+`make_assets.py --strict`
+`natbib`
+`numbers.tex`
+`ok`
+`oom`
+`--oom-retry`
+`--oom-retry-accum`
+`paper/generated/`
+`paris-noah/MantisV2`
+`pilot`
+`pip freeze`
+`pip install -e .`
+`pretrained_model_ckpt/unishape_checkpoint_finetune.pth`
+`provenance.md`
+`qianlima-lab/UniShape`
+`requirements.lock`
+`--retry-failed`
+`runs/runlog.jsonl`
+`runs/runlog.jsonl.commit`
+`signal2`
+`slow`
+`splits/pilot/datasets.json`
+`--strict`
+`tab_equiv`
+`tab_main`
+`tab_oracle`
+`TABPFN_TOKEN`
+`tab_pretrain`
+`tab_stats_bestfm`
+`tab_stats_full`
+`tab_stats_pretrain`
+`TOR_CACHE`
+`tor.config.load_secrets()`
+`tor.data.load_test`
+`tor.data.load_train`
+`TOR_MAX_CORES`
+`TOR_MAX_GPUS`
+`tor/models/unishape.py`
+`TOR_PHASE`
+`tor/signal/split.py`
+`xcolor`
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && grep -nE '[A-Za-z0-9_./-]+\.(py|sh|jsonl|tex|md|csv|json|lock|toml|txt)\b|python -m [a-z.]+' README.md | head -60
+17:paper is generated from the run records in `runs/runlog.jsonl`.
+27:scripts/paper/           make_assets.py (every paper number/table/figure), equivalence.py
+28:scripts/validation/      baseline_check.py (MR-Hydra vs upstream aeon, exact cells)
+29:scripts/run_e2b_chain.sh, run_e2c_chain.sh   the launch chains used for the E2b/E2c grid cells
+32:data/metadata.csv        UCR dataset metadata (n_train is used by the paper's Spearman block)
+33:runs/runlog.jsonl        every run record of the study (append-only; the source of all numbers)
+34:runs/runlog.jsonl.commit pinned upstream commit of the run log (see "Regenerating every paper
+38:paper/                   main.tex, refs.bib, generated/ (numbers, tables, figures)
+49:pip install -r requirements.lock --extra-index-url https://download.pytorch.org/whl/cu126
+51:python -m pytest -q
+54:`requirements.lock` is the exact `pip freeze` of that environment (Python 3.11.17, torch
+75:python scripts/paper/make_assets.py --strict
+78:This reads `runs/runlog.jsonl` (records of kind `pilot` and `signal2` only) and
+79:`data/metadata.csv`, and writes `paper/generated/`: `numbers.tex` (one macro per number quoted in
+82:`fig_cd.pdf`) and `provenance.md` (sources, filters, record counts, definitions, missing cells).
+85:is pinned in `runs/runlog.jsonl.commit`, so a fresh clone regenerates the same bytes.
+90:python scripts/paper/equivalence.py
+102:pdflatex -interaction=nonstopmode main.tex
+104:pdflatex -interaction=nonstopmode main.tex
+105:pdflatex -interaction=nonstopmode main.tex
+108:`main.tex` inputs `generated/numbers.tex` (macros) and the generated tables; run
+109:`make_assets.py --strict` first if `paper/generated/` is stale. A clean build has no LaTeX errors and
+114:Every run appends one record per cell to `runs/runlog.jsonl`; a cell that already has an `ok`
+134:python -m tor.signal.pilot --dry-run --jobs 1
+140:python -m tor.signal.pilot
+147:python -m tor.signal.signal2 --dry-run --only E2c   # print the E2c plan only (runs nothing)
+148:python -m tor.signal.signal2 --dry-run          # one dataset, seed 0, every cell (executes)
+149:python -m tor.signal.signal2                    # E1, E2, E3
+150:python -m tor.signal.signal2 --only E1b
+151:python -m tor.signal.signal2 --only E1c
+152:bash scripts/run_e2b_chain.sh
+153:bash scripts/run_e2c_chain.sh
+186:`splits/pilot/datasets.json`: equal length, no missing values, length at least 16, 2–10 classes,
+188:training examples in the 70% pool, stopping at 20. `tor/signal/split.py` implements the rule. Data
+206:checkpoint hash before loading; `tor/models/unishape.py` documents the setup command.
+> build · mimo-v2.6-pro
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && for p in scripts/validation/baseline_check.py scripts/run_e2b_chain.sh scripts/run_e2c_chain.sh splits/pilot/datasets.json tor/data/__init__.py tor/signal/split.py tor/models/unishape.py data/metadata.csv requirements.lock pyproject.toml LICENSE tests; do if [ -e "$p" ]; then echo "OK   $p"; else echo "MISS $p"; fi; done
+OK   scripts/validation/baseline_check.py
+OK   scripts/run_e2b_chain.sh
+OK   scripts/run_e2c_chain.sh
+OK   splits/pilot/datasets.json
+OK   tor/data/__init__.py
+OK   tor/signal/split.py
+OK   tor/models/unishape.py
+OK   data/metadata.csv
+OK   requirements.lock
+OK   pyproject.toml
+OK   LICENSE
+OK   tests
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && sed -n 20,45p README.md && echo ==== && sed -n 95,115p README.md
+```
+tor/                     package: data access, models, training, baselines, pilot and grid runners
+  data/                  TRAIN-only loading (official TEST splits are guarded), metadata
+  models/                adapters for the five foundation models
+  signal/                pilot runner, grid runner, shared cell-run utilities, dataset split rule
+  probes/                OOM-safe isolated cell runner and shape helpers
+scripts/paper/           make_assets.py (every paper number/table/figure), equivalence.py
+scripts/validation/      baseline_check.py (MR-Hydra vs upstream aeon, exact cells)
+scripts/run_e2b_chain.sh, run_e2c_chain.sh   the launch chains used for the E2b/E2c grid cells
+tests/                   unit and contract tests (pytest)
+splits/pilot/            frozen 70/30 split of each dataset's TRAIN split + dataset selection rule
+data/metadata.csv        UCR dataset metadata (n_train is used by the paper's Spearman block)
+runs/runlog.jsonl        every run record of the study (append-only; the source of all numbers)
+runs/runlog.jsonl.commit pinned upstream commit of the run log (see "Regenerating every paper
+                         number, table and figure" below)
+reports/equivalence/     exploratory TOST / power analysis
+reports/baseline_validation/  MR-Hydra arm vs aeon 1.6.0 on identical rows
+paper/                   main.tex, refs.bib, generated/ (numbers, tables, figures)
+```
+
+## Install
+
+Python 3.11. From the repository root, the exact environment that produced the run records:
+
+```
+====
+The paper needs a LaTeX distribution with `booktabs`, `xcolor`, `natbib`, `hyperref` and
+`geometry`. Build in a scratch copy so no build products land in the repository:
+
+```
+mkdir -p /tmp/paperbuild
+cp -r paper/. /tmp/paperbuild/
+cd /tmp/paperbuild
+pdflatex -interaction=nonstopmode main.tex
+bibtex main
+pdflatex -interaction=nonstopmode main.tex
+pdflatex -interaction=nonstopmode main.tex
+```
+
+`main.tex` inputs `generated/numbers.tex` (macros) and the generated tables; run
+`make_assets.py --strict` first if `paper/generated/` is stale. A clean build has no LaTeX errors and
+no undefined references or citations.
+
+## Running a cell or the grid
+
+Every run appends one record per cell to `runs/runlog.jsonl`; a cell that already has an `ok`
+record is skipped on the next invocation, so the runners resume. Accuracy is always measured on the
+> build · mimo-v2.6-pro
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && git status --short | head && git log --oneline -n 5
+?? experiments/logs/final_build.out
+?? experiments/logs/next-18-facts.out
+?? experiments/logs/paper_r8.out
+?? experiments/logs/release_repo.out
+?? experiments/specs/next-19-final-build.prompt.md
+fbdeff9 paper v11: r8 fixes, setup-details appendix; advisor note draft
+2ccdf4a paper v10: arXiv front matter, scoped abstract, restored limitations, reproducibility section
+c426e0b paper v9: fit 4 body pages, appendix layout, r5-r7 checks, handoff
+0c71538 paper v8: equivalence macros and appendix table wired through make_assets; limitations cite them
+fd65f72 paper v7: scope parity claims, equivalence analysis, MR-Hydra validation vs aeon
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && git show HEAD:paper/main.tex | md5sum && git diff HEAD --stat && git status --porcelain=v1 | wc -l && git config user.name && git config user.email
+3a0dc3a0848f7f006936c8e14361df31  -
+0
+Hadar Cohen
+hal.nls@gmail.com
+> build · mimo-v2.6-pro
+[0m$ [0mhead -n 25 /mnt5/home/hadar/tune-or-rocket/experiments/logs/release_repo.out
+[0m
+> build · deepseek-v4.1-flash
+I'll start by reading the project state and understanding the source repo structure.
+[0m→ [0mRead RESEARCH_STATE.md 
+[0m→ [0mRead HANDOFF.md 
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && ls -la && echo "---TREE---" && find . -maxdepth 2 -not -path './.git/*' -not -path './.git' | sort | head -100
+total 196
+drwxrwxr-x 20 hadar hadar  4096 Dec  2 04:11 .
+drwxr-xr-x 32 hadar hadar  4096 Dec  2 04:10 ..
+drwxrwxr-x  2 hadar hadar  4096 Dec  2 04:11 advisor
+-rw-rw-r--  1 hadar hadar  2330 Nov 28 04:15 AGENT_ROUTING.md
+drwxrwxr-x  5 hadar hadar  4096 Nov 30 21:40 cache
+-rw-rw-r--  1 hadar hadar  7547 Nov 28 04:15 CLAUDE.md
+drwxrwxr-x  2 hadar hadar  4096 Nov 21 04:27 data
+-rw-rw-r--  1 hadar hadar  3480 Nov 28 04:15 DECISIONS.md
+drwxrwxr-x  6 hadar hadar  4096 Nov 28 04:14 docs
+-rw-rw-r--  1 hadar hadar  4302 Dec  1 02:44 EXPERIMENT_MAP.md
+drwxrwxr-x  9 hadar hadar  4096 Dec  1 00:44 experiments
+drwxrwxr-x  8 hadar hadar  4096 Dec  2 04:10 .git
+-rw-rw-r--  1 hadar hadar  4752 Nov 21 04:27 .gitignore
+-rw-rw-r--  1 hadar hadar  4208 Dec  2 01:53 HANDOFF.md
+-rw-rw-r--  1 hadar hadar  1062 Nov 20 22:59 LICENSE
+-rw-rw-r--  1 hadar hadar 37201 Nov 20 22:59 NEXT-PAPER-BRIEF.md
+drwxrwxr-x  3 hadar hadar  4096 Dec  2 04:10 paper
+> build · mimo-v2.6-pro
+[0m$ [0mls -la /mnt5/home/hadar/deliverables 2>&1; echo ===; tail -n 30 /mnt5/home/hadar/tune-or-rocket/experiments/logs/final_build.out; echo ===; wc -l /mnt5/home/hadar/tune-or-rocket/experiments/logs/final_build.out
+total 8
+drwxrwxr-x  2 hadar hadar 4096 Dec  2 04:55 .
+drwxr-xr-x 34 hadar hadar 4096 Dec  2 04:56 ..
+===
+Hadar Cohen
+hal.nls@gmail.com
+> build · mimo-v2.6-pro
+[0m$ [0mhead -n 25 /mnt5/home/hadar/tune-or-rocket/experiments/logs/release_repo.out
+[0m
+> build · deepseek-v4.1-flash
+I'll start by reading the project state and understanding the source repo structure.
+[0m→ [0mRead RESEARCH_STATE.md 
+[0m→ [0mRead HANDOFF.md 
+> build · deepseek-v4.1-flash
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && ls -la && echo "---TREE---" && find . -maxdepth 2 -not -path './.git/*' -not -path './.git' | sort | head -100
+total 196
+drwxrwxr-x 20 hadar hadar  4096 Dec  2 04:11 .
+drwxr-xr-x 32 hadar hadar  4096 Dec  2 04:10 ..
+drwxrwxr-x  2 hadar hadar  4096 Dec  2 04:11 advisor
+-rw-rw-r--  1 hadar hadar  2330 Nov 28 04:15 AGENT_ROUTING.md
+drwxrwxr-x  5 hadar hadar  4096 Nov 30 21:40 cache
+-rw-rw-r--  1 hadar hadar  7547 Nov 28 04:15 CLAUDE.md
+drwxrwxr-x  2 hadar hadar  4096 Nov 21 04:27 data
+-rw-rw-r--  1 hadar hadar  3480 Nov 28 04:15 DECISIONS.md
+drwxrwxr-x  6 hadar hadar  4096 Nov 28 04:14 docs
+-rw-rw-r--  1 hadar hadar  4302 Dec  1 02:44 EXPERIMENT_MAP.md
+drwxrwxr-x  9 hadar hadar  4096 Dec  1 00:44 experiments
+drwxrwxr-x  8 hadar hadar  4096 Dec  2 04:10 .git
+-rw-rw-r--  1 hadar hadar  4752 Nov 21 04:27 .gitignore
+-rw-rw-r--  1 hadar hadar  4208 Dec  2 01:53 HANDOFF.md
+-rw-rw-r--  1 hadar hadar  1062 Nov 20 22:59 LICENSE
+-rw-rw-r--  1 hadar hadar 37201 Nov 20 22:59 NEXT-PAPER-BRIEF.md
+drwxrwxr-x  3 hadar hadar  4096 Dec  2 04:10 paper
+> build · mimo-v2.6-pro
+===
+573 /mnt5/home/hadar/tune-or-rocket/experiments/logs/final_build.out
+> build · mimo-v2.6-pro
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket && git log -n 3 --format='%h %ad %s' --date=iso && cd /mnt5/home/hadar/tune-or-rocket-release && git log -n 2 --format='%h %ad %s' --date=iso
+fbdeff9 2026-12-02 04:55:03 +0200 paper v11: r8 fixes, setup-details appendix; advisor note draft
+2ccdf4a 2026-12-02 04:10:56 +0200 paper v10: arXiv front matter, scoped abstract, restored limitations, reproducibility section
+c426e0b 2026-12-02 01:53:15 +0200 paper v9: fit 4 body pages, appendix layout, r5-r7 checks, handoff
+ebd650a 2026-12-02 04:53:18 +0200 Initial release
+> build · mimo-v2.6-pro
+[0m$ [0mgrep -n "usepackage\|RequirePackage\|documentclass\|input{\|include{" /mnt5/home/hadar/tune-or-rocket-release/paper/main.tex | head -30
+1:\documentclass[10pt]{article}
+2:\usepackage[margin=1in]{geometry}
+3:\usepackage{booktabs,graphicx,amsmath,xcolor}
+4:\usepackage[numbers,sort&compress]{natbib}
+5:\usepackage[hidelinks]{hyperref}
+8:\input{generated/numbers}
+105:\input{generated/tab_stats_full}
+145:\input{generated/tab_oracle}
+166:\input{generated/tab_pretrain}
+214:\input{generated/tab_main}
+217:\input{generated/tab_equiv}
+[0m$ [0mgrep -rn "xcolor" /mnt5/home/hadar/tune-or-rocket/docs /mnt5/home/hadar/tune-or-rocket/HANDOFF.md /mnt5/home/hadar/tune-or-rocket/RESEARCH_STATE.md /mnt5/home/hadar/tune-or-rocket/experiments/specs 2>/dev/null | head; echo ===; which pdflatex bibtex; kpsewhich xcolor.sty titlesec.sty enumitem.sty booktabs.sty natbib.sty geometry.sty
+/mnt5/home/hadar/tune-or-rocket/experiments/specs/next-19-final-build.prompt.md:3:2. Build the paper in a temp dir from the release files (pdflatex, bibtex, pdflatex x2; the host lacks xcolor.sty, use the documented no-op stub OUTSIDE the release tree). Report pages, errors, undefined refs/cites, overfull >5pt. Copy the PDF to /mnt5/home/hadar/deliverables/paper.pdf.
+/mnt5/home/hadar/tune-or-rocket/experiments/specs/next-19-final-build.prompt.md:4:3. Build an arXiv source bundle /mnt5/home/hadar/deliverables/arxiv_source.tar.gz: main.tex, main.bbl (from the bibtex run), refs.bib not needed, generated/ (numbers.tex, tab_*.tex, fig_*.pdf only; no provenance.md), a 00README note only if needed. Test that the bundle compiles with pdflatex alone (two runs) in a clean temp dir, using the same xcolor stub only for this host.
+===
+/usr/bin/pdflatex
+/usr/bin/bibtex
+/home/hadar/texmf/tex/latex/enumitem/enumitem.sty
+/home/hadar/texmf/tex/latex/booktabs/booktabs.sty
+/usr/share/texlive/texmf-dist/tex/latex/natbib/natbib.sty
+/usr/share/texlive/texmf-dist/tex/latex/geometry/geometry.sty
+> build · mimo-v2.6-pro
+[0m$ [0mkpsewhich xcolor.sty; echo "xcolor exit=$?"; kpsewhich titlesec.sty; echo "titlesec exit=$?"; kpsewhich enumitem.sty; echo "enumitem exit=$?"; ls /home/hadar/texmf/tex/latex/ 2>/dev/null
+xcolor exit=1
+titlesec exit=1
+/home/hadar/texmf/tex/latex/enumitem/enumitem.sty
+enumitem exit=0
+booktabs
+cm-super
+enumitem
+etoolbox
+microtype
+[0m$ [0mgrep -rln "xcolor" /mnt5/home/hadar/tune-or-rocket/experiments/logs /mnt5/home/hadar/tune-or-rocket/docs /mnt5/home/hadar/tune-or-rocket/WORKFLOWS /mnt5/home/hadar/tune-or-rocket/PROMPTS 2>/dev/null | head; find /mnt5/home/hadar -maxdepth 3 -name "*xcolor*" 2>/dev/null | head
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/paper_r6b.out
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/paper_r7b.out
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/paper_r6.out
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/paper_r7.out
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/next-13-appendix-layout.out
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/next-07-housekeeping.out
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/paper_r8.out
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/paper_r5.out
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/final_build.out
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/release_repo.out
+> build · mimo-v2.6-pro
+[0m$ [0mgrep -rn "stub" /mnt5/home/hadar/tune-or-rocket/experiments/logs/*.out 2>/dev/null | grep -iv "tree\|command" | head -20
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/final_build.out:632:/mnt5/home/hadar/tune-or-rocket/experiments/specs/next-19-final-build.prompt.md:4:3. Build an arXiv source bundle /mnt5/home/hadar/deliverables/arxiv_source.tar.gz: main.tex, main.bbl (from the bibtex run), refs.bib not needed, generated/ (numbers.tex, tab_*.tex, fig_*.pdf only; no provenance.md), a 00README note only if needed. Test that the bundle compiles with pdflatex alone (two runs) in a clean temp dir, using the same xcolor stub only for this host.
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/next-07-housekeeping.out:88:[0m$ [0mcd /tmp/opencode/paperbuild && printf '\\ProvidesPackage{xcolor}[stub]\n\\endinput\n' > xcolor.sty && export TEXINPUTS="/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c://:." && pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; bibtex main 2>&1 | tail -n 8; pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; grep -E '^!' main.log | sort | uniq -c; grep -c 'Citation.*undefined' main.log; grep -E 'Warning.*[Cc]itation' main.log | head
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/next-07-housekeeping.out:265:[0m$ [0mrm -rf /tmp/opencode/paperbuild && mkdir -p /tmp/opencode/paperbuild && cp /mnt5/home/hadar/tune-or-rocket/paper/main.tex /mnt5/home/hadar/tune-or-rocket/paper/refs.bib /tmp/opencode/paperbuild/ && cp -r /mnt5/home/hadar/tune-or-rocket/paper/generated /tmp/opencode/paperbuild/ && cd /tmp/opencode/paperbuild && printf '\\ProvidesPackage{xcolor}[stub]\n\\endinput\n' > xcolor.sty && cp /usr/share/texlive/texmf-dist/tex/latex/graphics-def/pdftex.def . && cp /usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty . && export TEXINPUTS=".:/home/hadar/.cache/tectonic/bundles/data/6ffe055852f8faf66c0acbe1a7fb27f87b869a90bad1204f3bf4d9683f597c7c://" && pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; bibtex main >/dev/null 2>&1; echo "bibtex exit=$?"; pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; pdflatex -interaction=nonstopmode main.tex >/dev/null 2>&1; echo "--- LaTeX errors:"; grep -E '^!' main.log; echo "errorcount=$(grep -cE '^!' main.log)"; echo "--- undefined citations:"; grep -c 'Citation.*undefined' main.log; echo "--- undefined references:"; grep -E 'Reference.*undefined' main.log; echo "--- bibtex problems:"; grep -icE 'warning|error' main.blg; echo "--- output:"; grep 'Output written' main.log
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/next-13-appendix-layout.out:736:[0m$ [0mls -la /tmp/opencode/paper_r5/ 2>/dev/null; ls /tmp/opencode/paper_r5/build 2>/dev/null | head; echo "--- xcolor stub ---"; cat /tmp/texdeps/xcolor.sty; echo "--- head booktabs ---"; head -3 /tmp/texdeps/booktabs.sty
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/next-13-appendix-layout.out:753:--- xcolor stub ---
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/next-13-appendix-layout.out:755:\ProvidesPackage{xcolor}[2026/11/27 local stub for a TeX install without xcolor]
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/orchestrator-e2cimpl.out:4401:583:FAILED tests/models/test_unishape.py::test_unishape_stubs_not_left_in_sys_modules
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/paper_r4.out:463:\ProvidesPackage{xcolor}[2026/11/27 local stub for a TeX install without xcolor]
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/paper_r4.out:473:Now building the PDF in a fresh temp dir using the fix3 §3 workarounds (`/tmp/texdeps` supplies the tectonic-bundle `booktabs` + hyperref dependency chain, system hyperref, `xcolor` stub):
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/paper_r4.out:781:BUILD: body 4 pages before References (body ends with §5 Limitations on p.4; References p.5–6, [1]–[19]; appendix `tab_main` p.7; total PDF 7 pages); LaTeX errors 0 (`^!` count 0); undefined refs/cites/`\num` macros 0; overfull boxes 0 (none > 5 pt; underfull 0); no editorial note prints from `refs.bib` (21 entries, no `note`/`annote`/comment fields). Build: fresh `/tmp/paperbuild_r4`, fix3 §3 workarounds (`/tmp/texdeps`: tectonic-bundle `booktabs` + hyperref deps, system hyperref 7.00n, `xcolor` stub), `pdflatex → bibtex → pdflatex ×2` (`latexmk` absent).
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/paper_r5.out:386:`hpdftex.def`), and only `xcolor.sty` is a no-op stub, which affects just the three `\todo` colour
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/paper_r5.out:435:/mnt5/home/hadar/tune-or-rocket/experiments/reviews/paper-assets_fix3.md:78:`hpdftex.def`), and only `xcolor.sty` is a no-op stub, which affects just the three `\todo` colour
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/paper_r5.out:438:/mnt5/home/hadar/tune-or-rocket/experiments/reviews/paper_r4.md:26:the bundle dir, system hyperref 7.00n kept, `xcolor.sty` a no-op stub that only affects `\todo` colour
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/paper_r5.out:485:the bundle dir, system hyperref 7.00n kept, `xcolor.sty` a no-op stub that only affects `\todo` colour
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/paper_r5.out:1026:\ProvidesPackage{xcolor}[2026/11/27 local stub for a TeX install without xcolor]
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/paper_r6b.out:454:\ProvidesPackage{xcolor}[2026/11/27 local stub for a TeX install without xcolor]
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/paper_r6.out:479:Environment confirmed (`/tmp/texdeps` persists with the fix3 workaround set). Verifying the xcolor stub, then building in a fresh temp dir:
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/paper_r6.out:485:\ProvidesPackage{xcolor}[2026/11/27 local stub for a TeX install without xcolor]
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/paper_r7b.out:792:%% markers; this stub keeps the text and drops the colour.
+/mnt5/home/hadar/tune-or-rocket/experiments/logs/paper_r7b.out:796:%% no-op xcolor stub (texlive-latex-base has no xcolor; only \todo colours use it)
+[0m$ [0mgrep -n "usepackage\|documentclass\|input{\|titlesec\|enumitem" /mnt5/home/hadar/tune-or-rocket/advisor/advisor_note.tex | head -20
+1:\documentclass[10pt]{article}
+2:\usepackage[margin=0.8in]{geometry}
+3:\usepackage{booktabs,amsmath,xcolor,enumitem}
+4:\usepackage[hidelinks]{hyperref}
+6:\input{../paper/generated/numbers}
+11:\usepackage{titlesec}
+> build · mimo-v2.6-pro
+[0m$ [0msed -n 770,810p /mnt5/home/hadar/tune-or-rocket/experiments/logs/paper_r7b.out
+xelatex.ini
+xetex.def
+zerohyph.tex
+booktabs.sty
+generated
+infwarerr.sty
+last_pass.out
+main.aux
+main.bbl
+main.blg
+main.log
+main.out
+main.pdf
+main.tex
+main.txt
+pdftexcmds.sty
+refs.bib
+xcolor.sty
+[0m$ [0mhead -20 /tmp/opencode/paper_r6_build/xcolor.sty 2>/dev/null; head -5 /tmp/opencode/paperbuild_r7/sty/xcolor.sty 2>/dev/null
+%% xcolor.sty — minimal no-op stub for the paper build (build tree only).
+%% The system TeX tree has no xcolor; the real package is absent and nothing
+%% may be installed. The paper uses xcolor only for \textcolor inside \todo
+%% markers; this stub keeps the text and drops the colour.
+\ProvidesPackage{xcolor}[2026/12/02 v0.0 no-op stub (build tree only)]
+\newcommand{\textcolor}[2]{#2}
+\endinput
+%% no-op xcolor stub (texlive-latex-base has no xcolor; only \todo colours use it)
+\ProvidesPackage{xcolor}[2026/12/02 v0.0 no-op stub]
+\newcommand{\textcolor}[2]{#2}
+\newcommand{\color}[2][]{}
+\newcommand{\pagecolor}[2][]{}
+> build · mimo-v2.6-pro
+[0m→ [0mRead paper/main.tex 
+[0m$ [0mgrep -m5 'texdeps\|sty/\|xcolor\|booktabs\|hyperref' /tmp/opencode/paperbuild_r7/main.log | head -20
+(./sty/booktabs.sty
+Package: booktabs 2020/01/12 v1.61803398 Publication quality tables
+) (./sty/xcolor.sty
+Package: xcolor 2026/12/02 v0.0 no-op stub
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty
+> build · mimo-v2.6-pro
+The stale `/tmp/opencode/paperbuild_r7` tree has an old build (its `main.tex` is 14114 B vs the repo's current 13973 B, dated later), so I'll wipe the aux/pdf there and rebuild freshly from the repo per the fix3 §3 recipe.
+[0m$ [0mls /tmp/texdeps 2>/dev/null; cat /tmp/texdeps/xcolor.sty 2>/dev/null; echo ===; find /usr/share/texlive /home/hadar/texmf -name "titlesec*" 2>/dev/null | head
+algorithmicx.sty
+algorithm.sty
+algpseudocode.sty
+amsbsy.sty
+amsfonts.sty
+amsgen.sty
+amsmath.sty
+amsopn.sty
+amssymb.sty
+amstext.sty
+array.sty
+article.cls
+atbegshi-ltx.sty
+atbegshi.sty
+atveryend-ltx.sty
+atveryend.sty
+auxhook.sty
+balance.sty
+bigintcalc.sty
+bitset.sty
+booktabs.sty
+caption3.sty
+caption.sty
+CaseFolding.txt
+ckx.map
+cmbsy10.tfm
+cmbsy5.tfm
+cmbsy7.tfm
+cmbx10.pfb
+cmbx10.tfm
+cmbx5.tfm
+cmbx7.tfm
+cmex10.pfb
+cmex10.tfm
+cmex7.tfm
+cmex8.tfm
+cmmi10.pfb
+cmmi10.tfm
+cmmi12.pfb
+cmmi12.tfm
+cmmi5.pfb
+cmmi5.tfm
+cmmi6.pfb
+cmmi6.tfm
+cmmi7.pfb
+cmmi7.tfm
+cmmi8.tfm
+cmmib10.pfb
+cmmib10.tfm
+cmmib5.tfm
+cmmib7.pfb
+cmmib7.tfm
+cmr10.pfb
+cmr10.tfm
+cmr12.tfm
+cmr5.pfb
+cmr5.tfm
+cmr6.tfm
+cmr7.pfb
+cmr7.tfm
+cmr8.tfm
+cmsy10.pfb
+cmsy10.tfm
+cmsy5.pfb
+cmsy5.tfm
+cmsy6.tfm
+cmsy7.pfb
+cmsy7.tfm
+cmsy8.tfm
+color.cfg
+color.sty
+dehyphn-x-2022-03-16.pat
+dehyphn-x-2022-03-16.tex
+dehypht-x-2022-03-16.pat
+dehypht-x-2022-03-16.tex
+dumyhyph.tex
+etexcmds.sty
+etoolbox.sty
+expl3-code.tex
+expl3.ltx
+expl3.sty
+float.sty
+fontmath.cfg
+fontmath.ltx
+fonttext.cfg
+fonttext.ltx
+geometry.sty
+gettitlestring.sty
+glyphlist.txt
+graphics.cfg
+graphics.sty
+graphicx.sty
+hxetex.def
+hycolor.sty
+hyph-af.tex
+hyph-as.tex
+hyph-be.tex
+hyph-bg.tex
+hyph-bn.tex
+hyph-ca.tex
+hyph-cop.tex
+hyph-cs.tex
+hyph-cu.tex
+hyph-cy.tex
+hyph-da.tex
+hyph-de-1901.tex
+hyph-de-1996.tex
+hyph-de-ch-1901.tex
+hyph-el-monoton.tex
+hyph-el-polyton.tex
+hyphen.cfg
+hyph-en-gb.tex
+hyphen.tex
+hyph-en-us.tex
+hyph-eo.tex
+hyph-es.tex
+hyph-et.tex
+hyph-eu.tex
+hyph-fi.tex
+hyph-fi-x-school.tex
+hyph-fr.tex
+hyph-fur.tex
+hyph-ga.tex
+hyph-gl.tex
+hyph-grc.tex
+hyph-gu.tex
+hyph-hi.tex
+hyph-hr.tex
+hyph-hsb.tex
+hyph-hu.tex
+hyph-hy.tex
+hyph-ia.tex
+hyph-id.tex
+hyph-is.tex
+hyph-it.tex
+hyph-ka.tex
+hyph-kmr.tex
+hyph-kn.tex
+hyph-la.tex
+hyph-la-x-classic.tex
+hyph-la-x-liturgic.tex
+hyph-lt.tex
+hyph-lv.tex
+hyph-mk.tex
+hyph-ml.tex
+hyph-mn-cyrl.tex
+hyph-mn-cyrl-x-lmc.tex
+hyph-mr.tex
+hyph-mul-ethi.tex
+hyph-nb.tex
+hyph-nl.tex
+hyph-nn.tex
+hyph-no.tex
+hyph-oc.tex
+hyph-or.tex
+hyph-pa.tex
+hyph-pi.tex
+hyph-pl.tex
+hyph-pms.tex
+hyph-pt.tex
+hyph-quote-af.tex
+hyph-quote-be.tex
+hyph-quote-fr.tex
+hyph-quote-fur.tex
+hyph-quote-it.tex
+hyph-quote-oc.tex
+hyph-quote-pms.tex
+hyph-quote-rm.tex
+hyph-quote-uk.tex
+hyph-rm.tex
+hyph-ro.tex
+hyph-ru.tex
+hyph-sa.tex
+hyph-sh-cyrl.tex
+hyph-sh-latn.tex
+hyph-sk.tex
+hyph-sl.tex
+hyph-sv.tex
+hyph-ta.tex
+hyph-te.tex
+hyph-th.tex
+hyph-tk.tex
+hyph-tr.tex
+hyph-uk.tex
+hyph-zh-latn-pinyin.tex
+ibyhyph.tex
+iftex.sty
+ifthen.sty
+ifvtex.sty
+infwarerr.sty
+intcalc.sty
+kanjix.map
+keyval.sty
+kvdefinekeys.sty
+kvoptions.sty
+kvsetkeys.sty
+l3backend-xetex.def
+l3keys2e.sty
+language.dat
+latex2e-first-aid-for-external-files.ltx
+latex.ltx
+lcircle10.tfm
+lcirclew10.tfm
+letltxmacro.sty
+line10.tfm
+linew10.tfm
+lmmono10-regular.otf
+lmroman10-bolditalic.otf
+lmroman10-bold.otf
+lmroman10-italic.otf
+lmroman10-regular.otf
+lmroman12-bold.otf
+lmroman12-regular.otf
+lmroman17-regular.otf
+lmroman8-regular.otf
+lmroman9-bold.otf
+lmroman9-regular.otf
+loadhyph-af.tex
+loadhyph-as.tex
+loadhyph-be.tex
+loadhyph-bg.tex
+loadhyph-bn.tex
+loadhyph-ca.tex
+loadhyph-cop.tex
+loadhyph-cs.tex
+loadhyph-cu.tex
+loadhyph-cy.tex
+loadhyph-da.tex
+loadhyph-de-1901.tex
+loadhyph-de-1996.tex
+loadhyph-de-ch-1901.tex
+loadhyph-el-monoton.tex
+loadhyph-el-polyton.tex
+loadhyph-en-gb.tex
+loadhyph-en-us.tex
+loadhyph-eo.tex
+loadhyph-es.tex
+loadhyph-et.tex
+loadhyph-eu.tex
+loadhyph-fi.tex
+loadhyph-fi-x-school.tex
+loadhyph-fr.tex
+loadhyph-fur.tex
+loadhyph-ga.tex
+loadhyph-gl.tex
+loadhyph-grc.tex
+loadhyph-gu.tex
+loadhyph-hi.tex
+loadhyph-hr.tex
+loadhyph-hsb.tex
+loadhyph-hu.tex
+loadhyph-hy.tex
+loadhyph-ia.tex
+loadhyph-id.tex
+loadhyph-is.tex
+loadhyph-it.tex
+loadhyph-ka.tex
+loadhyph-kmr.tex
+loadhyph-kn.tex
+loadhyph-la.tex
+loadhyph-la-x-classic.tex
+loadhyph-la-x-liturgic.tex
+loadhyph-lt.tex
+loadhyph-lv.tex
+loadhyph-mk.tex
+loadhyph-ml.tex
+loadhyph-mn-cyrl.tex
+loadhyph-mn-cyrl-x-lmc.tex
+loadhyph-mr.tex
+loadhyph-mul-ethi.tex
+loadhyph-nb.tex
+loadhyph-nl.tex
+loadhyph-nn.tex
+loadhyph-oc.tex
+loadhyph-or.tex
+loadhyph-pa.tex
+loadhyph-pi.tex
+loadhyph-pl.tex
+loadhyph-pms.tex
+loadhyph-pt.tex
+loadhyph-rm.tex
+loadhyph-ro.tex
+loadhyph-ru.tex
+loadhyph-sa.tex
+loadhyph-sk.tex
+loadhyph-sl.tex
+loadhyph-sr-cyrl.tex
+loadhyph-sr-latn.tex
+loadhyph-sv.tex
+loadhyph-ta.tex
+loadhyph-te.tex
+loadhyph-th.tex
+loadhyph-tk.tex
+loadhyph-tr.tex
+loadhyph-uk.tex
+loadhyph-zh-latn-pinyin.tex
+load-unicode-data.tex
+ltxcmds.sty
+msam10.tfm
+msam5.tfm
+msam7.tfm
+msbm10.tfm
+msbm5.tfm
+msbm7.tfm
+nameref.sty
+natbib.sty
+needspace.sty
+omlcmm.fd
+omlenc.def
+omscmsy.fd
+omsenc.def
+omxcmex.fd
+ot1cmr.fd
+ot1cmss.fd
+ot1cmtt.fd
+ot1enc.def
+pd1enc.def
+pdfescape.sty
+pdfglyphlist.txt
+pdftexcmds.sty
+pdftex.map
+preload.cfg
+preload.ltx
+puenc.def
+pzdr.tfm
+refcount.sty
+rerunfilecheck.sty
+siunitx.sty
+size10.clo
+SpecialCasing.txt
+stringenc.sty
+subcaption.sty
+t1cmr.fd
+t1enc.def
+tectonic-format-latex.tex
+texglyphlist.txt
+texsys.cfg
+tex-text.tec
+translations-basic-dictionary-english.trsl
+translations.sty
+trig.sty
+ts1cmr.fd
+ts1enc.def
+ts1lmr.fd
+tuenc.def
+tulmr.fd
+tulmss.fd
+tulmtt.fd
+ucmr.fd
+umsa.fd
+umsb.fd
+UnicodeData.txt
+uniquecounter.sty
+unsrtnat.bst
+url.sty
+xcolor.sty
+xebabel.def
+xelatex.ini
+xetex.def
+zerohyph.tex
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{xcolor}[2026/11/27 local stub for a TeX install without xcolor]
+\newcommand{\textcolor}[2]{#2}
+\newcommand{\color}[2][]{}
+\newcommand{\definecolor}[3]{}
+\newcommand{\colorlet}[2]{}
+===
+> build · mimo-v2.6-pro
+[0m$ [0mrm -rf /tmp/opencode/build19 && mkdir -p /tmp/opencode/build19/paper && cp -r /mnt5/home/hadar/tune-or-rocket-release/paper/. /tmp/opencode/build19/paper/ && cd /tmp/opencode/build19/paper && cp /tmp/texdeps/xcolor.sty ./xcolor.sty && ls
+generated
+main.tex
+refs.bib
+xcolor.sty
+[0m$ [0mfind / -name "titlesec.sty" -not -path "/proc/*" 2>/dev/null | head; echo "---enumitem:"; kpsewhich enumitem.sty
+Command moved to the background (shell ID: sh_234b113b2001pbu4RRPsYSyUHu).
+PID: 909387
+Output is streaming to: /home/hadar/.local/share/opencode/shell/cba7766c240d3da86ce9058e793d8c7a654aa959/sh_234b113b2001pbu4RRPsYSyUHu.out
+
+The command did not finish within its timeout of 120 seconds and was moved to the background. Do not start another copy while it is running.
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/build19/paper && pdflatex -interaction=nonstopmode main.tex > pass1.out 2>&1; echo "pass1=$?"; bibtex main > bibtex.out 2>&1; echo "bibtex=$?"; pdflatex -interaction=nonstopmode main.tex > pass2.out 2>&1; echo "pass2=$?"; pdflatex -interaction=nonstopmode main.tex > pass3.out 2>&1; echo "pass3=$?"; grep 'Output written' main.log
+pass1=1
+bibtex=1
+pass2=1
+pass3=1
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/build19/paper && grep -nE '^!' main.log | head -20; echo ===; grep -nE '^! ' -A3 main.log | head -40
+166:! LaTeX Error: File `pdftexcmds.sty' not found.
+172:! Emergency stop.
+188:!  ==> Fatal error occurred, no output PDF file produced!
+===
+166:! LaTeX Error: File `pdftexcmds.sty' not found.
+167-
+168-Type X to quit or <RETURN> to proceed,
+169-or enter new name. (Default extension: sty)
+--
+172:! Emergency stop.
+173-<read *> 
+174-         
+175-l.108 \RequirePackage{pdftexcmds}[2018/09/10]
+--
+188:!  ==> Fatal error occurred, no output PDF file produced!
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/build19/paper && mkdir -p sty && for f in pdftexcmds.sty infwarerr.sty ltxcmds.sty kvsetkeys.sty kvdefinekeys.sty etexcmds.sty intcalc.sty bitset.sty bigintcalc.sty uniquecounter.sty rerunfilecheck.sty gettitlestring.sty stringenc.sty pdfescape.sty hycolor.sty refcount.sty letltxmacro.sty atbegshi-ltx.sty atveryend-ltx.sty auxhook.sty atbegshi.sty atveryend.sty nameref.sty url.sty; do cp -n /tmp/texdeps/$f sty/ 2>/dev/null; done; ls sty | wc -l; export TEXINPUTS="./sty:"; pdflatex -interaction=nonstopmode main.tex > pass1.out 2>&1; echo "pass1=$?"; grep -nE '^!' main.log | head
+24
+pass1=0
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/build19/paper && export TEXINPUTS="./sty:" && bibtex main > bibtex.out 2>&1; echo "bibtex=$?"; pdflatex -interaction=nonstopmode main.tex > pass2.out 2>&1; echo "pass2=$?"; pdflatex -interaction=nonstopmode main.tex > pass3.out 2>&1; echo "pass3=$?"; grep 'Output written' main.log; echo "--- errors:"; grep -cE '^!' main.log; echo "--- undefined citations:"; grep -c 'Citation.*undefined' main.log; echo "--- undefined references:"; grep -c 'Reference.*undefined' main.log; echo "--- overfull:"; grep -E 'Overfull \\\\hbox \(([0-9.]+)pt' main.log | head; echo "--- bibtex blg:"; grep -iE 'warning|error' main.blg | head
+bibtex=0
+pass2=0
+pass3=0
+Output written on main.pdf (8 pages, 273106 bytes).
+--- errors:
+0
+--- undefined citations:
+0
+--- undefined references:
+0
+--- overfull:
+--- bibtex blg:
+warning$ -- 0
+> build · mimo-v2.6-pro
+[0m$ [0mgrep -n "includegraphics\|bibliography\|bibliographystyle" /mnt5/home/hadar/tune-or-rocket-release/paper/main.tex
+123:\includegraphics[width=0.48\linewidth]{generated/fig_delta.pdf}\hfill
+124:\includegraphics[width=0.48\linewidth]{generated/fig_cd.pdf}
+208:\bibliographystyle{plainnat}
+209:\bibliography{refs}
+[0m$ [0mcd /tmp/opencode/build19/paper && echo "--- Overfull lines:"; grep -c "Overfull" main.log; grep "Overfull" main.log | head; echo "--- Underfull count:"; grep -c "Underfull" main.log; echo "--- undefined-ish warnings:"; grep -iE "undefined|multiply defined" main.log | head; echo "--- pages:"; grep "Output written" main.log
+--- Overfull lines:
+0
+--- Underfull count:
+0
+--- undefined-ish warnings:
+--- pages:
+Output written on main.pdf (8 pages, 273106 bytes).
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/build19/paper && head -8 main.blg; grep -c "Database file" main.blg; cp main.pdf /mnt5/home/hadar/deliverables/paper.pdf && ls -la /mnt5/home/hadar/deliverables/
+This is BibTeX, Version 0.99d (TeX Live 2022/dev/Debian)
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: main.aux
+The style file: plainnat.bst
+Database file #1: refs.bib
+You've used 19 entries,
+            2773 wiz_defined-function locations,
+            689 strings with 9510 characters,
+1
+total 276
+drwxrwxr-x  2 hadar hadar   4096 Dec  2 05:03 .
+drwxr-xr-x 34 hadar hadar   4096 Dec  2 04:59 ..
+-rw-rw-r--  1 hadar hadar 273106 Dec  2 05:03 paper.pdf
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/build19/paper && rm -rf /tmp/opencode/arxiv_stage && mkdir -p /tmp/opencode/arxiv_stage/generated && cp main.tex main.bbl /tmp/opencode/arxiv_stage/ && cp generated/numbers.tex generated/tab_*.tex generated/fig_*.pdf /tmp/opencode/arxiv_stage/generated/ && ls -la /tmp/opencode/arxiv_stage /tmp/opencode/arxiv_stage/generated && grep -c input main.aux 2>/dev/null; grep "bibdata\|bibstyle" main.aux
+/tmp/opencode/arxiv_stage:
+total 48
+drwxrwxr-x  3 hadar hadar  4096 Dec  2 05:03 .
+drwxrwxr-x 74 hadar hadar 12288 Dec  2 05:03 ..
+drwxrwxr-x  2 hadar hadar  4096 Dec  2 05:03 generated
+-rw-rw-r--  1 hadar hadar  8070 Dec  2 05:03 main.bbl
+-rw-rw-r--  1 hadar hadar 16863 Dec  2 05:03 main.tex
+
+/tmp/opencode/arxiv_stage/generated:
+total 108
+drwxrwxr-x 2 hadar hadar  4096 Dec  2 05:03 .
+drwxrwxr-x 3 hadar hadar  4096 Dec  2 05:03 ..
+-rw-rw-r-- 1 hadar hadar 20019 Dec  2 05:03 fig_cd.pdf
+-rw-rw-r-- 1 hadar hadar 17137 Dec  2 05:03 fig_cost.pdf
+-rw-rw-r-- 1 hadar hadar 12160 Dec  2 05:03 fig_delta.pdf
+-rw-rw-r-- 1 hadar hadar 19508 Dec  2 05:03 numbers.tex
+-rw-rw-r-- 1 hadar hadar  2555 Dec  2 05:03 tab_equiv.tex
+-rw-rw-r-- 1 hadar hadar  2159 Dec  2 05:03 tab_main.tex
+-rw-rw-r-- 1 hadar hadar  1652 Dec  2 05:03 tab_oracle.tex
+-rw-rw-r-- 1 hadar hadar  1025 Dec  2 05:03 tab_pretrain.tex
+-rw-rw-r-- 1 hadar hadar   863 Dec  2 05:03 tab_stats_bestfm.tex
+-rw-rw-r-- 1 hadar hadar  1876 Dec  2 05:03 tab_stats_full.tex
+-rw-rw-r-- 1 hadar hadar  1988 Dec  2 05:03 tab_stats_pretrain.tex
+0
+\bibstyle{plainnat}
+\bibdata{refs}
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/build19/paper && grep -n "bbl" main.log | head
+396:(./generated/tab_pretrain.tex) [4] (./main.bbl [5]) [6]
+> build · mimo-v2.6-pro
+[0m$ [0mcd /tmp/opencode/arxiv_stage && tar czf /mnt5/home/hadar/deliverables/arxiv_source.tar.gz main.tex main.bbl generated && tar tzf /mnt5/home/hadar/deliverables/arxiv_source.tar.gz
+main.tex
+main.bbl
+generated/
+generated/numbers.tex
+generated/tab_stats_pretrain.tex
+generated/tab_pretrain.tex
+generated/tab_stats_bestfm.tex
+generated/fig_delta.pdf
+generated/fig_cost.pdf
+generated/tab_stats_full.tex
+generated/tab_main.tex
+generated/fig_cd.pdf
+generated/tab_oracle.tex
+generated/tab_equiv.tex
+> build · mimo-v2.6-pro
+[0m$ [0mrm -rf /tmp/opencode/arxiv_test && mkdir -p /tmp/opencode/arxiv_test && cd /tmp/opencode/arxiv_test && tar xzf /mnt5/home/hadar/deliverables/arxiv_source.tar.gz && cp /tmp/texdeps/xcolor.sty ./xcolor.sty && cp -r /tmp/opencode/build19/paper/sty ./sty && export TEXINPUTS="./sty:" && pdflatex -interaction=nonstopmode main.tex > t1.out 2>&1; echo "run1=$?"; pdflatex -interaction=nonstopmode main.tex > t2.out 2>&1; echo "run2=$?"; echo "--- errors:"; grep -cE '^!' main.log; echo "--- No file:"; grep "No file" main.log | head; echo "--- bbl read:"; grep "\.bbl" main.log; echo "--- undefined:"; grep -ci "undefined" main.log; grep -i "undefined" main.log | head -5; echo "--- output:"; grep "Output written" main.log
+run1=0
+run2=0
+--- errors:
+0
+--- No file:
+--- bbl read:
+(./generated/tab_pretrain.tex) [4] (./main.bbl [5]) [6]
+--- undefined:
+0
+--- output:
+Output written on main.pdf (8 pages, 273106 bytes).
+> build · mimo-v2.6-pro
+[0m→ [0mRead advisor/advisor_note.tex 
+> build · mimo-v2.6-pro
+[0m$ [0mrm -rf /tmp/opencode/advisor_build && mkdir -p /tmp/opencode/advisor_build/advisor /tmp/opencode/advisor_build/paper && cp /mnt5/home/hadar/tune-or-rocket/advisor/advisor_note.tex /tmp/opencode/advisor_build/advisor/ && cp -r /mnt5/home/hadar/tune-or-rocket/paper/generated /tmp/opencode/advisor_build/paper/ && cd /tmp/opencode/advisor_build/advisor && cp /tmp/texdeps/xcolor.sty . && cp -r /tmp/opencode/build19/paper/sty . && export TEXINPUTS="./sty:" && pdflatex -interaction=nonstopmode advisor_note.tex > a1.out 2>&1; echo "run1=$?"; pdflatex -interaction=nonstopmode advisor_note.tex > a2.out 2>&1; echo "run2=$?"; echo "--- errors:"; grep -nE '^!' advisor_note.log | head; echo "--- output:"; grep "Output written" advisor_note.log
+run1=1
+run2=1
+--- errors:
+262:! LaTeX Error: File `titlesec.sty' not found.
+268:! Emergency stop.
+284:!  ==> Fatal error occurred, no output PDF file produced!
+--- output:
+> build · mimo-v2.6-pro
+Now the fact-check (item 5). Let me read the paper's Setup details appendix and Setup/Related-work passages.
+[0m✱ [0mGrep "Setup|probe|logistic|checkpoint|datasets|head" [90min /mnt5/home/hadar/tune-or-rocket-release/paper/main.tex · 26 matches[0m
+> build · mimo-v2.6-pro
+[0m→ [0mRead /mnt5/home/hadar/tune-or-rocket-release/paper/main.tex [90m[offset=219, limit=17][0m
+[0m→ [0mRead /mnt5/home/hadar/tune-or-rocket-release/paper/main.tex [90m[offset=28, limit=65][0m
+> build · mimo-v2.6-pro
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && grep -rn "LogisticRegression\|StandardScaler\|standardis\|standardiz" tor/ | head -15; echo === ; grep -rn "chronos-bolt\|MOMENT-1\|MantisV2\|UniShape\|78d3265\|paris-noah\|AutonLab\|amazon/\|qianlima" tor/ | head -25
+tor/signal/pilot.py:201:    from sklearn.linear_model import LogisticRegression
+tor/signal/pilot.py:202:    from sklearn.preprocessing import StandardScaler
+tor/signal/pilot.py:212:    scaler = StandardScaler().fit(Ftr)
+tor/signal/pilot.py:213:    clf = LogisticRegression(max_iter=1000, random_state=cfg["seed"])
+tor/signal/pilot.py:215:    extra["probe"] = "StandardScaler + LogisticRegression(max_iter=1000)"
+tor/signal/signal2.py:128:PROBE_TEXT = "StandardScaler + LogisticRegression(max_iter=1000)"
+tor/signal/signal2.py:583:    from sklearn.linear_model import LogisticRegression
+tor/signal/signal2.py:584:    from sklearn.preprocessing import StandardScaler
+tor/signal/signal2.py:602:    scaler = StandardScaler().fit(Ftr)
+tor/signal/signal2.py:603:    clf = LogisticRegression(max_iter=1000, random_state=cfg["seed"])
+tor/models/chronos.py:6:Classification uses the ENCODER only: `model.encode(context)` (instance standardisation -> patching
+tor/models/chronos.py:23:protocol exists for Chronos-2 classification). Chronos-2 internal scaling: standardise then arcsinh.
+tor/baselines.py:5:  MiniRocket(n_kernels=10000, max_dilations_per_kernel=32) -> StandardScaler(with_mean=False)
+tor/baselines.py:9:  MultiRocket() (n_kernels=6250) + StandardScaler, then RidgeClassifierCV(logspace(-3,3,10)).
+tor/baselines.py:29:from sklearn.preprocessing import StandardScaler
+===
+tor/signal/pilot.py:43:MODELS = ("mantisv2", "moment-base", "chronos-bolt-base")
+tor/signal/pilot.py:78:        from tor.models.mantis import MantisV2Adapter
+tor/signal/pilot.py:79:        return MantisV2Adapter()
+tor/signal/pilot.py:83:    if model == "chronos-bolt-base":
+tor/signal/signal2.py:10:- E2 grid/tuned/probe/full for MOMENT-large and UniShape.
+tor/signal/signal2.py:12:- E1b grid-only completion of the tuning sweep (extension 2026-11-26): chronos-bolt-base at
+tor/signal/signal2.py:89:MODELS_E3 = ("mantisv2", "moment-base", "chronos-bolt-base")
+tor/signal/signal2.py:90:MODELS_E1B = ("chronos-bolt-base", *MODELS_E2)
+tor/signal/signal2.py:95:    "chronos-bolt-base": ("fraction_1.0", "per_class_5"),
+tor/signal/signal2.py:897:    """E1b grid-only sweep: chronos-bolt-base at both budgets, loaded E2 models at per_class_5.
+tor/signal/signal2.py:902:    cells = grid_cells(("chronos-bolt-base",), datasets, ("fraction", 1.0), E1B)
+tor/signal/signal2.py:903:    cells += grid_cells(("chronos-bolt-base",), datasets, ("per_class", 5), E1B)
+tor/signal/signal2.py:953:    """E2b: pilot arms for MOMENT-large and UniShape, reusing every identical ok cell.
+tor/models/unishape.py:1:"""UniShape adapter: `unishape` (Liu et al., "A Unified Shape-Aware Foundation Model for Time Series
+tor/models/unishape.py:2:Classification", arXiv 2601.06429, AAAI 2026; code github.com/qianlima-lab/UniShape).
+tor/models/unishape.py:4:UniShape code/weights have no licence file: used for research measurement only, and none of their
+tor/models/unishape.py:7:Nothing of UniShape is vendored in this repository. This file is our own code that imports their modules from a
+tor/models/unishape.py:8:clone of their repository kept in the cache directory (`<TOR_CACHE>/unishape/UniShape`), pinned to commit
+tor/models/unishape.py:9:`78d326590ee959bd473c4b07ad6cbc13977c8625` (2025-11-13). Set up with:
+tor/models/unishape.py:10:    git clone https://github.com/qianlima-lab/UniShape.git <TOR_CACHE>/unishape/UniShape
+tor/models/unishape.py:11:    git -C <TOR_CACHE>/unishape/UniShape checkout 78d326590ee959bd473c4b07ad6cbc13977c8625
+tor/models/unishape.py:26:Reference path: `unishape_finetune.py` + `models/unishapemodel_finetune.py::UniShapeModel` (their classification
+tor/models/unishape.py:35:* Scale: `UniShapeModel.forward` uses ONE window scale, `window_size_list[scale_len-1]` of [64,32,16,8,4];
+tor/models/unishape.py:44:  no mean pooling over tokens. `_Backbone.forward` re-implements those lines of `UniShapeModel.forward` on their
+tor/models/unishape.py:53:* Scratch: `UniShapeModel(...)` constructed under a seeded RNG (their `_init_weights`: trunc_normal Linear,
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && python3 -c "
+import json
+d=json.load(open('splits/pilot/datasets.json'))
+print(type(d));
+names = d if isinstance(d,list) else d.get('datasets',d)
+print(json.dumps(names)[:2000])
+"
+<class 'dict'>
+["Car", "TwoPatterns", "DistalPhalanxOutlineAgeGroup", "ElectricDevices", "Lightning2", "SemgHandGenderCh2", "UWaveGestureLibraryAll", "ToeSegmentation2", "HandOutlines", "FreezerRegularTrain", "TwoLeadECG", "GunPointAgeSpan", "ScreenType", "UWaveGestureLibraryX", "UWaveGestureLibraryZ", "MiddlePhalanxOutlineAgeGroup", "GunPoint", "MixedShapesRegularTrain", "SemgHandSubjectCh2", "WormsTwoClass"]
+> build · mimo-v2.6-pro
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && grep -rn "paris-noah\|MOMENT-1\|chronos-bolt-base\|chronos-bolt\"" tor/models/*.py | head; echo === ; grep -rn "LayerNorm\|BatchNorm\|batch_norm\|Dropout\|Linear\|Sequential\|MLP\|perceptron\|head" tor/models/mantis.py | head -12; echo === MOMENT; grep -rn "LayerNorm\|BatchNorm\|Dropout\|Linear\|Sequential\|head" tor/models/moment.py | head -12
+tor/models/chronos.py:1:"""Chronos adapters: `chronos-bolt-small`, `chronos-bolt-base` (amazon/chronos-bolt-{small,base}) and
+tor/models/chronos.py:268:    name = "chronos-bolt-base"
+tor/models/chronos.py:269:    hf_repo = "amazon/chronos-bolt-base"
+tor/models/mantis.py:1:"""Mantis adapters: `mantis8m` (paris-noah/Mantis-8M, MantisV1 class) and `mantisv2`
+tor/models/mantis.py:2:(paris-noah/MantisV2, MantisV2 class). Package: `mantis-tsfm` (PyPI; repo vfeofanov/mantis).
+tor/models/mantis.py:174:    hf_repo = "paris-noah/Mantis-8M"
+tor/models/mantis.py:191:    hf_repo = "paris-noah/MantisV2"
+tor/models/moment.py:2:(AutonLab/MOMENT-1-{small,base,large}; Goswami et al., arXiv 2402.03885). Package: `momentfm`
+tor/models/moment.py:288:    hf_repo = "AutonLab/MOMENT-1-small"
+tor/models/moment.py:294:    hf_repo = "AutonLab/MOMENT-1-base"
+===
+17:Head: LayerNorm + Linear on the concatenated embedding, as in the paper's fine-tuning
+18:protocol (arXiv 2502.15637v2, Appendix C.1: "The prediction head is a layer normalization
+19:step followed by a linear layer"). (mantis-tsfm's own default head is BatchNorm1d + Linear.)
+26:(transformer_v2_utils/attention.py, TimeWiseMultiheadAttention): fused `wQKV` and `wO`.
+59:    """Per-channel Mantis backbone + LayerNorm/Linear head. Input (n, C, 512)."""
+66:        self.head = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, n_classes))
+74:        return self.head(self.features(x))
+77:        """Exact OOM-recovery split (tor.train): per-row backbone, full-batch head."""
+78:        return [(self.features, True), (self.head, False)]
+85:    supported_modes: tuple[Mode, ...] = ("head", "lora", "full", "scratch")
+125:        net = MantisClassifier(self._backbone, 1, X.shape[1])  # head unused
+149:        if mode == "head":
+=== MOMENT
+30:Embedding (`embed`): the input to MOMENT's classification head, i.e. `classify()` output
+33:64 patches, including fully padded ones; the input mask is not used by the head. (`MOMENT.embed()`
+36:Head: `momentfm.models.moment.ClassificationHead` (dropout 0.1 + Linear), as in the package.
+43:(encoder.block.N.layer.0.SelfAttention.{q,k,v,o}); the patch embedder is frozen, head trainable.
+79:    "task_name": "embedding",  # head = Identity; we attach our own ClassificationHead
+83:    "freeze_head": False,
+141:        self.head = ClassificationHead(
+149:        return self.head(self.features(x))
+152:        """Exact OOM-recovery split (tor.train): per-row backbone, full-batch head."""
+153:        return [(self.features, True), (self.head, False)]
+160:    supported_modes: tuple[Mode, ...] = ("head", "lora", "full", "scratch")
+275:            elif mode == "head":
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && grep -rn "LayerNorm\|BatchNorm\|Dropout\|Linear\|Sequential\|head" tor/models/chronos.py | head -12; echo === UNISHAPE; grep -rn "LayerNorm\|BatchNorm\|Dropout\|Linear\|Sequential\|head\|256\|128" tor/models/unishape.py | head -20
+20:row embeddings are concatenated (d = 768 * C, head sized from n_channels). Pooled tokens: the context
+37:own `Chronos2Pipeline.fit` LoRA default also targets `self_attention.q/k/v/o`, plus the output head,
+43:Params (loaded pretrained, with decoder/forecast head): small 47,718,016; base 205,292,928; chronos-2
+45:and forecast head.
+123:        self.head = nn.Linear(d_model * n_channels, n_classes)
+126:        return self.head(self.backbone(x))
+129:        """Exact OOM-recovery split (tor.train): per-row backbone, full-batch head."""
+130:        return [(self.backbone, True), (self.head, False)]
+136:    supported_modes: tuple[Mode, ...] = ("head", "lora", "full", "scratch")
+177:        """Params of decoder / forecast head removed from classifiers."""
+211:        model.output_patch_embedding = None  # forecast head, unused
+226:            elif mode == "head":
+=== UNISHAPE
+12:The checkpoint is `pretrained_model_ckpt/unishape_checkpoint_finetune.pth` of that clone (no HF repo), sha256
+36:  per-dataset `scale_len` for the 128 UCR sets is in `utils/hyp_batch_shape_sizes.py`. The harness has no such
+40:  series for pretraining, per the paper). We run channels independently (per_channel) and concatenate: d = 128*C.
+41:* Embedding: the class token returned by `TransformerEnc` (the input to their `fc` head): scale tokens ->
+42:  InceptionTime tokens (`inceptime_token`) -> LayerNorm/dropout/GELU -> `attention_head` weights -> mean = class
+43:  token seed -> 6-layer Transformer encoder (dim 128, 8 heads, mlp 512) -> output class token. Their own pooling,
+47:* Head: their `fc` = Linear(128,256) - BatchNorm1d - ReLU - Dropout(0.1) - Linear(256,K), initialised with
+49:  the head is always fresh). Input size 128*C here. Their auxiliary prototype loss (weight 0.01) is not used:
+53:* Scratch: `UniShapeModel(...)` constructed under a seeded RNG (their `_init_weights`: trunc_normal Linear,
+54:  LayerNorm 1/0; other layers PyTorch/fastai defaults), no pretrained weights.
+55:* LoRA: peft on `to_qkv` (fused q,k,v Linear) and `to_out.0` (output Linear inside nn.Sequential) of each of the 6
+60:  the full-batch one when kept whole) and the fc head (the model's only BatchNorm1d + dropout) always see the
+67:  from the UCR (128) and UEA (30) archives' TRAIN splits plus eight TFC datasets; UCR/UEA data ARE included
+92:CKPT_SHA256 = "1a908b6bf9b7cd1b90c393514d069cb5e9f018cd2af189727a244f1e41eb65df"
+94:_D = 128  # in_channels / window_emb_dim in unishape_finetune.py
+107:def _sha256(path) -> str:
+108:    h = hashlib.sha256()
+120:        head = subprocess.run(["git", "-C", str(d), "rev-parse", "HEAD"], capture_output=True, text=True,
+124:    if head != COMMIT:
+125:        return False, f"UniShape clone at {head}, expected pinned {COMMIT}"
+> build · mimo-v2.6-pro
+[0m✱ [0mGrep "Related work|related work|section\{|paragraph\{" [90min /mnt5/home/hadar/tune-or-rocket-release/paper/main.tex · 21 matches[0m
+> build · mimo-v2.6-pro
+[0m→ [0mRead /mnt5/home/hadar/tune-or-rocket-release/paper/main.tex [90m[limit=13, offset=173][0m
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && sed -n 1,80p tor/signal/recipe.py
+"""Training recipes for the exploratory phase-one pilot."""
+
+from __future__ import annotations
+
+import math
+
+from tor.models.base import Recipe
+
+PILOT_LR = {
+    "head": 1e-3,
+    "lora": 5e-4,
+    "full": 1e-4,
+    "scratch": 1e-4,
+}
+PILOT_WD = 0.01
+PILOT_WARMUP = 0.1
+MIN_STEPS = 500
+MIN_EPOCHS = 10
+MAX_EPOCHS = 100
+
+
+def floor_epochs(n_train: int, batch_size: int) -> int:
+    """Pilot epoch floor: min(100, max(10, ceil(500 / steps_per_epoch)))."""
+    if n_train <= 0:
+        raise ValueError("n_train must be positive")
+    if batch_size <= 0:
+        raise ValueError("batch_size must be positive")
+    steps_per_epoch = math.ceil(n_train / batch_size)
+    return min(MAX_EPOCHS, max(MIN_EPOCHS, math.ceil(MIN_STEPS / steps_per_epoch)))
+
+
+def pilot_recipe(mode: str, n_train: int, batch_size: int) -> tuple[Recipe, int]:
+    """Return the pilot optimizer recipe and epoch count for a fine-tuning mode."""
+    try:
+        lr = PILOT_LR[mode]
+    except KeyError:
+        raise ValueError(f"unknown pilot training mode: {mode!r}") from None
+    epochs = floor_epochs(n_train, batch_size)
+    recipe = Recipe(
+        lr=lr,
+        weight_decay=PILOT_WD,
+        epochs=epochs,
+        batch_size=batch_size,
+        warmup_frac=PILOT_WARMUP,
+        schedule="warmup_cosine",
+    )
+    return recipe, epochs
+> build · mimo-v2.6-pro
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && grep -n "MOMENT-1-large\|hf_repo" tor/models/moment.py | head; echo === FEATURES; grep -n "def features\|class token\|cls\|mean\|pool" tor/models/mantis.py | head -8; grep -n "def features\|pool\|mean" tor/models/moment.py | head -8; grep -n "def features\|pool\|mean\|class token\|cls" tor/models/chronos.py | head -8
+157:    hf_repo: str
+193:        path = hf_hub_download(cls.hf_repo, "config.json", **_hub_kwargs())
+207:                self.hf_repo, model_kwargs=dict(_BACKBONE_KW), **_hub_kwargs()
+288:    hf_repo = "AutonLab/MOMENT-1-small"
+294:    hf_repo = "AutonLab/MOMENT-1-base"
+300:    hf_repo = "AutonLab/MOMENT-1-large"
+=== FEATURES
+15:Embedding: the network's own output token (`output_token='cls_token'`, last layer), 256-d.
+68:    def features(self, x: torch.Tensor) -> torch.Tensor:
+87:    _cls: type
+96:    def _random_backbone(cls, seed: int) -> nn.Module:
+99:            return cls._cls(device="cpu")
+103:            net = self._cls(device="cpu").from_pretrained(self.hf_repo, **_hub_kwargs())
+140:            backbone = self._cls(device="cpu")
+175:    _cls = MantisV1
+31:`enc_out` (n, 64, d*C) averaged over patches, `ClassificationHead.forward` (`torch.mean(x, dim=1)`),
+32:giving (n, d*C), d = 512/768/1024. NOTE (MOMENT's own behaviour, reproduced): this mean is over all
+34:uses a masked mean and channel-averages; it is not used here.)
+145:    def features(self, x: torch.Tensor) -> torch.Tensor:
+248:            return _features(self._backbone, X).mean(dim=1)
+8:mean-pooled over the PATCH tokens, EXCLUDING the summary [REG] token. This matches Jain et al.
+9:(arXiv 2611.06988, "Frozen Forecasters as Classifiers on MONSTER", App. B), who pool final encoder
+10:states over patch tokens without [REG]; they report both mean and max pooling (Sec. 3), the harness
+11:uses mean; they used Chronos-Bolt-base only. The decoder and
+19:(n_variates, num_patches + 2, d). The adapter does exactly this and mean-pools tokens per row; the C
+91:    """(n, C, L) -> (n, C*d): per-row encoder tokens mean-pooled, channels concatenated."""
+115:        pooled = hidden[:, :n_patch].mean(dim=1)  # patch tokens only; [REG] / future token excluded
+116:        return pooled.reshape(n, c * self.d_model)
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && grep -n "1000\|n_kernels\|groups\|TabPFN\|tabpfn\|estimators\|2.5\|RidgeClassifier\|aeon\|1.6" tor/baselines.py | head -20; echo === SPLIT; grep -n "ShapeletSim\|8\b\|min_count\|20\|sha\|hash\|16\|10" tor/signal/split.py | head -25
+3:Verified against the installed aeon 1.6.0 sources (site-packages/aeon):
+5:  MiniRocket(n_kernels=10000, max_dilations_per_kernel=32) -> StandardScaler(with_mean=False)
+6:  -> RidgeClassifierCV(alphas=np.logspace(-3, 3, 10)).
+8:  HydraTransformer(n_kernels=8, n_groups=64) + _SparseScaler (from _hydra.py) concatenated with
+9:  MultiRocket() (n_kernels=6250) + StandardScaler, then RidgeClassifierCV(logspace(-3,3,10)).
+11:  interval_depth=6, quantile_divisor=4) + ExtraTreesClassifier(n_estimators=200,
+13:Deviations: n_jobs=threads (aeon's classifier does not set ET n_jobs; this does not change the
+27:from sklearn.linear_model import RidgeClassifierCV
+37:from tor.tabpfn_arms import (PipelineArm, time_arm, time_tabpfn, tabpfn_cfg, tabpfn_limits)
+46:    exactly as aeon's MultiRocketHydraClassifier does (hydra block first)."""
+53:        from aeon.classification.convolution_based._hydra import _SparseScaler
+54:        from aeon.transformations.collection.convolution_based import HydraTransformer, MultiRocket
+55:        self.hydra_ = HydraTransformer(n_kernels=8, n_groups=64, n_jobs=self.threads,
+75:    return RidgeClassifierCV(alphas=np.logspace(-3, 3, 10))
+79:    from aeon.transformations.collection.convolution_based import MiniRocket
+80:    return make_pipeline(MiniRocket(n_kernels=10000, max_dilations_per_kernel=32, n_jobs=threads,
+90:    from aeon.transformations.collection.interval_based import QUANTTransformer
+93:        ExtraTreesClassifier(n_estimators=200, max_features=0.1, criterion="entropy",
+137:    return time_tabpfn(cfg["model"], shape, cfg["n_series"], hosted=cfg["hosted"],
+154:                cfg = tabpfn_cfg(m, shape, n_series, hosted, threads, "cuda",
+=== SPLIT
+5:import hashlib
+13:MIN_POOL_PER_CLASS = 8
+15:    "UCR univariate (channels==1), equal length, no missing values, length >= 16, "
+16:    "2-10 classes, ShapeletSim excluded. Order by sha256(f'{{name}}|signal-check|v1') ascending; "
+17:    "accept a name if every class has >= 8 members in the 70% pool; stop at {n}."
+24:    return int.from_bytes(hashlib.sha256(s.encode()).digest()[:8], "big")
+57:        & (num("length") >= 16)
+59:        & (num("classes") <= 10)
+60:        & (meta["name"] != "ShapeletSim")
+71:    return hashlib.sha256(f"{name}|signal-check|v1".encode()).hexdigest()
+> build · mimo-v2.6-pro
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && grep -rni "rocketpfn" tor/*.py | head -12; grep -n "1000\|10 groups\|groups\|estimators\|2\.5\|tabpfn" tor/tabpfn_arms.py | head -15
+tor/baselines.py:179:                    choices=["all", "minirocket", "mr_hydra", "quant", "rocketpfn", "masht"])
+tor/baselines.py:201:    models = (list(TRAINING_FREE) + ["rocketpfn", "masht"]) if args.which == "all" else [args.which]
+tor/baselines.py:203:    if any(m in ("rocketpfn", "masht") for m in models):
+tor/baselines.py:207:        tab = m in ("rocketpfn", "masht")
+tor/tabpfn_arms.py:1:"""TabPFN recipes (RocketPFN, MASHT), TabPFN limits and the shared timing core.
+tor/tabpfn_arms.py:7:- RocketPFN, arXiv 2606.21786 (cited as [RocketPFN]).
+tor/tabpfn_arms.py:28:Recipe = Literal["rocketpfn", "masht"]
+tor/tabpfn_arms.py:135:# ------------------------------------------------------------------ RocketPFN
+tor/tabpfn_arms.py:137:ROCKETPFN_CITATIONS = [
+tor/tabpfn_arms.py:138:    "[RocketPFN] Sec. 3: G groups of k=1,000 standard-Rocket kernels, each group -> 2k=2,000 "
+tor/tabpfn_arms.py:141:    "[RocketPFN] Sec. 3 (G=10 default: 10x1,000 = 10,000 kernels, same as default Rocket); "
+tor/tabpfn_arms.py:143:    "[RocketPFN] Sec. 2: TabPFN v2.5 internal ensemble of e=8 estimators (fixed in Sec. 4.7)",
+9:- Installed `tabpfn` 10.2.0 and `tabpfn-client` 0.10.1 sources (cited by module/function).
+31:NO_WEIGHTS = "not_run: tabpfn weights unavailable"
+38:    tabpfn.errors.TabPFNLicenseError / TabPFNHuggingFaceGatedRepoError and
+41:    from tabpfn.errors import TabPFNHuggingFaceGatedRepoError, TabPFNLicenseError
+118:                extra[f"{s}_s_per_1000"] = extra[f"{s}_s"] / n_series * 1000
+121:            msg = redact(f"{type(e).__name__}: {str(e)[:1000]}")
+131:    return new_record(f"baseline-{name}-{int(time.time() * 1000)}", "baseline", cfg, status,
+138:    "[RocketPFN] Sec. 3: G groups of k=1,000 standard-Rocket kernels, each group -> 2k=2,000 "
+143:    "[RocketPFN] Sec. 2: TabPFN v2.5 internal ensemble of e=8 estimators (fixed in Sec. 4.7)",
+147:    "[RocketPFN] Sec. 4.1/App. B/Sec. 5: >10 classes not handled (TabPFN v2.5 supports "
+164:    """RocketPFN [RocketPFN Sec. 3]: G independent Rocket groups -> TabPFN each -> mean proba."""
+166:    def __init__(self, make_classifier: Callable[[], object], n_groups: int = 10,
+167:                 kernels_per_group: int = 1000, threads: int = 16, seed: int = SEED):
+169:        self.n_groups, self.k, self.threads, self.seed = n_groups, kernels_per_group, threads, seed
+170:        self.details = {"n_groups": n_groups, "kernels_per_group": kernels_per_group,
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && grep -o "A6000\|2080\|RTX[^\"]*" runs/runlog.jsonl | sort | uniq -c | head; echo === MACROS; for m in numNSeeds numNDatasets numFullStatMantisFullRocketpfnMean numFullStatMantisFullRocketpfnCiLo numFullStatMantisFullRocketpfnCiHi numFullStatMantisFullMrhydraMean numFullStatMantisFullMrhydraCiLo numFullStatMantisFullMrhydraCiHi numRankRocketpfnFull numBestFmStatFullMean numBestFmStatFullCiLo numBestFmStatFullCiHi numOracleMantisFullMean numOracleMantisFullCiLo numOracleMantisFullCiHi numOracleMantisFullWins numOracleMantisFullNdatasets numProbeRandChronosboltFullMean numProbeRandMomentlargeFullMean numProbeRandMomentbaseFullMean numProbeRandMantisFullMean numProbeRandMantisFullP numProbeRandUnishapeFullMean numProbeRandUnishapeFullP numRandomProbeMinusMrhydraMean numGpuHoursFull numGpuHoursGrid numGpuHoursRocketpfn numEquivCountSignedRankDTwo numEquivCountBootstrapDTwo; do grep -q "newcommand{\\\\$m}" paper/generated/numbers.tex && echo "OK $m" || echo "MISSING $m"; done
+1566 2080
+   8446 RTX 2080 Ti
+    104 RTX A6000
+=== MACROS
+OK numNSeeds
+OK numNDatasets
+OK numFullStatMantisFullRocketpfnMean
+OK numFullStatMantisFullRocketpfnCiLo
+OK numFullStatMantisFullRocketpfnCiHi
+OK numFullStatMantisFullMrhydraMean
+OK numFullStatMantisFullMrhydraCiLo
+OK numFullStatMantisFullMrhydraCiHi
+OK numRankRocketpfnFull
+OK numBestFmStatFullMean
+OK numBestFmStatFullCiLo
+OK numBestFmStatFullCiHi
+OK numOracleMantisFullMean
+OK numOracleMantisFullCiLo
+OK numOracleMantisFullCiHi
+OK numOracleMantisFullWins
+OK numOracleMantisFullNdatasets
+OK numProbeRandChronosboltFullMean
+OK numProbeRandMomentlargeFullMean
+OK numProbeRandMomentbaseFullMean
+OK numProbeRandMantisFullMean
+OK numProbeRandMantisFullP
+OK numProbeRandUnishapeFullMean
+OK numProbeRandUnishapeFullP
+OK numRandomProbeMinusMrhydraMean
+OK numGpuHoursFull
+OK numGpuHoursGrid
+OK numGpuHoursRocketpfn
+OK numEquivCountSignedRankDTwo
+OK numEquivCountBootstrapDTwo
+> build · mimo-v2.6-pro
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket/advisor && grep -n '[0-9]' advisor_note.tex | grep -v '\\num' | grep -viE '^\s*[0-9]+:\\s*%'
+1:\documentclass[10pt]{article}
+2:\usepackage[margin=0.8in]{geometry}
+5:\newcommand{\ci}[2]{$[#1,\,#2]$}
+7:\setlist{nosep,leftmargin=1.3em}
+8:\setlength{\parindent}{0pt}
+9:\setlength{\parskip}{3pt}
+12:\titleformat{\section}{\normalsize\bfseries\color{black!70!blue}}{}{0pt}{}
+13:\titlespacing*{\section}{0pt}{7pt}{2pt}
+18:{\small Research summary for discussion \hfill Hadar Cohen \hfill December 2026}
+19:\vspace{2pt}\hrule
+24:classifiers. Time-series foundation models (MantisV2, MOMENT, Chronos-Bolt, UniShape) are promoted as pretrained
+32:hash rule and scored on a held-out 30\% of the training split (official test splits untouched, reserved for a
+41:With full data four of five are significantly worse after Holm correction; MantisV2 is the closest
+67:model-specific reason to be sceptical of some foundation-model features (for MantisV2 and UniShape the architecture, not
+92:extra models (e.g.\ TabPFN v3.5 arm, TIGER, larger Mantis corpus); (d) authorship and venue timing.
+> build · mimo-v2.6-pro
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && grep -n "recipe\|early" tor/train.py | head -8; echo === STATS; grep -n "10000\|10_000\|n_boot\|wilcoxon\|holm\|alternative\|two-sided\|greater" scripts/paper/make_assets.py | head -12
+45:    are rejected instead of being trained with a silently changed recipe.
+52:            "run it with a silently changed recipe")
+68:    running-stat update) therefore equal the un-chunked recipe's up to float round-off.
+105:    recovered step's gradient and batch statistics equal the full-batch recipe's up to
+118:def train_epochs(model, X, y, recipe: Recipe, epochs: int, device: str, amp: bool = True,
+128:    `accum_steps`/`micro_batch` (OOM recovery only): keep the logical batch `recipe.batch_size`
+135:    recipe's up to float round-off; dropout masks inside chunked stages are redrawn per
+137:    `accum_stages()` split are rejected rather than trained with a changed recipe.
+=== STATS
+49:from scipy.stats import friedmanchisquare, rankdata, studentized_range, wilcoxon  # noqa: E402
+53:BOOTSTRAP_RESAMPLES = 10000
+485:def wilcoxon_p(values, alternative: str = "two-sided") -> float | None:
+494:        return float(wilcoxon(diffs, zero_method="wilcox", alternative=alternative).pvalue)
+499:def holm_adjust(pvalues: dict) -> dict:
+624:        raw[budget] = wilcoxon_p(diffs)
+628:    adjusted = holm_adjust(raw)
+646:                raw[(model, budget, ref)] = wilcoxon_p(diffs)
+650:    adjusted = holm_adjust(raw)
+669:            raw[(model, budget)] = wilcoxon_p(diffs, alternative="greater")
+673:    adjusted = holm_adjust(raw)
+691:            raw[(model, budget)] = wilcoxon_p(diffs, alternative="greater")
+> build · mimo-v2.6-pro
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && grep -E "newcommand\{\\\\(numNSeeds|numNDatasets|numRankRocketpfnFull|numOracleMantisFullWins|numOracleMantisFullNdatasets|numEquivCountSignedRankDTwo|numEquivCountBootstrapDTwo|numGpuHoursFull|numGpuHoursGrid|numGpuHoursRocketpfn)\}" paper/generated/numbers.tex
+\newcommand{\numNDatasets}{20}
+\newcommand{\numNSeeds}{3}
+\newcommand{\numGpuHoursFull}{17.1}
+\newcommand{\numGpuHoursGrid}{89.2}
+\newcommand{\numGpuHoursRocketpfn}{7.9}
+\newcommand{\numOracleMantisFullWins}{4}
+\newcommand{\numOracleMantisFullNdatasets}{20}
+\newcommand{\numRankRocketpfnFull}{2.40}
+\newcommand{\numEquivCountBootstrapDTwo}{0}
+\newcommand{\numEquivCountSignedRankDTwo}{2}
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && grep -n "from tor\|import" tor/train.py | head -12
+2:from __future__ import annotations
+4:import math
+5:import time
+6:from dataclasses import dataclass, field
+8:import torch
+10:from tor.models.base import Recipe
+> build · mimo-v2.6-pro
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && grep -n "pilot_recipe\|from tor.train\|train_epochs\|import train" tor/signal/pilot.py tor/signal/signal2.py | head -10
+tor/signal/pilot.py:26:from tor.signal.recipe import pilot_recipe
+tor/signal/pilot.py:41:from tor.train import train_epochs
+tor/signal/pilot.py:168:    recipe, epochs = pilot_recipe(arm, len(ytr), base.batch_size)
+tor/signal/pilot.py:175:    result = train_epochs(
+tor/signal/signal2.py:68:from tor.signal.recipe import PILOT_WARMUP, PILOT_WD, floor_epochs, pilot_recipe
+tor/signal/signal2.py:77:from tor.train import _freeze_eval, train_epochs
+tor/signal/signal2.py:497:    result = train_epochs(model, Xfit, torch.as_tensor(yfit, dtype=torch.long), recipe, epochs,
+tor/signal/signal2.py:573:    recipe, epochs = pilot_recipe(arm, len(ytr), batch_size)
+> build · mimo-v2.6-pro
+[0m$ [0mcd /mnt5/home/hadar/tune-or-rocket-release && git add -A paper && git status --short && git commit -m "Sync paper v11" 2>&1 | head -3
+On branch master
+nothing to commit, working tree clean
+> build · mimo-v2.6-pro
+**1.** `release_sync.sh` run; sync is a **no-op**: `main.tex`, `refs.bib`, all 12 `generated/` files byte-identical to release HEAD (md5-compared). `make_assets.py --strict` exit 0, `paper/generated` unchanged; `tor/signal/recipe.py` + `tor/train.py` present at cited paths; every README path/command checked, all match the release tree. **No commit made**: working tree clean (the 04:53 "Initial release" already contains the v11 bytes) — `git commit -m "Sync paper v11"` says "nothing to commit"; I did not fabricate an empty commit. `[NEEDS INPUT]` say the word if you want an `--allow-empty` marker commit.
+**2.** Built from release files in `/tmp/opencode/build19` (pdflatex→bibtex→pdflatex×2; documented no-op `xcolor.sty` stub + hyperref dep chain kept outside the release tree): **8 pages, 0 LaTeX errors, 0 undefined references/citations** (bibtex clean, 19 entries, plainnat), **0 overfull boxes** (so none >5pt). PDF copied to `/mnt5/home/hadar/deliverables/paper.pdf`.
+**3.** `/mnt5/home/hadar/deliverables/arxiv_source.tar.gz`: `main.tex`, `main.bbl`, `generated/{numbers.tex, 7×tab_*.tex, 3×fig_*.pdf}`; no `refs.bib`, no `provenance.md`, no 00README (not needed — all packages standard on arXiv). Clean-dir test with pdflatex alone (2 runs, xcolor stub host-only): compiles, 8 pages, 0 errors, `main.bbl` read, 0 "No file"/undefined.
+**4.** **Advisor note NOT built**: `titlesec.sty` is absent host-wide (`kpsewhich` and a full-disk `find` both empty; `enumitem` present) → pdflatex dies with "File `titlesec.sty' not found / Emergency stop", no PDF. Nothing installed; page-count/overfull checks and `advisor_note.pdf` therefore not possible. `[NEEDS INPUT]` install titlesec (or authorise a stub, which would change section spacing and pagination).
+**5.** Fact-check of the "Setup details" appendix + Setup sentences vs release code: **all pass** — dataset list = `splits/pilot/datasets.json` exactly (20 names, same order); checkpoints `paris-noah/MantisV2`, `AutonLab/MOMENT-1-{base,large}`, `amazon/chronos-bolt-base`, `qianlima-lab/UniShape@78d3265` (= pinned `78d3265…`) ✓; probe = `StandardScaler + LogisticRegression(max_iter=1000)`, no gradient through backbone ✓; heads ✓ (LayerNorm+linear MantisV2, dropout+linear MOMENT, linear Chronos-Bolt, 2-layer MLP+BatchNorm UniShape; features 256/128 per channel, mean-pooled patches for MOMENT/Chronos) ✓; recipe (AdamW wd .01, 10% warm-up cosine, 1e-3/5e-4/1e-4, `min(100,max(10,⌈500/s⌉))` epochs, no early stop) = `tor/signal/recipe.py`→`tor/train.py` ✓; baselines/stats (MR-Hydra=aeon 1.6.0 re-assembly, RocketPFN 10×1,000 kernels/TabPFN v2.5/e=8, 10,000-resample bootstrap, Wilcoxon+Holm) ✓; GPU claim matches runlog (8,446 RTX 2080 Ti, 104 A6000 records) ✓. Advisor note: all 30 `\num…` macros exist in `numbers.tex` (values sensible, e.g. 20 datasets/3 seeds/oracle wins 4-of-20/TOST 2 & 0 of six); typed numbers flagged: **"30%"** (l.32 held-out fraction), "December 2026", "TabPFN v3.5" (name/date tokens). Related-work figures (1.4–5.2 pts, 2.6 avg, up to 23 pts) are external-paper claims, not code-verifiable here (citations present; covered by r4/r8 checks). No defects found in `main.tex`/`advisor_note.tex` themselves.
