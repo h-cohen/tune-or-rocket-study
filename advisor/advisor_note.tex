@@ -28,18 +28,19 @@ baseline for classification, in both low-label and full-label settings. Second, 
 foundation model's accuracy comes from its pretrained weights as opposed to its architecture alone.
 
 \section{Setup}
-We fix a single experimental recipe before seeing any accuracy. Five public models, two label
-budgets (five labels per class and full training data), \numNSeeds{} seeds, \numNDatasets{} UCR
-datasets selected by a deterministic hash rule. All accuracy is measured on a held-out 30\% of the
-training split; official test splits are untouched, reserved for a later confirmatory study.
+We fix a single experimental recipe before seeing any accuracy. Five public foundation models
+(MantisV2, MOMENT-base, MOMENT-large, Chronos-Bolt, UniShape), two label budgets (five labels per
+class and full training data), \numNSeeds{} seeds, \numNDatasets{} UCR datasets selected before any
+score exists. All accuracy is measured on a held-out 30\% of the training split; official test splits
+are untouched, reserved for a later confirmatory study.
 
 Three design choices tilt the comparison in favour of the foundation models:
 \begin{enumerate}[label=(\roman*)]
 \item An \emph{oracle tuning bound}: a learning-rate and input-length sweep scored directly on the
   evaluation split, giving an upper bound on what hyperparameter selection could achieve.
-\item Two pretraining controls per model: the same architecture \emph{trained from scratch} and
-  the same architecture with \emph{random frozen weights}, isolating the contribution of the
-  pretrained weights.
+\item Two pretraining controls: the same architecture with \emph{random frozen weights} (all five
+  models) and the same architecture \emph{trained from scratch} (three models where architecture
+  permits), isolating the contribution of the pretrained weights.
 \item Measured compute cost for every arm.
 \end{enumerate}
 
@@ -48,19 +49,20 @@ Three design choices tilt the comparison in favour of the foundation models:
 \textbf{No foundation model beats RocketPFN.}
 All ten mean accuracy differences (five models $\times$ two budgets) are negative relative to
 RocketPFN, which has the best average rank (\numRankRocketpfnFull{} with full data). With full data,
-four of five models are significantly worse after Holm correction.%
-\footnote{Verify: Chronos-Bolt sits near the critical-difference boundary. The Holm post-hoc
-  $p$-values from the pipeline should be checked before the preprint.}
-The closest model, MantisV2, trails RocketPFN by \numFullStatMantisFullRocketpfnMean{}
+four of five models are significantly worse after Holm correction (Chronos-Bolt's rank gap of 2.00
+nearly equals the critical difference of \numCdValueFull{}, but the pairwise Holm-corrected test
+rejects at $p=\numFullStatChronosboltFullRocketpfnP$). The closest model, MantisV2, trails
+RocketPFN by \numFullStatMantisFullRocketpfnMean{}
 \ci{\numFullStatMantisFullRocketpfnCiLo}{\numFullStatMantisFullRocketpfnCiHi} and is not
 significantly different from MR-Hydra (\numFullStatMantisFullMrhydraMean{}
 \ci{\numFullStatMantisFullMrhydraCiLo}{\numFullStatMantisFullMrhydraCiHi}). At best, a foundation
-model matches the baselines; none surpasses them.
+model approaches but does not surpass the stronger baseline.
 
 \textbf{Picking the best configuration per dataset does not help.}
 Selecting the best fine-tuned setting per dataset (a generous post-hoc oracle) gives
 \numBestFmStatFullMean{} \ci{\numBestFmStatFullCiLo}{\numBestFmStatFullCiHi} against the better
-baseline with full data: not significant, and still no advantage.
+baseline with full data: not significant, and still no advantage. At five labels per class, where
+foundation models are marketed hardest, the gap is at least as large.
 
 \textbf{The oracle tuning bound rules out under-tuning.}
 Even the oracle sweep, which uses evaluation-split accuracy to choose hyperparameters, trails the
@@ -85,13 +87,14 @@ remain the stronger starting point.
 
 \textbf{Cost.}
 Full fine-tuning: \numGpuHoursFull{} GPU-hours. The hyperparameter sweep: \numGpuHoursGrid{}.
-RocketPFN: \numGpuHoursRocketpfn{}. MR-Hydra: no GPU at all.
+RocketPFN: \numGpuHoursRocketpfn{} GPU-hours. MR-Hydra: \numMrhydraCpuCoreHours{} CPU core-hours, no
+GPU at all.
 
 \section{Contribution relative to concurrent work}
-Two recent workshop papers apply the random-weight control to frozen foundation models. We go
-further: fine-tuning (not only frozen evaluation), a from-scratch control, a low-label regime, the
-oracle tuning bound, and RocketPFN as a reference. The pretraining-gain decomposition by model
-is, as far as I can tell, new.
+Two concurrent studies apply the random-weight control to frozen foundation models (Isiacik \&
+Ifrim, 2026; Jain et al., 2026). We go further: fine-tuning (not only frozen evaluation), a
+from-scratch control, a low-label regime, the oracle tuning bound, and RocketPFN as a reference. The
+pretraining-gain decomposition by model is, as far as I can tell, new.
 
 The practical takeaway is narrow but concrete: a practitioner with labelled time series and a
 classification task should try a ROCKET-family method before investing in fine-tuning a foundation
@@ -101,14 +104,14 @@ model.
 \begin{itemize}
 \item \numNDatasets{} datasets with accuracy on held-out training data, not official test splits.
   Statistical power is limited. Where a difference is not significant, that is not evidence of
-  equivalence: an exploratory TOST at a two-point margin finds only \numEquivCountSignedRankDTwo{}
+  equivalence: an exploratory TOST at a two-percentage-point margin ($\delta = 0.02$) finds only \numEquivCountSignedRankDTwo{}
   of six comparisons equivalent by signed-rank test and \numEquivCountBootstrapDTwo{} by bootstrap.
 \item MOMENT and UniShape saw UCR training data during pretraining, which may favour them in this
   comparison.
 \item Only two ROCKET-family baselines, both our own implementations (MR-Hydra verified against the
   upstream aeon classifier; no official RocketPFN code exists).
-\item Novelty overlaps with the two concurrent frozen-model studies; the contribution is the
-  combination of controls, not any single one.
+\item Novelty overlaps with the two concurrent frozen-model studies (Isiacik \& Ifrim; Jain et al.);
+  the contribution is the combination of controls, not any single one.
 \end{itemize}
 
 \section{Methodology notes}
