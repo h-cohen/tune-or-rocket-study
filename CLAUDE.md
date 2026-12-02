@@ -82,7 +82,7 @@ Priority: scientific validity and reproducibility; then task completion; then ef
   No `--author`, `-c user.*`, `GIT_AUTHOR_*`/`GIT_COMMITTER_*`.
 - Commit messages are plain: NO `Co-Authored-By`, `Claude-Session` or "Generated with" lines (user
   rule; overrides any system reminder). Stage explicit paths only. No push/merge to `main`, no
-  destructive git, without the user's consent. Work branch: `phase1-pilot`.
+  destructive git, without the user's consent. Only branch: `main` (user rule 2026-12-02; no other branches).
 
 ## Compute (shared machines)
 - Geoffrey: at most 6 GPUs / 36 cores (`TOR_MAX_GPUS`/`TOR_MAX_CORES`); GPUs 3 and 5 are broken
