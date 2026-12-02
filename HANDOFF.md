@@ -57,3 +57,15 @@ items + changed sentences).
 ## Escalate/stop if
 A fact-check finds a claim contradicted that cannot be fixed by quoting current assets; any request to
 read the official test split; any new experiment (needs a spec + user authorization).
+
+## Update 2026-12-02 (late): paper v13 released
+- Authors: Hadar Cohen and Raja Giryes. Final fact-check r9 (`experiments/reviews/paper_r9.md`): 4 wrong facts, 3 fixed
+  in v13 (`9bef13f`), the fourth (empty repo URL) resolved by the release push; changed sentences re-checked OK.
+- Repos: this study repo is now `github.com/h-cohen/tune-or-rocket-study` (private; all branches pushed, keeps
+  advisor note and full history). Public release `github.com/h-cohen/tune-or-rocket` = one squashed commit `5ca1876`
+  (code, splits, run log, paper sources; no agent/advisor files; `advisor/` gitignored there). Local release clone:
+  `/mnt5/home/hadar/tune-or-rocket-release`; re-sync paper with `/mnt5/home/hadar/release_sync.sh`.
+- Deliverables (v13): `/mnt5/home/hadar/deliverables/paper.pdf`, `arxiv_source.tar.gz`, `advisor_note.pdf`.
+- Open: `tests/test_probes.py::test_timeout_includes_partial_progress` failed once in the release (passed the run
+  before; likely flaky, not diagnosed); acknowledgement/funding statement (user); cite paper 1 once it has an arXiv id;
+  arXiv submission (user).
