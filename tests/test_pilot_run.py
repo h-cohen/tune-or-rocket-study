@@ -152,9 +152,60 @@ def test_all_cells_count_and_free_arms_once():
     from tor.signal.pilot import all_cells
 
     cells = all_cells(["A", "B"])
-    assert len(cells) == 204
+    assert len(cells) == 216
     assert sum(c["arm"] == "rocketpfn" for c in cells) == 12
     assert sum(c["arm"] == "mr_hydra" for c in cells) == 12
+    assert sum(c["arm"] == "minirocket_ridge" for c in cells) == 12
+
+
+def test_minirocket_ridge_cell_runs_on_a_tiny_dataset(monkeypatch):
+    """E4 arm: the pilot cell fits aeon MiniRocket + ridge and scores the held-out TRAIN rows."""
+    from tor.signal import pilot
+
+    rng = np.random.default_rng(0)
+    n_pool_per_class, n_hold_per_class, length = 6, 2, 16
+    n_pool = 2 * n_pool_per_class
+    labels = np.array([0] * n_pool_per_class + [1] * n_pool_per_class
+                      + [0] * n_hold_per_class + [1] * n_hold_per_class)
+    X = rng.standard_normal((len(labels), 1, length)).astype(np.float32)
+    X[labels == 1] += 1.5
+    monkeypatch.setattr(pilot, "load_train", lambda _dataset: (X, labels))
+    monkeypatch.setattr(pilot, "_load_split",
+                        lambda _dataset: (np.arange(n_pool), np.arange(n_pool, len(labels))))
+
+    cfg = pilot.pilot_config("none", "Tiny", ("per_class", 5), "minirocket_ridge", 1)
+    rec = pilot.run_cell(cfg, "cpu")
+
+    assert rec.status == "ok", (rec.extra.get("error"), rec.extra.get("traceback_tail"))
+    assert rec.config["model"] == "none" and rec.config["arm"] == "minirocket_ridge"
+    assert rec.extra["n_train"] == 2 * 5 and rec.extra["n_heldout"] == 2 * n_hold_per_class
+    assert 0.0 <= rec.extra["accuracy"] <= 1.0
+    assert rec.extra["device"] == "cpu"
+    assert "MiniRocket" in rec.extra["recipe"]["transform"]
+    assert rec.extra["recipe"]["classifier"].startswith("RidgeClassifierCV")
+
+
+def test_minirocket_ridge_arm_passes_the_cell_seed_and_threads(monkeypatch):
+    from tor.signal import pilot
+
+    seen = {}
+
+    def fake_factory(threads: int, random_state: int):
+        seen["threads"], seen["random_state"] = threads, random_state
+
+        class Pipe:
+            def fit(self, X, y):
+                return self
+
+            def predict(self, X):
+                return np.zeros(len(X), dtype=int)
+
+        return Pipe()
+
+    monkeypatch.setattr("tor.baselines.minirocket_ridge", fake_factory)
+    pilot._run_free({"arm": "minirocket_ridge", "seed": 2}, np.zeros((4, 1, 9)),
+                    np.array([0, 1, 0, 1]), np.zeros((2, 1, 9)), torch.device("cpu"), {})
+    assert seen["random_state"] == 2
 
 
 def test_resume_filters_by_kind_and_post_appends_all_records(tmp_path):
@@ -302,9 +353,44 @@ def test_dry_run_selects_largest_fake_pool_without_real_runner(monkeypatch, tmp_
     assert pilot.main([
         "--dry-run", "--jobs", "1", "--runlog", str(runlog), "--results", str(results)
     ]) == 0
-    assert len(seen) == 34
+    assert len(seen) == 36
     assert {c["dataset"] for c in seen} == {"Large"}
-    assert len(results.read_text().splitlines()) == 34
+    assert len(results.read_text().splitlines()) == 36
+
+
+def test_arms_filter_narrows_the_planned_cells(monkeypatch, tmp_path):
+    from tor.config import Settings
+    from tor.signal import pilot
+
+    split_dir = tmp_path / "splits"
+    split_dir.mkdir()
+    (split_dir / "datasets.json").write_text(json.dumps({"datasets": ["Large"]}))
+    (split_dir / "Large.json").write_text(json.dumps({"pool": [0, 1, 2, 3], "heldout": [4]}))
+    monkeypatch.setattr(pilot, "PILOT_SPLIT_DIR", split_dir)
+    monkeypatch.setattr(pilot, "get_settings", lambda: Settings(
+        phase="0", cache_dir=tmp_path, repo_root=tmp_path,
+        runlog_path=tmp_path / "default.jsonl", max_gpus=1, max_cores=1,
+    ))
+    seen = []
+
+    def fake_isolated(*_args, **kwargs):
+        def runner(cfg):
+            seen.append(cfg)
+            return new_record(f"dry-{len(seen)}", "pilot", cfg, "ok")
+        return runner
+
+    monkeypatch.setattr(pilot, "isolated_runner", fake_isolated)
+    results = tmp_path / "results.jsonl"
+    assert pilot.main([
+        "--dry-run", "--jobs", "1", "--arms", "minirocket_ridge",
+        "--runlog", str(tmp_path / "dry-runlog.jsonl"), "--results", str(results),
+    ]) == 0
+    assert {c["arm"] for c in seen} == {"minirocket_ridge"}
+    assert {c["budget"] for c in seen} == {"per_class_5", "fraction_1.0"}
+    assert len(seen) == 2
+    # E4 records carry their own project-level exp_id.
+    rows = [json.loads(line) for line in results.read_text().splitlines()]
+    assert {row["exp_id"] for row in rows} == {"e4-minirocket-baseline"}
 
 
 def test_pilot_results_log_schema_and_status_mapping(tmp_path):

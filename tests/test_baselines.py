@@ -48,6 +48,32 @@ def test_baselines_fit_on_synthetic(name):
     assert pipe.predict(X).shape == (40,)
 
 
+def test_minirocket_ridge_pipeline_is_aeons_minirocket_classifier():
+    """E4 arm: the same pipeline aeon's MiniRocketClassifier._fit builds, at a given seed."""
+    pipe = bl.minirocket_ridge(threads=2, random_state=1)
+    assert [name for name, _ in pipe.steps] == ["minirocket", "standardscaler",
+                                                "ridgeclassifiercv"]
+    rocket = pipe.named_steps["minirocket"]
+    assert (rocket.n_kernels, rocket.max_dilations_per_kernel) == (10000, 32)
+    assert (rocket.n_jobs, rocket.random_state) == (2, 1)
+    assert pipe.named_steps["standardscaler"].with_mean is False
+    assert np.allclose(pipe.named_steps["ridgeclassifiercv"].alphas, np.logspace(-3, 3, 10))
+
+    from aeon.classification.convolution_based import MiniRocketClassifier
+
+    rng = np.random.default_rng(0)
+    X = rng.standard_normal((40, 1, 64)).astype(np.float32)
+    y = np.tile([0, 1], 20)
+    ours = np.asarray(pipe.fit(X, y).predict(X))
+    aeon_pred = np.asarray(MiniRocketClassifier(n_jobs=2, random_state=1).fit(X, y).predict(X))
+    assert np.array_equal(ours, aeon_pred)
+
+
+def test_minirocket_factory_keeps_the_phase0_default_seed():
+    rocket = bl.minirocket(threads=2).named_steps["minirocket"]
+    assert rocket.random_state == bl.SEED
+
+
 def test_exceeding_limits():
     meta = pd.DataFrame({"name": ["a", "b"], "classes": [3, 12], "n_train": [100, 100]})
     assert datasets_exceeding_limits(meta, {"max_classes": 10, "max_samples": None}) == ["b"]

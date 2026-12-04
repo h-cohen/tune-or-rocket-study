@@ -806,3 +806,110 @@ def test_checkpointed_sibling_is_never_a_second_row():
     # The checkpointed-only case still counts (no non-checkpointed success exists).
     cells, summary = cells_of([checkpointed])
     assert len(cells) == 1 and summary["duplicate_siblings"] == 0
+
+
+# ---------------------------------------------------------------- ROCKET ladder (E4)
+
+LADDER_VALUES = {"minirocket_ridge": 0.70, "mr_hydra": 0.75, "rocketpfn": 0.80}
+
+
+def ladder_records(datasets=("A", "B", "C"), values=None, wall_s=600.0, cpu_cores=8):
+    """MiniRocket / MR-Hydra / RocketPFN cells at both budgets (CPU cells, no GPU model)."""
+    values = LADDER_VALUES if values is None else values
+    records = []
+    for budget in make_assets.BUDGETS:
+        for dataset in datasets:
+            for seed in (0, 1, 2):
+                for arm, value in values.items():
+                    records.append(record(dataset, budget, "none", arm, seed, value,
+                                          gpu_model=None, device="cpu", wall_s=wall_s,
+                                          cpu_cores=cpu_cores))
+    return records
+
+
+def test_ladder_macros_and_main_table_row():
+    """E4: MiniRocket appears as a training-free row and in the paired ladder macros."""
+    cells, _ = cells_of(ladder_records())
+    values, info, _ = numbers(cells, meta(("A", 100.0), ("B", 200.0), ("C", 300.0)))
+
+    assert len(info["stats"]["ladder"]) == 6  # three pairs x two budgets
+    assert values["numLadderMiniRocketFiveMrhydraMean"] == "-0.050"
+    assert values["numLadderMiniRocketFullRocketpfnMean"] == "-0.100"
+    assert values["numLadderMrhydraFullRocketpfnMean"] == "-0.050"
+    assert values["numLadderMiniRocketFullMrhydraP"] != "--"
+    assert info["stats"]["ladder"][("minirocket_ridge", "mr_hydra", "per_class_5")]["n"] == 3
+
+    tex = make_assets.table_main(cells)
+    rows = [line for line in tex.splitlines() if line.startswith("MiniRocket & ")]
+    assert len(rows) == 1
+    columns = [part.strip() for part in rows[0].rstrip(" \\").split("&")]
+    assert columns[1] == "0.700" and columns[3] == "0.700"
+    # Same definition as the ladder macro: seed-mean difference vs RocketPFN.
+    assert columns[2] == values["numLadderMiniRocketFiveRocketpfnMean"]
+    assert columns[4] == values["numLadderMiniRocketFullRocketpfnMean"]
+
+    # CPU-only arm: CPU core-hours (18 cells x 600 s x 8 cores / 3600), never GPU-hours.
+    assert values["numMiniRocketCpuCoreHours"] == "24.0"
+    assert "numGpuHoursMinirocketRidge" not in values
+    assert values["numGpuHoursTotal"] == "0.0"
+
+
+def test_cd_panel_includes_the_minirocket_arm():
+    cells, _ = cells_of(ladder_records(
+        values={"minirocket_ridge": 0.85, "mr_hydra": 0.80, "rocketpfn": 0.75}))
+    panel = make_assets._cd_panel(cells, "fraction_1.0")
+    ranks = dict(zip(panel["labels"], panel["average_ranks"]))
+    assert ranks["MiniRocket"] == pytest.approx(1.0)
+    assert panel["k"] == 3
+    values, _, _ = numbers(cells, meta(("A", 100.0), ("B", 200.0), ("C", 300.0)))
+    assert values["numRankMiniRocketFull"] == "1.00"
+    assert values["numRankMiniRocketFive"] == "1.00"
+
+
+def test_equivalence_stem_handles_ladder_keys():
+    stems = {key: make_assets.equivalence_stem(key) for key in (
+        "ladder_minirocket_ridge_mr_hydra_per_class_5",
+        "ladder_minirocket_ridge_rocketpfn_fraction_1.0",
+        "ladder_mr_hydra_rocketpfn_fraction_1.0")}
+    assert stems == {
+        "ladder_minirocket_ridge_mr_hydra_per_class_5": "LadderMiniRocketFiveMrhydra",
+        "ladder_minirocket_ridge_rocketpfn_fraction_1.0": "LadderMiniRocketFullRocketpfn",
+        "ladder_mr_hydra_rocketpfn_fraction_1.0": "LadderMrhydraFullRocketpfn",
+    }
+    assert all(stem.isalpha() for stem in stems.values())
+
+
+def test_ladder_equivalence_joins_the_report_only_when_its_cells_exist():
+    without = [item for item in ladder_records() if item["config"]["arm"] != "minirocket_ridge"]
+    cells, _ = cells_of(without)
+    values, info, _ = numbers(cells, meta(("A", 100.0), ("B", 200.0), ("C", 300.0)))
+    keys = list(info["equivalence"]["frame"]["key"].drop_duplicates())
+    assert len(keys) == 6 and not any(key.startswith("ladder_") for key in keys)
+
+    cells, _ = cells_of(ladder_records())
+    values, info, _ = numbers(cells, meta(("A", 100.0), ("B", 200.0), ("C", 300.0)))
+    frame = info["equivalence"]["frame"]
+    keys = list(frame["key"].drop_duplicates())
+    assert len(keys) == 12  # six existing comparisons + three ladder pairs x two budgets
+    ladder = frame[frame["family"] == "ladder"]
+    assert len(ladder) == 6 * 3  # six pair/budget comparisons x margins 0.01/0.02/0.03
+    assert set(ladder["n_datasets"]) == {3}
+    for key in (key for key in keys if key.startswith("ladder_")):
+        stem = make_assets.equivalence_stem(key)
+        assert values[f"numEquivMde{stem}"] != "--"
+        assert values[f"numEquivBootstrapVerdict{stem}DTwo"] in (
+            "equivalent", "not equivalent", "inconclusive")
+
+
+def test_minirocket_cells_are_required_once_the_arm_has_data():
+    """A partially run E4 is flagged by --strict, never silently averaged in."""
+    records = [item for item in ladder_records()
+               if not (item["config"]["arm"] == "minirocket_ridge"
+                       and item["config"]["dataset"] != "A")]
+    cells, _ = cells_of(records)
+    entries = [entry for entry in make_assets.missing_cells(cells)
+               if entry["arm"] == "minirocket_ridge"]
+    assert entries and all(entry["model"] == "none" for entry in entries)
+    assert {entry["budget"] for entry in entries} == set(make_assets.BUDGETS)
+    assert entries[0]["datasets"] == ["B", "C"]
+    assert "tab_main" in entries[0]["tables"]

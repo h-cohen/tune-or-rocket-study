@@ -1,8 +1,11 @@
-# Baseline configurations actually run: MR-Hydra and RocketPFN
+# Baseline configurations actually run: MiniRocket, MR-Hydra and RocketPFN
 
 Audit of the claim in `paper/main.tex:80`: "MultiRocket-Hydra (MR-Hydra) and RocketPFN, both at
 their published defaults." Evidence is code (`tor/`, `scripts/`, `experiments/`) plus
 `runs/runlog.jsonl`. Read-only audit; nothing was rerun, installed or changed.
+
+Section 3 records the E4 arm (MiniRocket + ridge) added in December 2026 as an implementation;
+it has no run records yet, so it is a configuration record, not an audit of completed cells.
 
 ## Where the paper's baseline numbers come from
 
@@ -97,7 +100,58 @@ total (`baseline-rocketpfn-1795217622379`, `extra.n_features=20000`, `n_groups=1
 `kernels_per_group=1000`). Each group's TabPFN call is sequential. Hosted rocketpfn cells (same
 v2.5 recipe through `tabpfn-client`) exist but are `error` (HTTP 429) and are not used by the paper.
 
-## Bottom line for the paper sentence
+## 3. MiniRocket + ridge (E4, implemented; not yet run)
+
+**Variant: aeon MiniRocket defaults + `StandardScaler(with_mean=False)` + `RidgeClassifierCV`.**
+Built by `tor/baselines.py::minirocket_ridge` (`minirocket(...)` pipeline with an explicit
+`random_state`), called for the `minirocket_ridge` arm at `tor/signal/pilot.py::_run_free`.
+Upstream reference: aeon 1.6.0 `aeon/classification/convolution_based/_minirocket.py:127-155`
+(`MiniRocketClassifier._fit`), which this pipeline reproduces exactly; aeon's transformer is
+`aeon/transformations/collection/convolution_based/_minirocket.py`. Spec:
+`experiments/specs/e4-minirocket-baseline.md` (authorized 2026-12-04, `DECISIONS.md`).
+
+Cells: same 20 datasets, same `splits/pilot/` 70/30 TRAIN split, same two budgets
+(`per_class_5`, `fraction_1.0`) and the same 3 seeds (0, 1, 2) as the MR-Hydra arm
+(`tor/signal/pilot.py::all_cells`), i.e. 120 `pilot` records; the support draw is the MR-Hydra
+one (`support_draw(y[pool], budget, seed, dataset)`).
+
+| Parameter | Value used | Passed at | Upstream default | Status |
+|---|---|---|---|---|
+| MiniRocket `n_kernels` | 10,000 | `tor/baselines.py` (`minirocket`) | 10,000 (`_minirocket.py:88`) | equals default (passed explicitly) |
+| MiniRocket `max_dilations_per_kernel` | 32 | `tor/baselines.py` | 32 (`_minirocket.py:89`) | equals default (passed explicitly) |
+| MiniRocket dilations | `int(log2((L-1)/8))+1` levels, derived from L | — | same (`_fit_dilations`) | equals default |
+| Feature count | 9,996 at L=64 (`84 x 119` kernel-dilations, 2 features each) | — | recipe-determined | equals default (phase-0 record `9996`) |
+| Scalers | `StandardScaler(with_mean=False)` | `tor/baselines.py` | `_minirocket.py:141` | equals aeon's classifier |
+| Ridge `alphas` | `np.logspace(-3, 3, 10)` | `tor/baselines.py:75` | `_minirocket.py:145` | equals aeon's classifier, **overrides sklearn's default grid** |
+| Ridge `class_weight` | None (not passed) | — | None (`_minirocket.py:147`) | equals default |
+| Alpha selection | `RidgeClassifierCV` internal CV on the support rows only | `tor/baselines.py:75` | same | leakage control (no held-out row seen) |
+| Per-series normalisation | none (MiniRocket has no `normalise` option; input passed raw, as for the MR-Hydra arm) | `tor/signal/pilot.py::_run_free` | no such parameter | same convention as MR-Hydra (`normalise=False` there) |
+| `n_jobs` | `threads` (= TOR_MAX_CORES // jobs, 40 on the baseline records) | `tor/baselines.py` | 1 | **overridden** (thread count, not a model parameter) |
+| `random_state` | per-cell seed 0/1/2 | `tor/signal/pilot.py::_run_free` | None (`_minirocket.py:92`) | **overridden** (MiniRocket's channel/bias draws are seeded; kernel weights are fixed, so it is "almost deterministic") |
+| Device | CPU | `tor/signal/pilot.py` (`CPU_ARMS`) | n/a | — |
+
+Preprocessing: raw series (no z-normalisation, no PCA, no feature selection); ridge alpha by
+internal CV on the training rows only; predictions scored on the held-out 30 % of TRAIN.
+
+Validation against upstream aeon: `scripts/validation/minirocket_check.py` → `reports/
+baseline_validation/minirocket/` (same 70/30 split and support draws, both budgets, 6 datasets
+x 3 seeds, `ours` vs `MiniRocketClassifier(n_jobs=16, random_state=seed)` vs the recorded cell
+once E4 has run). Same protocol as the MR-Hydra validation
+(`reports/baseline_validation/summary.md`).
+
+Known deviations and limits:
+- Paper 1's code is unavailable (`DECISIONS.md` 2026-11-20), so this is aeon defaults + the
+  paper-1 text recipe (kernel ridge, alpha grid `logspace(-3,3,10)`, standardised features); no
+  cell-by-cell reproduction of a paper-1 number is possible. Paper 1's aggregate statements
+  (frozen encoders 3.9-7.1 points below MiniRocket at n=5) can be compared with this arm's
+  probe-vs-MiniRocket differences after the run.
+- Seeds change the kernel/bias draw as well as the support draw (as for MR-Hydra); the spec
+  assumed MiniRocket would be near-deterministic across seeds.
+- Reference definition unchanged: `best free` in `make_assets.py` stays
+  `max(seed-mean RocketPFN, seed-mean MR-Hydra)`; MiniRocket enters the tables, ranks, ladder
+  tests and equivalence/TOST block as its own arm, not into `best free`.
+
+## 4. Bottom line for the paper sentence
 
 - **MR-Hydra:** feature-extraction and classifier hyperparameters are aeon's defaults (k=8, g=64,
   MultiRocket 6,250 kernels / 32 dilations / 4 features, ridge over logspace(-3,3,10)); the only
@@ -109,3 +163,8 @@ v2.5 recipe through `tabpfn-client`) exist but are `error` (HTTP 429) and are no
   the fixed `n_estimators=8` (package default is `"auto"`), `n_preprocessing_jobs=40`, explicit
   `device="cuda"`, and the Rocket kernel seed `seed+g`. "Published defaults" is accurate; the paper
   should, if space allows, name the aeon version, TabPFN checkpoint and seeds.
+- **MiniRocket + ridge (E4):** aeon 1.6.0 `MiniRocketClassifier` reproduced exactly (10,000
+  kernels, 32 dilations per kernel, `StandardScaler(with_mean=False)`, ridge over
+  logspace(-3,3,10) with internal-CV alpha), on the same splits, budgets and seeds as MR-Hydra;
+  deviations are `n_jobs=40` and the per-seed `random_state`. The paper's sentence should name it
+  as paper 1's reference method, not as "published defaults" of this paper's own arm.

@@ -15,7 +15,7 @@ from tor.signal.verdict import pooled_sd
 
 FINE_TUNING_ARMS = ("head", "lora", "full", "scratch")
 REFERENCE_ARMS = ("rocketpfn", "mr_hydra")
-CPU_ARMS = ("mr_hydra",)
+CPU_ARMS = ("mr_hydra", "minirocket_ridge")
 CELL_KEY = ("model", "dataset", "budget", "arm", "seed")
 
 

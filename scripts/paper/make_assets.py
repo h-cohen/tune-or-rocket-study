@@ -83,14 +83,27 @@ BUDGETS = ("per_class_5", "fraction_1.0")
 # its oracle keeps every grid experiment unchanged.
 FULL_DATA_GRID_EXPERIMENTS = ("E1b", "E1c")
 
-REF_MACRO = {"rocketpfn": "Rocketpfn", "mr_hydra": "Mrhydra"}
-REF_LABEL = {"rocketpfn": "RocketPFN", "mr_hydra": "MR-Hydra"}
+REF_MACRO = {"rocketpfn": "Rocketpfn", "mr_hydra": "Mrhydra", "minirocket_ridge": "MiniRocket"}
+REF_LABEL = {"rocketpfn": "RocketPFN", "mr_hydra": "MR-Hydra",
+             "minirocket_ridge": "MiniRocket"}
 REF_ARMS = ("rocketpfn", "mr_hydra")
+# ROCKET ladder (E4): the three training-free methods ordered by the H1 hypothesis
+# (MiniRocket <= MR-Hydra <= RocketPFN in mean accuracy).  Shown as the training-free block of
+# tab_main and ranked in fig_cd.  `best_free` keeps its frozen definition max(RocketPFN, MR-Hydra)
+# (REF_ARMS): folding MiniRocket into it would silently redefine every existing best-FM number,
+# so the ladder is reported as its own block instead (see provenance.md, "Definitions").
+ROCKET_LADDER = ("minirocket_ridge", "mr_hydra", "rocketpfn")
+# Directed ladder comparisons for the paired test block: (left, right) reads left - right.
+LADDER_PAIRS = (("minirocket_ridge", "mr_hydra"), ("minirocket_ridge", "rocketpfn"),
+                ("mr_hydra", "rocketpfn"))
+# CPU-only arms: reported as CPU core-hours (sum of cpu_cores x wall_s / 3600), never GPU-hours.
+CPU_COST_ARMS = ("mr_hydra", "minirocket_ridge")
 
 # Critical-difference methods: (label, macro stem, run-log model, arm).  The macro stem is used by
 # the \numRank<Method><Budget> macros, so it must stay letters-only.
 CD_METHODS = tuple((MODEL_LABEL[model], MODEL_MACRO[model], model, "full")
                    for model in ALL_MODELS) + (
+    (REF_LABEL["minirocket_ridge"], REF_MACRO["minirocket_ridge"], "none", "minirocket_ridge"),
     (REF_LABEL["mr_hydra"], REF_MACRO["mr_hydra"], "none", "mr_hydra"),
     (REF_LABEL["rocketpfn"], REF_MACRO["rocketpfn"], "none", "rocketpfn"),
 )
@@ -119,7 +132,7 @@ WTL_ARMS = ("full", "lora", "ft_tabpfn")
 GPU_COST_ARMS = ("probe", "head", "lora", "full", "scratch", "grid", "tuned", "probe_random",
                  "rocketpfn")
 DERIVED_GPU_ARM = "ft_tabpfn"
-COST_ARMS = GPU_COST_ARMS + (DERIVED_GPU_ARM, "mr_hydra")
+COST_ARMS = GPU_COST_ARMS + (DERIVED_GPU_ARM, *CPU_COST_ARMS)
 
 # Equivalence (TOST) and power block.  `scripts/paper/equivalence.py` owns every definition and
 # the margins; this module only registers its numbers.  LaTeX control sequences are letters only,
@@ -313,6 +326,21 @@ def main_models(cells: pd.DataFrame) -> tuple[str, ...]:
     present = tuple(model for model in ALL_MODELS
                     if not _sel(cells, model=model, arm="full").empty)
     return present or BASE_MODELS
+
+
+def minirocket_present(cells: pd.DataFrame) -> bool:
+    """True once the E4 arm (MiniRocket + ridge) has at least one cell.
+
+    The whole ROCKET ladder block (tab_main row, `Ladder*` macros, rank entry, equivalence
+    comparisons, required cells) joins the assets only then, so a run log without E4 reproduces
+    the assets exactly as they were and a half-run arm is reported as missing, never averaged in.
+    """
+    return "arm" in cells.columns and bool((cells["arm"] == "minirocket_ridge").any())
+
+
+def table_free_arms(cells: pd.DataFrame) -> tuple[str, ...]:
+    """Training-free rows of tab_main: MiniRocket (once E4 has cells), MR-Hydra, RocketPFN."""
+    return ROCKET_LADDER if minirocket_present(cells) else ("mr_hydra", "rocketpfn")
 
 
 def reference_table(cells: pd.DataFrame) -> pd.DataFrame:
@@ -610,8 +638,8 @@ def oracle_table(cells: pd.DataFrame, refs: pd.DataFrame, model: str,
 def add_statistics(book: NumberBook, cells: pd.DataFrame, refs: pd.DataFrame,
                    info: dict) -> None:
     """Paired tests, bootstrap CIs and Holm adjustment (PI ruling R3)."""
-    stats: dict = {"full_refs": {}, "ft_scratch": {}, "probe_rand": {}, "best_fm": {},
-                   "oracle": info.get("oracle_all", {})}
+    stats: dict = {"full_refs": {}, "ladder": {}, "ft_scratch": {}, "probe_rand": {},
+                   "best_fm": {}, "oracle": info.get("oracle_all", {})}
 
     fm = best_fm_cells(cells, refs)
     raw = {}
@@ -652,6 +680,29 @@ def add_statistics(book: NumberBook, cells: pd.DataFrame, refs: pd.DataFrame,
         model, budget, ref = key
         name = f"FullStat{MODEL_MACRO[model]}{BUDGET_MACRO[budget]}{REF_MACRO[ref]}"
         reason = f"no paired full/{ref} cells for {model} at {budget}"
+        book.delta(name + "Mean", entry["mean"], reason)
+        book.delta(name + "CiLo", entry["ci_low"], reason)
+        book.delta(name + "CiHi", entry["ci_high"], reason)
+        book.pvalue(name + "P", adjusted.get(key), reason)
+        entry["p"] = adjusted.get(key)
+
+    raw = {}
+    if minirocket_present(cells):
+        for left, right in LADDER_PAIRS:
+            for budget in BUDGETS:
+                diffs = arm_reference_deltas(cells, left, None, budget, right)
+                if len(diffs) == 0:
+                    continue
+                low, high = bootstrap_ci(diffs)
+                raw[(left, right, budget)] = wilcoxon_p(diffs)
+                stats["ladder"][(left, right, budget)] = {
+                    "mean": float(diffs.mean()), "ci_low": low, "ci_high": high,
+                    "p_raw": raw[(left, right, budget)], "n": int(len(diffs))}
+    adjusted = holm_adjust(raw)
+    for key, entry in stats["ladder"].items():
+        left, right, budget = key
+        name = f"Ladder{REF_MACRO[left]}{BUDGET_MACRO[budget]}{REF_MACRO[right]}"
+        reason = f"no paired {left}/{right} cells at {budget}"
         book.delta(name + "Mean", entry["mean"], reason)
         book.delta(name + "CiLo", entry["ci_low"], reason)
         book.delta(name + "CiHi", entry["ci_high"], reason)
@@ -728,8 +779,12 @@ def add_statistics(book: NumberBook, cells: pd.DataFrame, refs: pd.DataFrame,
                           in zip(panel["labels"], panel["average_ranks"])} if panel else {})
         for label, macro, _model, _arm in CD_METHODS:
             value = rank_by_label.get(label)
+            if panel and value is None:
+                this_reason = f"no {label} cells at {budget}"
+            else:
+                this_reason = reason
             book.add(f"Rank{macro}{suffix}", RANK_FMT.format(value) if value is not None
-                     else _missing(reason), reason)
+                     else _missing(this_reason), this_reason)
         book.add(f"CdValue{suffix}", CD_FMT.format(panel["cd"]) if panel
                  else _missing(reason), reason)
     full_panel = info["cd"].get("fraction_1.0")
@@ -763,6 +818,7 @@ def equivalence_stem(key: str) -> str:
         parity_per_class_5         -> BestFmFive
         mantis_full_rocketpfn      -> MantisFullRocketpfn
         probe_gain_unishape        -> UnishapeProbeFull
+        ladder_minirocket_ridge_mr_hydra_per_class_5 -> LadderMiniRocketFiveMrhydra
     """
     if key.startswith("parity_"):
         return "BestFm" + BUDGET_MACRO[key[len("parity_"):]]
@@ -770,6 +826,15 @@ def equivalence_stem(key: str) -> str:
         return "MantisFull" + REF_MACRO[key[len("mantis_full_"):]]
     if key.startswith("probe_gain_"):
         return MODEL_MACRO[key[len("probe_gain_"):]] + "ProbeFull"
+    if key.startswith("ladder_"):
+        for budget in BUDGETS:
+            suffix = "_" + budget
+            if key.endswith(suffix):
+                pair = key[len("ladder_"):-len(suffix)]
+                for left, right in LADDER_PAIRS:
+                    if pair == f"{left}_{right}":
+                        return ("Ladder" + REF_MACRO[left] + BUDGET_MACRO[budget]
+                                + REF_MACRO[right])
     raise KeyError(f"unregistered equivalence comparison {key!r}")
 
 
@@ -966,14 +1031,16 @@ def build_numbers(cells: pd.DataFrame, metadata: pd.DataFrame) -> tuple[NumberBo
     book.hours("GpuHoursFtTabpfn", derived_hours, "no measured wall time for ft_tabpfn")
     info["derived_gpu_hours"] = derived_hours
 
-    # CPU core-hours are defined only for MR-Hydra: it is the only CPU-only arm.  RocketPFN
-    # runs on the GPU and is reported in GPU-hours above.
-    for arm in ("mr_hydra",):
+    # CPU core-hours are defined only for the CPU-only arms (MR-Hydra, MiniRocket + ridge).
+    # RocketPFN runs on the GPU and is reported in GPU-hours above.
+    info["cpu_hours"] = {}
+    for arm in CPU_COST_ARMS:
         sub = _sel(cells, arm=arm)
         if sub.empty or sub["cpu_cores"].isna().any() or sub["wall_s"].isna().any():
             value = None
         else:
             value = float((sub["cpu_cores"] * sub["wall_s"]).sum()) / 3600.0
+        info["cpu_hours"][arm] = value
         book.hours(f"{REF_MACRO[arm]}CpuCoreHours", value, f"no measured CPU time for {arm}")
 
     fm = best_fm_cells(cells, refs)
@@ -1007,7 +1074,7 @@ def build_numbers(cells: pd.DataFrame, metadata: pd.DataFrame) -> tuple[NumberBo
 def table_main(cells: pd.DataFrame) -> str:
     models = main_models(cells)
     rows = [(model, arm) for model in models for arm in MAIN_ARMS]
-    rows += [("none", "mr_hydra"), ("none", "rocketpfn")]
+    rows += [("none", arm) for arm in table_free_arms(cells)]
 
     # Delta is the same seed-mean pairing as the FullDelta/FullStat macros; accuracy is the
     # arm's own seed mean.  Both are reported on the common dataset block of every row.
@@ -1024,7 +1091,7 @@ def table_main(cells: pd.DataFrame) -> str:
         for model, arm in rows:
             sub = _sel(cells, arm=arm, budget=budget, model=model)
             sub = sub[sub["dataset"].isin(common)]
-            diffs = deltas[(model, arm, budget)].reindex(sorted(common))
+            diffs = deltas[(model, arm, budget)].reindex(sorted(common)).dropna()
             values[(model, arm, budget)] = {
                 "accuracy": _dataset_mean(sub, "accuracy"),
                 "delta": float(diffs.mean()) if len(diffs) else None,
@@ -1066,7 +1133,7 @@ def table_main(cells: pd.DataFrame) -> str:
             lines.append("\\midrule")
     lines.append("\\midrule")
     lines.append("\\multicolumn{5}{@{}l}{\\emph{Training-free}} \\\\")
-    for arm in ("mr_hydra", "rocketpfn"):
+    for arm in table_free_arms(cells):
         cells_row = []
         for budget in BUDGETS:
             entry = values[("none", arm, budget)]
@@ -1656,7 +1723,7 @@ def missing_cells(cells: pd.DataFrame) -> list[dict]:
     datasets = sorted(str(d) for d in cells["dataset"].dropna().unique())
     expected = set(datasets)
     main_rows = {(model, arm) for model in main_models(cells) for arm in MAIN_ARMS}
-    main_rows |= {("none", "mr_hydra"), ("none", "rocketpfn")}
+    main_rows |= {("none", arm) for arm in table_free_arms(cells)}
     stats_rows = {(model, "full") for model in ALL_MODELS}
     pretrain_rows = ({(model, "probe") for model in ALL_MODELS}
                      | {(model, "probe_random") for model in ALL_MODELS}
@@ -1730,7 +1797,24 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
             f"{_fmt_effect(equiv.get('mde_largest'))}.")
     else:
         equiv_line = "- No equivalence comparison rows were available."
+    equiv_ladder = (equiv_wide is not None
+                    and any(str(key).startswith("ladder_") for key in equiv_wide["key"]))
+    equiv_families = "four" if equiv_ladder else "three"
+    equiv_ladder_clause = (", MiniRocket vs MR-Hydra and vs RocketPFN (both budgets)"
+                           if equiv_ladder else "")
     equiv_count = 0 if equiv_wide is None else len(equiv_wide)
+    e4_cells = _sel(cells, arm="minirocket_ridge")
+    if e4_cells.empty:
+        e4_text = ("no cells yet — the arm (E4, MiniRocket + ridge) is implemented and "
+                   "authorized but not run, so its tab_main row, `RankMiniRocket*`, "
+                   "`MiniRocketCpuCoreHours`, `Ladder*` and ladder equivalence macros are absent "
+                   "rather than silently zero")
+    else:
+        missing_e4 = sorted({f"{entry['budget']}: {', '.join(entry['datasets'])}"
+                             for entry in missing if entry["arm"] == "minirocket_ridge"})
+        e4_text = (f"{e4_cells['dataset'].nunique()} dataset(s), {len(e4_cells)} cells"
+                   + ("; missing — " + "; ".join(missing_e4) if missing_e4
+                      else "; complete for every dataset and budget"))
     for arm in ("full", "probe", "probe_random", "tuned"):
         for budget in BUDGETS:
             sub = unishape[(unishape["arm"] == arm) & (unishape["budget"] == budget)]
@@ -1812,6 +1896,7 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "Grid and oracle settings use seed 0 only.",
         "- Per-model arms present (derived from the cells; arms with at least one ok cell):",
     ] + coverage_lines(cells) + [
+        f"- MiniRocket + ridge (E4): {e4_text}.",
         "",
         "## Definitions",
         "",
@@ -1822,6 +1907,13 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "seeds (identical `FullDelta*`/`FullStat*` definition).",
         "- Best training-free (`best free`) = max(seed-mean RocketPFN, seed-mean MR-Hydra) per "
         "(dataset, budget).",
+        "- ROCKET ladder (E4): MiniRocket + ridge (aeon MiniRocket 10,000 kernels -> "
+        "StandardScaler(with_mean=False) -> RidgeClassifierCV over logspace(-3,3,10), alpha by the "
+        "classifier's internal CV on the training rows only), MR-Hydra and RocketPFN. The ladder "
+        "is reported as its own block (tab_main, fig_cd, `Ladder*` and `Equiv*Ladder*` macros) and "
+        "joins the assets only once the MiniRocket arm has cells; it "
+        "does not enter `best free`, so every best-FM number keeps its frozen definition. Paired "
+        "ladder differences read left minus right after each side is averaged over its own seeds.",
         "- Best FM = max over the seed means of {full, LoRA, FT-TabPFN} over all five models "
         "(MantisV2, MOMENT-base, Chronos-Bolt-base, MOMENT-large, UniShape) where they exist. "
         "Each candidate is scored by its mean over seeds before the maximum is taken, so the "
@@ -1856,7 +1948,8 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "(`extra.from_full_run_id`, `run_id` = parent + `-ft_tabpfn`): its hours are reported "
         "separately and excluded from every total. MR-Hydra is CPU-only and appears only as CPU "
         "core-hours = sum(`cpu_cores` x `wall_s`) / 3600 (the host was shared, so these are upper "
-        "bounds on exclusive cost).",
+        "bounds on exclusive cost). MiniRocket + ridge is the other CPU-only arm and is reported "
+        "the same way (`\\numMiniRocketCpuCoreHours`), never as GPU-hours.",
         "- Spearman rho is computed across the per-dataset best-FM deltas against "
         "`data/metadata.csv` `n_train` (the full train split size, not the 5-per-class sample).",
         "- Equivalence (tab_equiv.tex): exploratory TOST at margins 0.02 and 0.03, with a 90% "
@@ -1886,6 +1979,9 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         f"models {', '.join(infos['pretrain']['models']) or 'none'}.",
         f"- Probe gain: {infos['probe_gain']['pairs']} paired dataset cells over all five models.",
         f"- Random probe - MR-Hydra: {infos['random_probe_mr']['pairs']} paired dataset cells.",
+        "- ROCKET ladder (MiniRocket + ridge vs MR-Hydra vs RocketPFN): per pair and budget, mean "
+        "delta with its 95% CI and the paired two-sided Wilcoxon p, Holm-adjusted over the six "
+        "pair x budget comparisons of the ladder family.",
     ]
     for (model, budget), oracle in sorted(infos.get("oracle_all", {}).items()):
         lines.append(f"- Oracle {model} / {budget}: n={oracle['n_datasets']} datasets, "
@@ -1899,12 +1995,16 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         f"{'missing' if infos.get('gpu_total') is None else round(infos['gpu_total'], 1)}.",
         f"- FT-TabPFN (derived from its parent full run, not added to totals): "
         f"{infos.get('derived_gpu_hours') if infos.get('derived_gpu_hours') is None else round(infos['derived_gpu_hours'], 1)} h.",
+        "- CPU core-hours per CPU-only arm (all cells, both budgets; upper bounds, the host was "
+        "shared): "
+        + ", ".join(f"{arm}=" + ("missing: unmeasured" if value is None else f"{value:.1f}")
+                    for arm, value in infos.get("cpu_hours", {}).items()) + ".",
         "",
         "### tab_main.tex",
         "",
         commit_line,
         "- Rows: probe, head, LoRA, full and FT-TabPFN for every model with a full fine-tune "
-        "cell, plus MR-Hydra and RocketPFN.",
+        "cell, plus MiniRocket, MR-Hydra and RocketPFN.",
         "- Datasets: restricted to the intersection of datasets where every row that has data at "
         "that budget has at least one ok cell (denominators in the caption); a row without data "
         "prints `--`.",
@@ -1950,20 +2050,23 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "",
         commit_line,
         "- Computed by `scripts/paper/equivalence.py` (imported, not re-implemented) on the same "
-        "per-dataset differences as `\\numBestFmStat*`, `\\numFullDelta*` and `\\numProbeRand*`: "
+        "per-dataset differences as `\\numBestFmStat*`, `\\numFullDelta*`, `\\numLadder*` and "
+        "`\\numProbeRand*`: "
         "seeds averaged first on each side, then paired by dataset, datasets the resampling unit "
         "(one value per dataset, `kinds` pilot and signal2 only, no oracle arm).",
-        f"- {_count_word(equiv_count)} comparisons in three families: best FM vs best free "
+        f"- {_count_word(equiv_count)} comparisons in {equiv_families} families: best FM vs "
+        "best free "
         "(two budgets), "
         "MantisV2 full vs RocketPFN and vs MR-Hydra (full data), MantisV2 and UniShape probe vs "
-        "probe-random (full data).",
+        "probe-random (full data)" + equiv_ladder_clause + ".",
         f"- Mean difference and its 90% percentile bootstrap interval ({BOOTSTRAP_RESAMPLES} "
         "resamples over datasets, fixed seed; the same interval in both test versions); TOST at "
         "margins 0.02 and 0.03 by the bootstrap (the interval plus the matching one-sided tail "
         "fractions, a test about the mean) and by the Wilcoxon signed-rank test on d + delta "
         "(greater) and d - delta (less), a test about the median shift.",
         "- Holm adjustment is inside one family at one margin, separately per test version "
-        "(parity: two budgets; MantisV2 full: two references; probe gain: two models). Margins "
+        "(parity: two budgets; MantisV2 full: two references; probe gain: two models"
+        + ("; ladder: three pairs x two budgets" if equiv_ladder else "") + "). Margins "
         "are not corrected against each other: they are three sensitivity analyses of the same "
         "data (0.01 is also computed but only shown in reports/equivalence/equivalence.md).",
         "- Verdicts: `equivalent` when the Holm-adjusted TOST p < 0.05, `not equivalent` when "
@@ -1992,9 +2095,10 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "",
         commit_line,
         "- Two panels (5 per class, full data). Methods: full fine-tune of each of the five "
-        "models, MR-Hydra, RocketPFN; accuracy averaged over seeds per dataset, ranks per "
+        "models, MiniRocket, MR-Hydra, RocketPFN; accuracy averaged over seeds per dataset, ranks "
+        "per "
         "dataset (1 = most accurate, ties averaged), then average ranks over the datasets "
-        "common to every method.",
+        "common to every method. A method without cells is absent from the panel (and from k).",
         "- Friedman test over the same block; Nemenyi critical difference at alpha=0.05 with the "
         "studentized range q from `scipy.stats.studentized_range` and k methods / N datasets. "
         "The same values are registered as `\\numRank<Method><Budget>`, "
@@ -2011,8 +2115,10 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "- Full data only; one point per (model, arm): mean accuracy over datasets vs mean "
         "measured GPU wall time per run (log x).",
         "- Arms shown: " + ", ".join(infos["fig_cost"]["arms"]) + ".",
-        "- GPU cells only (`cost.gpu_model` set or `extra.device == \"cuda\"`). MR-Hydra is "
-        "CPU-only and FT-TabPFN has no separate GPU measurement (it is inside its parent full "
+        "- GPU cells only (`cost.gpu_model` set or `extra.device == \"cuda\"`). MR-Hydra and "
+        "MiniRocket are CPU-only (their cost is `\\numMrhydraCpuCoreHours` / "
+        "`\\numMiniRocketCpuCoreHours`) and FT-TabPFN has no separate GPU measurement (it is "
+        "inside its parent full "
         "run), so neither is plotted on the GPU-hours axis.",
         "",
         "### Missing cells",

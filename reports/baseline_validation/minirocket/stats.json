@@ -1,0 +1,37 @@
+{
+ "n_cells": 36,
+ "mad_ours_aeon": 0.0,
+ "max_abs_diff_ours_aeon": 0.0,
+ "mean_diff_ours_aeon": 0.0,
+ "wilcoxon_p_ours_aeon": 1.0,
+ "by_budget": {
+  "per_class_5": {
+   "n": 18,
+   "mean": 0.0,
+   "mad": 0.0,
+   "max": 0.0,
+   "r": 0.9999999999999999,
+   "p": 1.0,
+   "note": "all paired differences exactly zero"
+  },
+  "fraction_1.0": {
+   "n": 18,
+   "mean": 0.0,
+   "mad": 0.0,
+   "max": 0.0,
+   "r": 0.9999999999999998,
+   "p": 1.0,
+   "note": "all paired differences exactly zero"
+  }
+ },
+ "n_recorded_cells": 0,
+ "mad_ours_recorded": null,
+ "max_abs_diff_ours_recorded": null,
+ "wilcoxon_p_ours_recorded": null,
+ "pred_identical_cells": 36,
+ "n_pred_cells": 36,
+ "split_mismatch": 0,
+ "threads": 16,
+ "aeon_version": "1.6.0",
+ "verdict_indistinguishable_0p005": true
+}

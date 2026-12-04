@@ -42,10 +42,16 @@ from tor.train import train_epochs
 
 MODELS = ("mantisv2", "moment-base", "chronos-bolt-base")
 MODEL_ARMS = ("head", "lora", "full", "scratch", "probe", "ft_tabpfn")
-FREE_ARMS = ("rocketpfn", "mr_hydra")
-CPU_ARMS = ("mr_hydra",)
+FREE_ARMS = ("rocketpfn", "mr_hydra", "minirocket_ridge")
+CPU_ARMS = ("mr_hydra", "minirocket_ridge")
 FT_MODES = ("head", "lora", "full", "scratch")
 HELDOUT_FRAC = 0.3
+# Project-level exp_id for the experiments/results.jsonl lines of one arm (default: the phase-1
+# pilot id every other cell uses).  E4 is its own experiment and its own budget line.
+EXP_IDS = {"minirocket_ridge": "e4-minirocket-baseline"}
+DEFAULT_EXP_ID = "phase1-pilot"
+IMPL_MODEL = "opencode-go/gpt-6-luna"
+REVIEW_MODEL = "opencode-go/kimi-k3.1-pro"
 PILOT_SPLIT_DIR = Path(__file__).resolve().parents[2] / "splits" / "pilot"
 RESULTS_PATH = Path(__file__).resolve().parents[2] / "experiments" / "results.jsonl"
 
@@ -225,6 +231,16 @@ def _run_free(cfg, Xtr, ytr, Xho, dev, extra):
             MRHydraFeatures(threads=threads, random_state=cfg["seed"]), _ridge()
         )
         return pipe.fit(Xtr, ytr).predict(Xho), "ok"
+    if cfg["arm"] == "minirocket_ridge":
+        from tor.baselines import minirocket_ridge
+        extra["recipe"] = {
+            "transform": "aeon MiniRocket(n_kernels=10000, max_dilations_per_kernel=32)",
+            "scaler": "StandardScaler(with_mean=False)",
+            "classifier": "RidgeClassifierCV(alphas=logspace(-3,3,10))",
+            "alpha_selection": "RidgeClassifierCV internal CV on the training rows only",
+        }
+        pipe = minirocket_ridge(threads=threads, random_state=cfg["seed"])
+        return pipe.fit(Xtr, ytr).predict(Xho), "ok"
     if cfg["arm"] == "rocketpfn":
         from tor.tabpfn_arms import RocketPFNArm, SEED as TABPFN_SEED
         pfn = RocketPFNArm(
@@ -401,8 +417,13 @@ def oom_retry_cells(runlog: Path) -> list[dict]:
     return list(retries.values())
 
 
-def append_result(rec: RunRecord, path: Path) -> None:
-    """Append the compact project-level result line, serialized under an exclusive flock."""
+def append_result(rec: RunRecord, path: Path, exp_id: str | None = None,
+                  impl_model: str = IMPL_MODEL, review_model: str = REVIEW_MODEL) -> None:
+    """Append the compact project-level result line, serialized under an exclusive flock.
+
+    The exp_id defaults to the phase-1 pilot id, except for arms that belong to their own
+    experiment (E4: `minirocket_ridge`).
+    """
     status = rec.status if rec.status in ("ok", "oom", "error") else "error"
     notes = f"runlog run_id={rec.run_id}"
     if status != rec.status:
@@ -412,12 +433,12 @@ def append_result(rec: RunRecord, path: Path) -> None:
         gpu = rec.extra.get("device")
     line = {
         "run_id": rec.run_id,
-        "exp_id": "phase1-pilot",
+        "exp_id": exp_id or EXP_IDS.get(rec.config.get("arm"), DEFAULT_EXP_ID),
         "timestamp": rec.started,
         "gpu": gpu,
         "models": {
-            "impl": "opencode-go/gpt-6-luna",
-            "review": "opencode-go/kimi-k3.1-pro",
+            "impl": impl_model,
+            "review": review_model,
         },
         "params": rec.config,
         "metrics": {"accuracy": rec.extra.get("accuracy")},
@@ -453,8 +474,12 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     run_mode = ap.add_mutually_exclusive_group()
     run_mode.add_argument("--dry-run", action="store_true",
-                          help="run every pilot arm/budget on the largest split, seed 0")
+                          help="run every planned pilot arm/budget on the largest split, seed 0 "
+                               "(narrow with --arms)")
     ap.add_argument("--models", nargs="+", choices=MODELS, default=list(MODELS))
+    ap.add_argument("--arms", nargs="+", default=None,
+                    choices=[*FT_MODES, "probe", *FREE_ARMS],
+                    help="restrict the planned cells to these arms (e.g. --arms minirocket_ridge)")
     ap.add_argument("--jobs", type=int, default=1,
                     help="concurrent children (clamped to [1, TOR_MAX_GPUS])")
     ap.add_argument("--timeout", type=float, default=7200, help="per-cell seconds")
@@ -462,6 +487,12 @@ def main(argv: list[str] | None = None) -> int:
                           help="run one grad_ckpt=True retry for latest uncheckpointed OOM cells")
     ap.add_argument("--runlog", type=Path, default=settings.runlog_path)
     ap.add_argument("--results", type=Path, default=RESULTS_PATH)
+    ap.add_argument("--exp-id", default=None,
+                    help="exp_id for the experiments/results.jsonl lines (default: by arm)")
+    ap.add_argument("--impl-model", default=IMPL_MODEL,
+                    help="implementing agent slug recorded in the results lines")
+    ap.add_argument("--review-model", default=REVIEW_MODEL,
+                    help="reviewing agent slug recorded in the results lines")
     args = ap.parse_args(argv)
 
     datasets = json.loads((PILOT_SPLIT_DIR / "datasets.json").read_text())["datasets"]
@@ -472,6 +503,10 @@ def main(argv: list[str] | None = None) -> int:
         cells = all_cells([largest], models=args.models, seeds=(0,))
     else:
         cells = all_cells(datasets, models=args.models)
+    if args.arms:
+        cells = [cell for cell in cells if cell["arm"] in args.arms]
+        if not cells:
+            ap.error(f"--arms {args.arms} selects no planned cell")
 
     jobs = max(1, min(args.jobs, settings.max_gpus))
     threads = max(1, settings.max_cores // jobs)
@@ -485,7 +520,9 @@ def main(argv: list[str] | None = None) -> int:
         jobs=jobs,
         kind="pilot",
         post=split_ft_tabpfn,
-        on_append=lambda rec: append_result(rec, args.results),
+        on_append=lambda rec: append_result(rec, args.results, exp_id=args.exp_id,
+                                           impl_model=args.impl_model,
+                                           review_model=args.review_model),
     )
     print(dict(Counter(rec.status for rec in records)))
     return 0

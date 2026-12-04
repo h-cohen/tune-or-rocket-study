@@ -75,11 +75,27 @@ def _ridge():
     return RidgeClassifierCV(alphas=np.logspace(-3, 3, 10))
 
 
-def minirocket(threads: int = 16):
+def minirocket(threads: int = 16, random_state: int = SEED):
+    """aeon MiniRocketClassifier._fit as a pipeline: MiniRocket(10000, 32) ->
+    StandardScaler(with_mean=False) -> RidgeClassifierCV(logspace(-3,3,10)).
+
+    The ridge strength is chosen by `RidgeClassifierCV`'s internal CV on the rows it is given
+    (never on held-out data), so no alpha is hand-set.
+    """
     from aeon.transformations.collection.convolution_based import MiniRocket
     return make_pipeline(MiniRocket(n_kernels=10000, max_dilations_per_kernel=32, n_jobs=threads,
-                                    random_state=SEED),
+                                    random_state=random_state),
                          StandardScaler(with_mean=False), _ridge())
+
+
+def minirocket_ridge(threads: int = 16, random_state: int = SEED):
+    """E4 baseline arm: MiniRocket + ridge, paper 1's reference method (aeon defaults).
+
+    Same pipeline as `minirocket` (`TRAINING_FREE["minirocket"]`, the Phase-0 timing probe);
+    the pilot arm passes the cell seed as `random_state` exactly as the MR-Hydra arm does
+    (`tor/signal/pilot.py::_run_free`).
+    """
+    return minirocket(threads=threads, random_state=random_state)
 
 
 def mr_hydra(threads: int = 16):

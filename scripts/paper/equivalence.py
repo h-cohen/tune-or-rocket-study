@@ -19,6 +19,8 @@ Comparisons (families, Holm applied inside each family at each margin):
     parity       best FM arm minus best training-free baseline, both budgets
     mantis_full  MantisV2 full fine-tune minus RocketPFN, and minus MR-Hydra, full data
     probe_gain   MantisV2 and UniShape pretrained probe minus random probe, full data
+    ladder       ROCKET ladder (E4): MiniRocket + ridge minus MR-Hydra and minus RocketPFN,
+                 MR-Hydra minus RocketPFN, both budgets (present once those cells exist)
 
 For every comparison and every margin delta in {0.01, 0.02, 0.03} two paired TOST versions are
 reported:
@@ -74,7 +76,7 @@ DEFAULT_OUT = Path("reports/equivalence")
 
 FULL = "fraction_1.0"
 
-FAMILIES = ("parity", "mantis_full", "probe_gain")
+FAMILIES = ("parity", "mantis_full", "probe_gain", "ladder")
 
 CSV_COLUMNS = [
     "family", "comparison", "key", "budget", "n_datasets",
@@ -142,6 +144,25 @@ def comparison_rows(cells: pd.DataFrame) -> list[dict]:
             "label": f"{ma.MODEL_LABEL[model]} probe $-$ probe-random (full data)",
             "series": ma.probe_gain_series(cells, model, FULL).sort_index(),
         })
+
+    # ROCKET ladder (E4).  The family joins the report only once the MiniRocket + ridge arm has
+    # cells: a run log without E4 leaves every existing comparison exactly as it was, and the
+    # ladder is reported as one block afterwards (three pairs x two budgets).
+    has_minirocket = "arm" in cells.columns and bool((cells["arm"] == "minirocket_ridge").any())
+    if has_minirocket:
+        for left, right in ma.LADDER_PAIRS:
+            for budget in ma.BUDGETS:
+                series = ma.arm_reference_deltas(cells, left, None, budget, right).sort_index()
+                if series.empty:
+                    continue
+                rows.append({
+                    "family": "ladder",
+                    "key": f"ladder_{left}_{right}_{budget}",
+                    "budget": budget,
+                    "label": (f"{ma.REF_LABEL[left]} $-$ {ma.REF_LABEL[right]} "
+                              f"({ma.BUDGET_LABEL[budget]})"),
+                    "series": series,
+                })
     return rows
 
 
@@ -448,6 +469,7 @@ def render_markdown(frame: pd.DataFrame, counts: dict) -> str:
     largest_mde = float(wide["mde_t"].max())
     below_two = int((wide["mde_t"] > 0.02).sum())
     ties = two[two["boot_verdict"] != two["wilcoxon_verdict"]]
+    has_ladder = bool((frame["family"] == "ladder").any())
     keyed = frame.drop_duplicates("key").set_index("key")
     skew_text = ""
     if "mantis_full_rocketpfn" in keyed.index:
@@ -494,7 +516,9 @@ def render_markdown(frame: pd.DataFrame, counts: dict) -> str:
         "exact handling for n <= 25 and no ties; it is a test about the median shift of those "
         "differences. The two can disagree where mean and median differ" + skew_text + ".",
         "- Holm adjustment is inside one comparison family (parity: two budgets; MantisV2 full: "
-        "two references; probe gain: two models) at one margin. Margins are not corrected "
+        "two references; probe gain: two models"
+        + ("; ladder: three pairs x two budgets" if has_ladder else "")
+        + ") at one margin. Margins are not corrected "
         "against each other: they are three separate sensitivity analyses of the same data, so "
         "the verdict at 0.03 is not evidence for the verdict at 0.01.",
         "- MDE (t-test) is (t_{0.975,19} + t_{0.80,19}) * SD / sqrt(20), the standard "
