@@ -17,15 +17,24 @@ ROCKET-family baselines are not beaten on 20 UCR datasets}\\
 {\small Research summary for discussion \hfill Hadar Cohen \hfill December 2026}
 \vspace{2pt}\hrule
 
-\section{Question}
-ROCKET-family classifiers (MultiRocket-Hydra, and RocketPFN which adds a tabular foundation model on
-top of ROCKET features) need no gradient training and are among the most accurate time-series
-classifiers known. Meanwhile, time-series foundation models (MantisV2, MOMENT, Chronos-Bolt,
-UniShape) are increasingly presented as pretrained starting points that can be fine-tuned per task.
+\section{Bottom line}
+We fine-tuned five time-series foundation models on 20 UCR classification datasets and compared them
+to training-free ROCKET-family baselines. Fine-tuning loses: no model, no hyperparameter oracle, and
+no best-of-all-models oracle beats RocketPFN. The gap is not a tuning problem --- it persists even
+when we cheat in favour of the foundation models. Pretraining helps some models' representations but
+not enough to overcome the ROCKET baselines, and for two models pretraining contributes almost
+nothing. Fine-tuning costs an order of magnitude more compute than the methods it fails to beat.
 
-Two things are unclear. First, whether fine-tuning these models actually beats a strong training-free
-baseline for classification, in both low-label and full-label settings. Second, how much of a
-foundation model's accuracy comes from its pretrained weights as opposed to its architecture alone.
+\section{Question}
+Time-series foundation models (MantisV2, MOMENT, Chronos-Bolt, UniShape) are increasingly presented
+as pretrained starting points that should be \emph{fine-tuned} per task --- the standard recipe in
+NLP and vision. But for classification, ROCKET-family methods (MultiRocket-Hydra, and RocketPFN which
+adds a tabular foundation model on top of ROCKET features) need no gradient training at all and are
+among the most accurate classifiers known.
+
+The core question is whether fine-tuning a foundation model --- the strongest adaptation available ---
+actually beats these training-free baselines. A secondary question is how much of whatever accuracy
+the foundation models achieve comes from their pretrained weights versus their architecture alone.
 
 \section{Setup}
 We fix a single experimental recipe before seeing any accuracy. Five public foundation models
@@ -44,61 +53,75 @@ Three design choices tilt the comparison in favour of the foundation models:
 \item Measured compute cost for every arm.
 \end{enumerate}
 
-\section{Results}
+\section{Results: fine-tuning does not close the gap}
 
-\textbf{No foundation model beats RocketPFN.}
-All ten mean accuracy differences (five models $\times$ two budgets) are negative relative to
-RocketPFN, which has the best average rank (\numRankRocketpfnFull{} with full data). With full data,
-four of five models are significantly worse after Holm correction (Chronos-Bolt's rank gap of 2.00
+The results follow an escalation logic: each paragraph gives the foundation models a stronger
+advantage, and none is enough.
+
+\textbf{1.\ Full fine-tuning loses across the board.}
+We fine-tuned all five foundation models end-to-end on each dataset. All ten mean accuracy
+differences (five models $\times$ two budgets) are negative relative to the training-free RocketPFN,
+which has the best average rank (\numRankRocketpfnFull{} with full data). With full data, four of
+five fine-tuned models are significantly worse after Holm correction (Chronos-Bolt's rank gap of 2.00
 nearly equals the critical difference of \numCdValueFull{}, but the pairwise Holm-corrected test
-rejects at $p=\numFullStatChronosboltFullRocketpfnP$). The closest model, MantisV2, trails
-RocketPFN by \numFullStatMantisFullRocketpfnMean{}
+rejects at $p=\numFullStatChronosboltFullRocketpfnP$). The closest fine-tuned model, MantisV2,
+trails RocketPFN by \numFullStatMantisFullRocketpfnMean{}
 \ci{\numFullStatMantisFullRocketpfnCiLo}{\numFullStatMantisFullRocketpfnCiHi} and is not
 significantly different from MR-Hydra (\numFullStatMantisFullMrhydraMean{}
-\ci{\numFullStatMantisFullMrhydraCiLo}{\numFullStatMantisFullMrhydraCiHi}). At best, a foundation
-model approaches but does not surpass the stronger baseline.
+\ci{\numFullStatMantisFullMrhydraCiLo}{\numFullStatMantisFullMrhydraCiHi}). At best, a fine-tuned
+foundation model approaches but does not surpass the training-free baseline.
 
-\textbf{Picking the best configuration per dataset does not help.}
-Selecting the best fine-tuned setting per dataset (a generous post-hoc oracle) gives
-\numBestFmStatFullMean{} \ci{\numBestFmStatFullCiLo}{\numBestFmStatFullCiHi} against the better
-baseline with full data: not significant, and still no advantage. At five labels per class, where
-foundation models are marketed hardest, the gap is at least as large.
-
-\textbf{The oracle tuning bound rules out under-tuning.}
-Even the oracle sweep, which uses evaluation-split accuracy to choose hyperparameters, trails the
-best baseline for all five models. For MantisV2 (the strongest FM, full data): \numOracleMantisFullMean{}
+\textbf{2.\ Oracle hyperparameter tuning does not close it either.}
+Perhaps fine-tuning ``just'' needs better hyperparameters. We test this with an oracle sweep that
+uses evaluation-split accuracy to choose the learning rate and input length --- an upper bound on what
+any tuning strategy could achieve. The oracle still trails the best baseline for all five models. For
+MantisV2 (the strongest FM, full data): \numOracleMantisFullMean{}
 \ci{\numOracleMantisFullCiLo}{\numOracleMantisFullCiHi}, winning \numOracleMantisFullWins{} of
-\numOracleMantisFullNdatasets{} datasets. If the gap were a tuning problem, the oracle should close it.
+\numOracleMantisFullNdatasets{} datasets. The gap is not a tuning problem.
 
-\textbf{Pretraining contribution varies sharply across models.}
+\textbf{3.\ Picking the best fine-tuned model per dataset does not help.}
+Selecting the best fine-tuned configuration per dataset (a generous post-hoc oracle across all models
+and settings) gives \numBestFmStatFullMean{}
+\ci{\numBestFmStatFullCiLo}{\numBestFmStatFullCiHi} against the better baseline with full data: not
+significant, and still no advantage. At five labels per class --- where foundation models are marketed
+hardest --- the gap is at least as large. Even with perfect model selection after the fact,
+fine-tuning does not win.
+
+\textbf{4.\ Why not? Pretraining helps some models, but not enough.}
 Comparing pretrained vs.\ random-weight linear probes (full data), the models split into two groups:
 \begin{itemize}
 \item \emph{Large pretraining gain:} Chronos-Bolt \numProbeRandChronosboltFullMean{}, MOMENT-large
   \numProbeRandMomentlargeFullMean{}, MOMENT-base \numProbeRandMomentbaseFullMean{} --- pretraining
-  clearly improves their representations, yet they still fall short of the baselines.
+  clearly improves their representations, yet fine-tuning these improved representations still falls
+  short of the baselines.
 \item \emph{Negligible pretraining gain:} MantisV2 \numProbeRandMantisFullMean{}
   ($p=\numProbeRandMantisFullP$), UniShape \numProbeRandUnishapeFullMean{}
   ($p=\numProbeRandUnishapeFullP$) --- their random-weight features are already among the strongest.
-  For these two, the architecture does the work, not the weights.
+  For these two, the architecture does the work, not the weights, so fine-tuning has little
+  pretrained knowledge to build on.
 \end{itemize}
 In both groups, a random transformer is a much weaker feature extractor than random convolutions
-(\numRandomProbeMinusMrhydraMean{} vs.\ MR-Hydra across models). Random convolutional features
-remain the stronger starting point.
+(\numRandomProbeMinusMrhydraMean{} vs.\ MR-Hydra across models). The convolutional inductive bias in
+ROCKET features remains the stronger starting point for classification --- fine-tuning a transformer
+does not compensate.
 
-\textbf{Cost.}
-Full fine-tuning: \numGpuHoursFull{} GPU-hours. The hyperparameter sweep: \numGpuHoursGrid{}.
-RocketPFN: \numGpuHoursRocketpfn{} GPU-hours. MR-Hydra: \numMrhydraCpuCoreHours{} CPU core-hours, no
-GPU at all.
+\textbf{5.\ Fine-tuning costs more and delivers less.}
+Full fine-tuning of all five models: \numGpuHoursFull{} GPU-hours. The hyperparameter sweep:
+\numGpuHoursGrid{} GPU-hours. The training-free alternatives: RocketPFN \numGpuHoursRocketpfn{}
+GPU-hours; MR-Hydra \numMrhydraCpuCoreHours{} CPU core-hours with no GPU at all. Fine-tuning is an
+order of magnitude more expensive than the method it fails to beat.
 
 \section{Contribution relative to concurrent work}
 Two concurrent studies apply the random-weight control to frozen foundation models (Isiacik \&
-Ifrim, 2026; Jain et al., 2026). We go further: fine-tuning (not only frozen evaluation), a
-from-scratch control, a low-label regime, the oracle tuning bound, and RocketPFN as a reference. The
+Ifrim, 2026; Jain et al., 2026). They ask whether pretraining helps frozen representations. We ask
+the harder question: does \emph{fine-tuning} --- the strongest adaptation practitioners actually use
+--- beat a strong training-free baseline? The answer is no, even with an oracle tuning bound, a
+best-of-all-models oracle, a from-scratch control, and both low-label and full-label regimes. The
 pretraining-gain decomposition by model is, as far as I can tell, new.
 
-The practical takeaway is narrow but concrete: a practitioner with labelled time series and a
-classification task should try a ROCKET-family method before investing in fine-tuning a foundation
-model.
+The practical takeaway: a practitioner with labelled time series and a classification task should
+reach for a ROCKET-family method first. Fine-tuning a foundation model costs more compute, requires
+more expertise, and on these 20 datasets does not deliver higher accuracy.
 
 \section{Limitations}
 \begin{itemize}
@@ -120,11 +143,21 @@ by hand. The MR-Hydra arm reproduces the upstream aeon classifier exactly. Code 
 packaged for release. A draft is ready for arXiv.
 
 
+\section{Proposed path}
+\begin{enumerate}
+\item \textbf{Now:} post to arXiv as a preprint. The story --- ``fine-tuning foundation models does
+  not beat training-free ROCKET classifiers, and here is a systematic escalation showing why'' --- is
+  timely given the field's current enthusiasm for foundation-model fine-tuning.
+\item \textbf{Next (TMLR):} a preregistered confirmatory study on the full UCR archive (optionally
+  UEA), using the official test splits and an equivalence margin fixed in advance, plus
+  MiniRocket/MultiRocket baselines. The exploratory data provides the effect sizes and variances
+  needed to power it.
+\end{enumerate}
+
 \section{Open questions for you}
 \begin{enumerate}[label=(\alph*)]
 \item What equivalence margin and dataset scope for the preregistration?
 \item Which additional models, if any? (e.g.\ TabPFN v3.5, TIGER, a larger Mantis corpus.)
-
 \end{enumerate}
 
 \end{document}
