@@ -50,11 +50,11 @@ support any confirmatory claim (held-out 30% of TRAIN only; official TEST untouc
   support-set draws at five per class).
 
 ## Compute/runtime budget
-- Hardware: CPU only, <= 36 cores. Expected well under 1 CPU core-hour total.
+- Hardware: CPU only, <= 36 cores. Reviewer measured ~7 CPU core-hours (ElectricDevices full-data cell 465 s at 12 threads); estimate corrected 2026-12-05.
 - Max runtime: 2 h wall clock. No GPU.
 
 ## Sanity checks
-- Reproduce a paper 1 number: on the datasets shared with paper 1 at n=5, MiniRocket mean accuracy
+- (Superseded 2026-12-05, orchestrator ruling: paper 1 code and tables are unavailable, so the check is run post-hoc: MiniRocket vs the frozen-probe arms should show frozen FMs below MiniRocket, consistent in sign with paper 1; and the arm must match aeon exactly, 36/36 cells.) Original: reproduce a paper 1 number: on the datasets shared with paper 1 at n=5, MiniRocket mean accuracy
   should be close to paper 1's per-dataset values (report the difference; a large gap is a bug flag,
   not a finding).
 - MiniRocket <= MR-Hydra on most datasets (MR-Hydra includes MultiRocket features).
