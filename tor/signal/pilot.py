@@ -10,6 +10,7 @@ import argparse
 import fcntl
 import json
 import os
+import sys
 import time
 import traceback
 from collections import Counter
@@ -50,8 +51,13 @@ HELDOUT_FRAC = 0.3
 # pilot id every other cell uses).  E4 is its own experiment and its own budget line.
 EXP_IDS = {"minirocket_ridge": "e4-minirocket-baseline"}
 DEFAULT_EXP_ID = "phase1-pilot"
+# Phase-1 pilot records: the agents that produced them.
 IMPL_MODEL = "opencode-go/gpt-6-luna"
 REVIEW_MODEL = "opencode-go/kimi-k3.1-pro"
+# E4 is built and reviewed by different agents than phase 1.  Every E4 line must carry these
+# slugs; the phase-1 pair above is rejected for E4 cells, because results.jsonl is append-only.
+E4_IMPL_MODEL = "opencode-go/deepseek-v4.1-flash#high"
+E4_REVIEW_MODEL = "opencode-go/mimo-v2.6-pro"
 PILOT_SPLIT_DIR = Path(__file__).resolve().parents[2] / "splits" / "pilot"
 RESULTS_PATH = Path(__file__).resolve().parents[2] / "experiments" / "results.jsonl"
 
@@ -418,16 +424,23 @@ def oom_retry_cells(runlog: Path) -> list[dict]:
 
 
 def append_result(rec: RunRecord, path: Path, exp_id: str | None = None,
-                  impl_model: str = IMPL_MODEL, review_model: str = REVIEW_MODEL) -> None:
+                  impl_model: str | None = None, review_model: str | None = None) -> None:
     """Append the compact project-level result line, serialized under an exclusive flock.
 
     The exp_id defaults to the phase-1 pilot id, except for arms that belong to their own
-    experiment (E4: `minirocket_ridge`).
+    experiment (E4: `minirocket_ridge`).  The agent slugs default per experiment: E4 lines
+    must never record the phase-1 agents.
     """
     status = rec.status if rec.status in ("ok", "oom", "error") else "error"
     notes = f"runlog run_id={rec.run_id}"
     if status != rec.status:
         notes += f"; original_status={rec.status}"
+    e4 = rec.config.get("arm") in EXP_IDS
+    impl_model = impl_model or (E4_IMPL_MODEL if e4 else IMPL_MODEL)
+    review_model = review_model or (E4_REVIEW_MODEL if e4 else REVIEW_MODEL)
+    if e4 and (impl_model in (IMPL_MODEL, "") or review_model in (REVIEW_MODEL, "")):
+        raise ValueError(f"E4 records require {E4_IMPL_MODEL} / {E4_REVIEW_MODEL}, "
+                         f"got {impl_model} / {review_model}")
     gpu = rec.cost.get("gpu_model")
     if gpu is None and rec.extra.get("device") not in (None, "cpu"):
         gpu = rec.extra.get("device")
@@ -489,10 +502,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--results", type=Path, default=RESULTS_PATH)
     ap.add_argument("--exp-id", default=None,
                     help="exp_id for the experiments/results.jsonl lines (default: by arm)")
-    ap.add_argument("--impl-model", default=IMPL_MODEL,
-                    help="implementing agent slug recorded in the results lines")
-    ap.add_argument("--review-model", default=REVIEW_MODEL,
-                    help="reviewing agent slug recorded in the results lines")
+    ap.add_argument("--impl-model", default=None,
+                    help="implementing agent slug recorded in the results lines (default: the "
+                         f"arm's experiment, {E4_IMPL_MODEL} for E4 cells, {IMPL_MODEL} otherwise)")
+    ap.add_argument("--review-model", default=None,
+                    help="reviewing agent slug recorded in the results lines (default: the "
+                         f"arm's experiment, {E4_REVIEW_MODEL} for E4 cells, {REVIEW_MODEL} otherwise)")
     args = ap.parse_args(argv)
 
     datasets = json.loads((PILOT_SPLIT_DIR / "datasets.json").read_text())["datasets"]
@@ -508,8 +523,39 @@ def main(argv: list[str] | None = None) -> int:
         if not cells:
             ap.error(f"--arms {args.arms} selects no planned cell")
 
+    # Attribution: an E4 line must never carry the phase-1 agents (or an empty slug).  Each
+    # line defaults to its own experiment's agents; explicit flags apply to every line, so
+    # they are only allowed when the plan is a single experiment.
+    e4 = any(cell["arm"] in EXP_IDS for cell in cells)
+    planned_arms = {cell["arm"] for cell in cells}
+    if (args.impl_model or args.review_model) and e4 and planned_arms - set(EXP_IDS):
+        ap.error("--impl-model/--review-model apply to every results line; run E4 alone "
+                 "(--arms minirocket_ridge) or omit them so each line gets its experiment's agents")
+    if e4:
+        for flag, value, phase1 in (("--impl-model", args.impl_model, IMPL_MODEL),
+                                    ("--review-model", args.review_model, REVIEW_MODEL)):
+            if value == phase1:
+                ap.error(f"{flag} {value} is the phase-1 agent; E4 cells "
+                         f"(minirocket_ridge) require {E4_IMPL_MODEL} / {E4_REVIEW_MODEL}")
+    impl_model, review_model = args.impl_model, args.review_model
+
     jobs = max(1, min(args.jobs, settings.max_gpus))
     threads = max(1, settings.max_cores // jobs)
+    if e4:
+        # Print the exact detached launch command, with the real slugs, so the reported one
+        # cannot drift from what actually runs.
+        arms = " ".join(args.arms) if args.arms else "minirocket_ridge"
+        print("final launch command (detached, PID in experiments/pids/):")
+        print(
+            f"cd {Path(__file__).resolve().parents[2]} && "
+            f"TOR_CACHE={settings.cache_dir} TOR_MAX_CORES={settings.max_cores} "
+            f"TOR_MAX_GPUS={settings.max_gpus} nohup {sys.executable} -m tor.signal.pilot "
+            f"--arms {arms} --jobs {jobs} --timeout {int(args.timeout)} "
+            f"--impl-model {impl_model or E4_IMPL_MODEL} "
+            f"--review-model {review_model or E4_REVIEW_MODEL} "
+            f"> experiments/logs/e4-minirocket.log 2>&1 & "
+            f"echo $! > experiments/pids/e4-minirocket.pid"
+        )
     gpu = isolated_runner(args.timeout, threads=threads, run_cfg=run_cell, kind="pilot")
     cpu = isolated_runner(args.timeout, device="cpu", threads=threads,
                           run_cfg=run_cell, kind="pilot")
@@ -521,8 +567,8 @@ def main(argv: list[str] | None = None) -> int:
         kind="pilot",
         post=split_ft_tabpfn,
         on_append=lambda rec: append_result(rec, args.results, exp_id=args.exp_id,
-                                           impl_model=args.impl_model,
-                                           review_model=args.review_model),
+                                           impl_model=impl_model,
+                                           review_model=review_model),
     )
     print(dict(Counter(rec.status for rec in records)))
     return 0

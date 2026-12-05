@@ -150,6 +150,13 @@ Known deviations and limits:
 - Reference definition unchanged: `best free` in `make_assets.py` stays
   `max(seed-mean RocketPFN, seed-mean MR-Hydra)`; MiniRocket enters the tables, ranks, ladder
   tests and equivalence/TOST block as its own arm, not into `best free`.
+- Compute: CPU only; ~7 CPU core-hours for all 120 cells (ElectricDevices full-data cell measured
+  465 s at 12 threads), i.e. roughly 10-15 min wall at `--jobs 3`, inside the 2 h per-cell cap; the
+  spec budget line was corrected 2026-12-05.
+- Attribution: `tor/signal/pilot.py` records the E4 agents
+  (`opencode-go/deepseek-v4.1-flash#high` implementer, `opencode-go/mimo-v2.6-pro` reviewer) for
+  `minirocket_ridge` lines and rejects the phase-1 pair, because `experiments/results.jsonl` is
+  append-only.
 
 ## 4. Bottom line for the paper sentence
 

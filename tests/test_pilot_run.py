@@ -356,6 +356,10 @@ def test_dry_run_selects_largest_fake_pool_without_real_runner(monkeypatch, tmp_
     assert len(seen) == 36
     assert {c["dataset"] for c in seen} == {"Large"}
     assert len(results.read_text().splitlines()) == 36
+    rows = [json.loads(line) for line in results.read_text().splitlines()]
+    by_arm = {(row["params"]["arm"], row["models"]["impl"]) for row in rows}
+    assert ("minirocket_ridge", "opencode-go/deepseek-v4.1-flash#high") in by_arm
+    assert ("full", "opencode-go/gpt-6-luna") in by_arm
 
 
 def test_arms_filter_narrows_the_planned_cells(monkeypatch, tmp_path):
@@ -388,9 +392,33 @@ def test_arms_filter_narrows_the_planned_cells(monkeypatch, tmp_path):
     assert {c["arm"] for c in seen} == {"minirocket_ridge"}
     assert {c["budget"] for c in seen} == {"per_class_5", "fraction_1.0"}
     assert len(seen) == 2
-    # E4 records carry their own project-level exp_id.
+    # E4 records carry their own project-level exp_id and their own agents, not phase-1's.
     rows = [json.loads(line) for line in results.read_text().splitlines()]
     assert {row["exp_id"] for row in rows} == {"e4-minirocket-baseline"}
+    assert {row["models"]["impl"] for row in rows} == {pilot.E4_IMPL_MODEL}
+    assert {row["models"]["review"] for row in rows} == {pilot.E4_REVIEW_MODEL}
+
+
+def test_e4_rejects_phase1_agent_slugs(monkeypatch, tmp_path):
+    from tor.config import Settings
+    from tor.signal import pilot
+
+    split_dir = tmp_path / "splits"
+    split_dir.mkdir()
+    (split_dir / "datasets.json").write_text(json.dumps({"datasets": ["Large"]}))
+    (split_dir / "Large.json").write_text(json.dumps({"pool": [0, 1, 2, 3], "heldout": [4]}))
+    monkeypatch.setattr(pilot, "PILOT_SPLIT_DIR", split_dir)
+    monkeypatch.setattr(pilot, "get_settings", lambda: Settings(
+        phase="0", cache_dir=tmp_path, repo_root=tmp_path,
+        runlog_path=tmp_path / "default.jsonl", max_gpus=1, max_cores=1,
+    ))
+    base = ["--dry-run", "--jobs", "1", "--arms", "minirocket_ridge",
+            "--runlog", str(tmp_path / "dry-runlog.jsonl"),
+            "--results", str(tmp_path / "results.jsonl")]
+    for flag, value in (("--impl-model", pilot.IMPL_MODEL), ("--review-model", pilot.REVIEW_MODEL)):
+        with pytest.raises(SystemExit) as exc:
+            pilot.main([*base, flag, value])
+        assert exc.value.code == 2
 
 
 def test_pilot_results_log_schema_and_status_mapping(tmp_path):
