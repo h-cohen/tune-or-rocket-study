@@ -24,10 +24,10 @@
    "note": "all paired differences exactly zero"
   }
  },
- "n_recorded_cells": 0,
- "mad_ours_recorded": null,
- "max_abs_diff_ours_recorded": null,
- "wilcoxon_p_ours_recorded": null,
+ "n_recorded_cells": 36,
+ "mad_ours_recorded": 0.0,
+ "max_abs_diff_ours_recorded": 0.0,
+ "wilcoxon_p_ours_recorded": 1.0,
  "pred_identical_cells": 36,
  "n_pred_cells": 36,
  "split_mismatch": 0,

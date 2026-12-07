@@ -16,42 +16,42 @@ Environment: Python 3.11.17, aeon 1.6.0, numpy 2.3.5, scikit-learn 1.9.0, scipy 
 
 | dataset | budget | seed | n_train | n_heldout | classes | ours | aeon | recorded | ours−aeon | ours−recorded |
 |---|---|---|---|---|---|---|---|---|---|---|
-| TwoLeadECG | per_class_5 | 0 | 10 | 7 | 2 | 1.0000 | 1.0000 | — | +0.0000 | — |
-| TwoLeadECG | per_class_5 | 1 | 10 | 7 | 2 | 1.0000 | 1.0000 | — | +0.0000 | — |
-| TwoLeadECG | per_class_5 | 2 | 10 | 7 | 2 | 1.0000 | 1.0000 | — | +0.0000 | — |
-| TwoLeadECG | fraction_1.0 | 0 | 16 | 7 | 2 | 1.0000 | 1.0000 | — | +0.0000 | — |
-| TwoLeadECG | fraction_1.0 | 1 | 16 | 7 | 2 | 1.0000 | 1.0000 | — | +0.0000 | — |
-| TwoLeadECG | fraction_1.0 | 2 | 16 | 7 | 2 | 1.0000 | 1.0000 | — | +0.0000 | — |
-| GunPoint | per_class_5 | 0 | 10 | 15 | 2 | 1.0000 | 1.0000 | — | +0.0000 | — |
-| GunPoint | per_class_5 | 1 | 10 | 15 | 2 | 1.0000 | 1.0000 | — | +0.0000 | — |
-| GunPoint | per_class_5 | 2 | 10 | 15 | 2 | 1.0000 | 1.0000 | — | +0.0000 | — |
-| GunPoint | fraction_1.0 | 0 | 35 | 15 | 2 | 1.0000 | 1.0000 | — | +0.0000 | — |
-| GunPoint | fraction_1.0 | 1 | 35 | 15 | 2 | 1.0000 | 1.0000 | — | +0.0000 | — |
-| GunPoint | fraction_1.0 | 2 | 35 | 15 | 2 | 1.0000 | 1.0000 | — | +0.0000 | — |
-| Car | per_class_5 | 0 | 20 | 18 | 4 | 0.8889 | 0.8889 | — | +0.0000 | — |
-| Car | per_class_5 | 1 | 20 | 18 | 4 | 0.9444 | 0.9444 | — | +0.0000 | — |
-| Car | per_class_5 | 2 | 20 | 18 | 4 | 0.9444 | 0.9444 | — | +0.0000 | — |
-| Car | fraction_1.0 | 0 | 42 | 18 | 4 | 0.9444 | 0.9444 | — | +0.0000 | — |
-| Car | fraction_1.0 | 1 | 42 | 18 | 4 | 0.9444 | 0.9444 | — | +0.0000 | — |
-| Car | fraction_1.0 | 2 | 42 | 18 | 4 | 0.9444 | 0.9444 | — | +0.0000 | — |
-| WormsTwoClass | per_class_5 | 0 | 10 | 55 | 2 | 0.6000 | 0.6000 | — | +0.0000 | — |
-| WormsTwoClass | per_class_5 | 1 | 10 | 55 | 2 | 0.7273 | 0.7273 | — | +0.0000 | — |
-| WormsTwoClass | per_class_5 | 2 | 10 | 55 | 2 | 0.6182 | 0.6182 | — | +0.0000 | — |
-| WormsTwoClass | fraction_1.0 | 0 | 126 | 55 | 2 | 0.7091 | 0.7091 | — | +0.0000 | — |
-| WormsTwoClass | fraction_1.0 | 1 | 126 | 55 | 2 | 0.7455 | 0.7455 | — | +0.0000 | — |
-| WormsTwoClass | fraction_1.0 | 2 | 126 | 55 | 2 | 0.7091 | 0.7091 | — | +0.0000 | — |
-| SemgHandGenderCh2 | per_class_5 | 0 | 10 | 90 | 2 | 0.6889 | 0.6889 | — | +0.0000 | — |
-| SemgHandGenderCh2 | per_class_5 | 1 | 10 | 90 | 2 | 0.6222 | 0.6222 | — | +0.0000 | — |
-| SemgHandGenderCh2 | per_class_5 | 2 | 10 | 90 | 2 | 0.5556 | 0.5556 | — | +0.0000 | — |
-| SemgHandGenderCh2 | fraction_1.0 | 0 | 210 | 90 | 2 | 0.8889 | 0.8889 | — | +0.0000 | — |
-| SemgHandGenderCh2 | fraction_1.0 | 1 | 210 | 90 | 2 | 0.9444 | 0.9444 | — | +0.0000 | — |
-| SemgHandGenderCh2 | fraction_1.0 | 2 | 210 | 90 | 2 | 0.9333 | 0.9333 | — | +0.0000 | — |
-| ScreenType | per_class_5 | 0 | 15 | 114 | 3 | 0.3070 | 0.3070 | — | +0.0000 | — |
-| ScreenType | per_class_5 | 1 | 15 | 114 | 3 | 0.5088 | 0.5088 | — | +0.0000 | — |
-| ScreenType | per_class_5 | 2 | 15 | 114 | 3 | 0.4474 | 0.4474 | — | +0.0000 | — |
-| ScreenType | fraction_1.0 | 0 | 261 | 114 | 3 | 0.6491 | 0.6491 | — | +0.0000 | — |
-| ScreenType | fraction_1.0 | 1 | 261 | 114 | 3 | 0.6491 | 0.6491 | — | +0.0000 | — |
-| ScreenType | fraction_1.0 | 2 | 261 | 114 | 3 | 0.6667 | 0.6667 | — | +0.0000 | — |
+| TwoLeadECG | per_class_5 | 0 | 10 | 7 | 2 | 1.0000 | 1.0000 | 1.0000 | +0.0000 | +0.0000 |
+| TwoLeadECG | per_class_5 | 1 | 10 | 7 | 2 | 1.0000 | 1.0000 | 1.0000 | +0.0000 | +0.0000 |
+| TwoLeadECG | per_class_5 | 2 | 10 | 7 | 2 | 1.0000 | 1.0000 | 1.0000 | +0.0000 | +0.0000 |
+| TwoLeadECG | fraction_1.0 | 0 | 16 | 7 | 2 | 1.0000 | 1.0000 | 1.0000 | +0.0000 | +0.0000 |
+| TwoLeadECG | fraction_1.0 | 1 | 16 | 7 | 2 | 1.0000 | 1.0000 | 1.0000 | +0.0000 | +0.0000 |
+| TwoLeadECG | fraction_1.0 | 2 | 16 | 7 | 2 | 1.0000 | 1.0000 | 1.0000 | +0.0000 | +0.0000 |
+| GunPoint | per_class_5 | 0 | 10 | 15 | 2 | 1.0000 | 1.0000 | 1.0000 | +0.0000 | +0.0000 |
+| GunPoint | per_class_5 | 1 | 10 | 15 | 2 | 1.0000 | 1.0000 | 1.0000 | +0.0000 | +0.0000 |
+| GunPoint | per_class_5 | 2 | 10 | 15 | 2 | 1.0000 | 1.0000 | 1.0000 | +0.0000 | +0.0000 |
+| GunPoint | fraction_1.0 | 0 | 35 | 15 | 2 | 1.0000 | 1.0000 | 1.0000 | +0.0000 | +0.0000 |
+| GunPoint | fraction_1.0 | 1 | 35 | 15 | 2 | 1.0000 | 1.0000 | 1.0000 | +0.0000 | +0.0000 |
+| GunPoint | fraction_1.0 | 2 | 35 | 15 | 2 | 1.0000 | 1.0000 | 1.0000 | +0.0000 | +0.0000 |
+| Car | per_class_5 | 0 | 20 | 18 | 4 | 0.8889 | 0.8889 | 0.8889 | +0.0000 | +0.0000 |
+| Car | per_class_5 | 1 | 20 | 18 | 4 | 0.9444 | 0.9444 | 0.9444 | +0.0000 | +0.0000 |
+| Car | per_class_5 | 2 | 20 | 18 | 4 | 0.9444 | 0.9444 | 0.9444 | +0.0000 | +0.0000 |
+| Car | fraction_1.0 | 0 | 42 | 18 | 4 | 0.9444 | 0.9444 | 0.9444 | +0.0000 | +0.0000 |
+| Car | fraction_1.0 | 1 | 42 | 18 | 4 | 0.9444 | 0.9444 | 0.9444 | +0.0000 | +0.0000 |
+| Car | fraction_1.0 | 2 | 42 | 18 | 4 | 0.9444 | 0.9444 | 0.9444 | +0.0000 | +0.0000 |
+| WormsTwoClass | per_class_5 | 0 | 10 | 55 | 2 | 0.6000 | 0.6000 | 0.6000 | +0.0000 | +0.0000 |
+| WormsTwoClass | per_class_5 | 1 | 10 | 55 | 2 | 0.7273 | 0.7273 | 0.7273 | +0.0000 | +0.0000 |
+| WormsTwoClass | per_class_5 | 2 | 10 | 55 | 2 | 0.6182 | 0.6182 | 0.6182 | +0.0000 | +0.0000 |
+| WormsTwoClass | fraction_1.0 | 0 | 126 | 55 | 2 | 0.7091 | 0.7091 | 0.7091 | +0.0000 | +0.0000 |
+| WormsTwoClass | fraction_1.0 | 1 | 126 | 55 | 2 | 0.7455 | 0.7455 | 0.7455 | +0.0000 | +0.0000 |
+| WormsTwoClass | fraction_1.0 | 2 | 126 | 55 | 2 | 0.7091 | 0.7091 | 0.7091 | +0.0000 | +0.0000 |
+| SemgHandGenderCh2 | per_class_5 | 0 | 10 | 90 | 2 | 0.6889 | 0.6889 | 0.6889 | +0.0000 | +0.0000 |
+| SemgHandGenderCh2 | per_class_5 | 1 | 10 | 90 | 2 | 0.6222 | 0.6222 | 0.6222 | +0.0000 | +0.0000 |
+| SemgHandGenderCh2 | per_class_5 | 2 | 10 | 90 | 2 | 0.5556 | 0.5556 | 0.5556 | +0.0000 | +0.0000 |
+| SemgHandGenderCh2 | fraction_1.0 | 0 | 210 | 90 | 2 | 0.8889 | 0.8889 | 0.8889 | +0.0000 | +0.0000 |
+| SemgHandGenderCh2 | fraction_1.0 | 1 | 210 | 90 | 2 | 0.9444 | 0.9444 | 0.9444 | +0.0000 | +0.0000 |
+| SemgHandGenderCh2 | fraction_1.0 | 2 | 210 | 90 | 2 | 0.9333 | 0.9333 | 0.9333 | +0.0000 | +0.0000 |
+| ScreenType | per_class_5 | 0 | 15 | 114 | 3 | 0.3070 | 0.3070 | 0.3070 | +0.0000 | +0.0000 |
+| ScreenType | per_class_5 | 1 | 15 | 114 | 3 | 0.5088 | 0.5088 | 0.5088 | +0.0000 | +0.0000 |
+| ScreenType | per_class_5 | 2 | 15 | 114 | 3 | 0.4474 | 0.4474 | 0.4474 | +0.0000 | +0.0000 |
+| ScreenType | fraction_1.0 | 0 | 261 | 114 | 3 | 0.6491 | 0.6491 | 0.6491 | +0.0000 | +0.0000 |
+| ScreenType | fraction_1.0 | 1 | 261 | 114 | 3 | 0.6491 | 0.6491 | 0.6491 | +0.0000 | +0.0000 |
+| ScreenType | fraction_1.0 | 2 | 261 | 114 | 3 | 0.6667 | 0.6667 | 0.6667 | +0.0000 | +0.0000 |
 
 Dataset groups: small = TwoLeadECG, GunPoint, Car; medium = WormsTwoClass, SemgHandGenderCh2, ScreenType (HandOutlines and ElectricDevices excluded as the two largest pilot datasets).
 
@@ -62,7 +62,7 @@ Dataset groups: small = TwoLeadECG, GunPoint, Car; medium = WormsTwoClass, SemgH
 | ours − aeon (all) | 36 | 0.000000 | 0.000000 | 0.000000 | 1.000000 | 1 |
 | ours − aeon, 5 per class | 18 | 0.000000 | 0.000000 | 0.000000 | 1.000000 | 1 |
 | ours − aeon, full data | 18 | 0.000000 | 0.000000 | 0.000000 | 1.000000 | 1 |
-| ours − recorded | 0 | — | — | — | n/a | n/a |
+| ours − recorded | 36 | 0.000000 | 0.000000 | 0.000000 | 1.000000 | 1 |
 
 Wilcoxon detail: ours vs aeon — all paired differences exactly zero (scipy `wilcoxon`, two-sided, no zero-method correction; all zero differences -> p = 1).
 
@@ -72,7 +72,7 @@ Identical predicted labels (ours vs aeon) on the held-out rows: 36/36 cells — 
 
 ## Verdict
 
-Mean absolute difference between our arm and upstream aeon is 0.000000 (mean signed difference +0.000000), maximum absolute difference 0.000000, paired Wilcoxon p = 1 (no recorded E4 cells exist yet); the two implementations are statistically and practically indistinguishable (|mean difference| < 0.005).
+Mean absolute difference between our arm and upstream aeon is 0.000000 (mean signed difference +0.000000), maximum absolute difference 0.000000, paired Wilcoxon p = 1, and the recorded paper-cell accuracies reproduce to 0.000000 max absolute difference; the two implementations are statistically and practically indistinguishable (|mean difference| < 0.005).
 
 ## Continuity with paper 1
 

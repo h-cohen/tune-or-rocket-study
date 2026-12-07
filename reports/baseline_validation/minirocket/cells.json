@@ -9,7 +9,7 @@
   "n_train_full": 23,
   "length": 82,
   "train_rows_equal_pool": false,
-  "wall_ours_s": 0.8,
+  "wall_ours_s": 0.89,
   "pred_ours": [
    1,
    0,
@@ -19,7 +19,7 @@
    0,
    1
   ],
-  "wall_aeon_s": 0.26,
+  "wall_aeon_s": 0.27,
   "pred_aeon": [
    1,
    0,
@@ -29,8 +29,8 @@
    0,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 1.0,
+  "recorded_run_id": "pilot-TwoLeadECG-per_class_5-minirocket_ridge-0-1796563021949",
   "acc": {
    "ours": 1.0,
    "aeon": 1.0
@@ -55,7 +55,7 @@
   "n_train_full": 23,
   "length": 82,
   "train_rows_equal_pool": false,
-  "wall_ours_s": 0.28,
+  "wall_ours_s": 0.33,
   "pred_ours": [
    1,
    0,
@@ -65,7 +65,7 @@
    0,
    1
   ],
-  "wall_aeon_s": 0.3,
+  "wall_aeon_s": 0.29,
   "pred_aeon": [
    1,
    0,
@@ -75,8 +75,8 @@
    0,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 1.0,
+  "recorded_run_id": "pilot-TwoLeadECG-per_class_5-minirocket_ridge-1-1796563024138",
   "acc": {
    "ours": 1.0,
    "aeon": 1.0
@@ -101,7 +101,7 @@
   "n_train_full": 23,
   "length": 82,
   "train_rows_equal_pool": false,
-  "wall_ours_s": 0.21,
+  "wall_ours_s": 0.29,
   "pred_ours": [
    1,
    0,
@@ -111,7 +111,7 @@
    0,
    1
   ],
-  "wall_aeon_s": 0.31,
+  "wall_aeon_s": 0.35,
   "pred_aeon": [
    1,
    0,
@@ -121,8 +121,8 @@
    0,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 1.0,
+  "recorded_run_id": "pilot-TwoLeadECG-per_class_5-minirocket_ridge-2-1796563037558",
   "acc": {
    "ours": 1.0,
    "aeon": 1.0
@@ -147,7 +147,7 @@
   "n_train_full": 23,
   "length": 82,
   "train_rows_equal_pool": true,
-  "wall_ours_s": 0.3,
+  "wall_ours_s": 0.35,
   "pred_ours": [
    1,
    0,
@@ -167,8 +167,8 @@
    0,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 1.0,
+  "recorded_run_id": "pilot-TwoLeadECG-fraction_1.0-minirocket_ridge-0-1796563040240",
   "acc": {
    "ours": 1.0,
    "aeon": 1.0
@@ -193,7 +193,7 @@
   "n_train_full": 23,
   "length": 82,
   "train_rows_equal_pool": true,
-  "wall_ours_s": 0.26,
+  "wall_ours_s": 0.42,
   "pred_ours": [
    1,
    0,
@@ -203,7 +203,7 @@
    0,
    1
   ],
-  "wall_aeon_s": 0.28,
+  "wall_aeon_s": 0.3,
   "pred_aeon": [
    1,
    0,
@@ -213,8 +213,8 @@
    0,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 1.0,
+  "recorded_run_id": "pilot-TwoLeadECG-fraction_1.0-minirocket_ridge-1-1796563042140",
   "acc": {
    "ours": 1.0,
    "aeon": 1.0
@@ -239,7 +239,7 @@
   "n_train_full": 23,
   "length": 82,
   "train_rows_equal_pool": true,
-  "wall_ours_s": 0.22,
+  "wall_ours_s": 0.38,
   "pred_ours": [
    1,
    0,
@@ -249,7 +249,7 @@
    0,
    1
   ],
-  "wall_aeon_s": 0.21,
+  "wall_aeon_s": 0.31,
   "pred_aeon": [
    1,
    0,
@@ -259,8 +259,8 @@
    0,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 1.0,
+  "recorded_run_id": "pilot-TwoLeadECG-fraction_1.0-minirocket_ridge-2-1796563055530",
   "acc": {
    "ours": 1.0,
    "aeon": 1.0
@@ -285,7 +285,7 @@
   "n_train_full": 50,
   "length": 150,
   "train_rows_equal_pool": false,
-  "wall_ours_s": 0.15,
+  "wall_ours_s": 0.41,
   "pred_ours": [
    0,
    1,
@@ -303,7 +303,7 @@
    0,
    1
   ],
-  "wall_aeon_s": 0.12,
+  "wall_aeon_s": 0.38,
   "pred_aeon": [
    0,
    1,
@@ -321,8 +321,8 @@
    0,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 1.0,
+  "recorded_run_id": "pilot-GunPoint-per_class_5-minirocket_ridge-0-1796563339056",
   "acc": {
    "ours": 1.0,
    "aeon": 1.0
@@ -355,7 +355,7 @@
   "n_train_full": 50,
   "length": 150,
   "train_rows_equal_pool": false,
-  "wall_ours_s": 0.26,
+  "wall_ours_s": 0.29,
   "pred_ours": [
    0,
    1,
@@ -373,7 +373,7 @@
    0,
    1
   ],
-  "wall_aeon_s": 0.2,
+  "wall_aeon_s": 0.35,
   "pred_aeon": [
    0,
    1,
@@ -391,8 +391,8 @@
    0,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 1.0,
+  "recorded_run_id": "pilot-GunPoint-per_class_5-minirocket_ridge-1-1796563345776",
   "acc": {
    "ours": 1.0,
    "aeon": 1.0
@@ -425,7 +425,7 @@
   "n_train_full": 50,
   "length": 150,
   "train_rows_equal_pool": false,
-  "wall_ours_s": 0.14,
+  "wall_ours_s": 0.43,
   "pred_ours": [
    0,
    1,
@@ -443,7 +443,7 @@
    0,
    1
   ],
-  "wall_aeon_s": 0.23,
+  "wall_aeon_s": 0.42,
   "pred_aeon": [
    0,
    1,
@@ -461,8 +461,8 @@
    0,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 1.0,
+  "recorded_run_id": "pilot-GunPoint-per_class_5-minirocket_ridge-2-1796563357563",
   "acc": {
    "ours": 1.0,
    "aeon": 1.0
@@ -495,7 +495,7 @@
   "n_train_full": 50,
   "length": 150,
   "train_rows_equal_pool": true,
-  "wall_ours_s": 0.25,
+  "wall_ours_s": 0.44,
   "pred_ours": [
    0,
    1,
@@ -513,7 +513,7 @@
    0,
    1
   ],
-  "wall_aeon_s": 0.32,
+  "wall_aeon_s": 0.5,
   "pred_aeon": [
    0,
    1,
@@ -531,8 +531,8 @@
    0,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 1.0,
+  "recorded_run_id": "pilot-GunPoint-fraction_1.0-minirocket_ridge-0-1796563358542",
   "acc": {
    "ours": 1.0,
    "aeon": 1.0
@@ -565,7 +565,77 @@
   "n_train_full": 50,
   "length": 150,
   "train_rows_equal_pool": true,
-  "wall_ours_s": 0.3,
+  "wall_ours_s": 0.39,
+  "pred_ours": [
+   0,
+   1,
+   1,
+   0,
+   0,
+   1,
+   1,
+   0,
+   0,
+   1,
+   0,
+   1,
+   1,
+   0,
+   1
+  ],
+  "wall_aeon_s": 0.42,
+  "pred_aeon": [
+   0,
+   1,
+   1,
+   0,
+   0,
+   1,
+   1,
+   0,
+   0,
+   1,
+   0,
+   1,
+   1,
+   0,
+   1
+  ],
+  "recorded": 1.0,
+  "recorded_run_id": "pilot-GunPoint-fraction_1.0-minirocket_ridge-1-1796563363001",
+  "acc": {
+   "ours": 1.0,
+   "aeon": 1.0
+  },
+  "yho": [
+   0,
+   1,
+   1,
+   0,
+   0,
+   1,
+   1,
+   0,
+   0,
+   1,
+   0,
+   1,
+   1,
+   0,
+   1
+  ]
+ },
+ {
+  "dataset": "GunPoint",
+  "budget": "fraction_1.0",
+  "seed": 2,
+  "n_train": 35,
+  "n_heldout": 15,
+  "n_classes": 2,
+  "n_train_full": 50,
+  "length": 150,
+  "train_rows_equal_pool": true,
+  "wall_ours_s": 0.34,
   "pred_ours": [
    0,
    1,
@@ -601,78 +671,8 @@
    0,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
-  "acc": {
-   "ours": 1.0,
-   "aeon": 1.0
-  },
-  "yho": [
-   0,
-   1,
-   1,
-   0,
-   0,
-   1,
-   1,
-   0,
-   0,
-   1,
-   0,
-   1,
-   1,
-   0,
-   1
-  ]
- },
- {
-  "dataset": "GunPoint",
-  "budget": "fraction_1.0",
-  "seed": 2,
-  "n_train": 35,
-  "n_heldout": 15,
-  "n_classes": 2,
-  "n_train_full": 50,
-  "length": 150,
-  "train_rows_equal_pool": true,
-  "wall_ours_s": 0.31,
-  "pred_ours": [
-   0,
-   1,
-   1,
-   0,
-   0,
-   1,
-   1,
-   0,
-   0,
-   1,
-   0,
-   1,
-   1,
-   0,
-   1
-  ],
-  "wall_aeon_s": 0.28,
-  "pred_aeon": [
-   0,
-   1,
-   1,
-   0,
-   0,
-   1,
-   1,
-   0,
-   0,
-   1,
-   0,
-   1,
-   1,
-   0,
-   1
-  ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 1.0,
+  "recorded_run_id": "pilot-GunPoint-fraction_1.0-minirocket_ridge-2-1796563375664",
   "acc": {
    "ours": 1.0,
    "aeon": 1.0
@@ -705,7 +705,7 @@
   "n_train_full": 60,
   "length": 577,
   "train_rows_equal_pool": false,
-  "wall_ours_s": 0.37,
+  "wall_ours_s": 0.41,
   "pred_ours": [
    1,
    3,
@@ -726,7 +726,7 @@
    3,
    2
   ],
-  "wall_aeon_s": 0.43,
+  "wall_aeon_s": 0.52,
   "pred_aeon": [
    1,
    3,
@@ -747,8 +747,8 @@
    3,
    2
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 0.8888888888888888,
+  "recorded_run_id": "pilot-Car-per_class_5-minirocket_ridge-0-1796562052967",
   "acc": {
    "ours": 0.8888888888888888,
    "aeon": 0.8888888888888888
@@ -784,244 +784,7 @@
   "n_train_full": 60,
   "length": 577,
   "train_rows_equal_pool": false,
-  "wall_ours_s": 0.44,
-  "pred_ours": [
-   1,
-   3,
-   3,
-   0,
-   1,
-   3,
-   0,
-   3,
-   0,
-   1,
-   1,
-   2,
-   1,
-   0,
-   0,
-   3,
-   3,
-   2
-  ],
-  "wall_aeon_s": 0.41,
-  "pred_aeon": [
-   1,
-   3,
-   3,
-   0,
-   1,
-   3,
-   0,
-   3,
-   0,
-   1,
-   1,
-   2,
-   1,
-   0,
-   0,
-   3,
-   3,
-   2
-  ],
-  "recorded": null,
-  "recorded_run_id": null,
-  "acc": {
-   "ours": 0.9444444444444444,
-   "aeon": 0.9444444444444444
-  },
-  "yho": [
-   1,
-   3,
-   3,
-   0,
-   1,
-   3,
-   0,
-   2,
-   0,
-   1,
-   1,
-   2,
-   1,
-   0,
-   0,
-   3,
-   3,
-   2
-  ]
- },
- {
-  "dataset": "Car",
-  "budget": "per_class_5",
-  "seed": 2,
-  "n_train": 20,
-  "n_heldout": 18,
-  "n_classes": 4,
-  "n_train_full": 60,
-  "length": 577,
-  "train_rows_equal_pool": false,
-  "wall_ours_s": 0.48,
-  "pred_ours": [
-   1,
-   3,
-   3,
-   0,
-   1,
-   3,
-   0,
-   2,
-   0,
-   1,
-   1,
-   2,
-   1,
-   0,
-   0,
-   3,
-   2,
-   2
-  ],
-  "wall_aeon_s": 0.52,
-  "pred_aeon": [
-   1,
-   3,
-   3,
-   0,
-   1,
-   3,
-   0,
-   2,
-   0,
-   1,
-   1,
-   2,
-   1,
-   0,
-   0,
-   3,
-   2,
-   2
-  ],
-  "recorded": null,
-  "recorded_run_id": null,
-  "acc": {
-   "ours": 0.9444444444444444,
-   "aeon": 0.9444444444444444
-  },
-  "yho": [
-   1,
-   3,
-   3,
-   0,
-   1,
-   3,
-   0,
-   2,
-   0,
-   1,
-   1,
-   2,
-   1,
-   0,
-   0,
-   3,
-   3,
-   2
-  ]
- },
- {
-  "dataset": "Car",
-  "budget": "fraction_1.0",
-  "seed": 0,
-  "n_train": 42,
-  "n_heldout": 18,
-  "n_classes": 4,
-  "n_train_full": 60,
-  "length": 577,
-  "train_rows_equal_pool": true,
-  "wall_ours_s": 0.54,
-  "pred_ours": [
-   1,
-   3,
-   3,
-   0,
-   1,
-   3,
-   0,
-   3,
-   0,
-   1,
-   1,
-   2,
-   1,
-   0,
-   0,
-   3,
-   3,
-   2
-  ],
-  "wall_aeon_s": 0.53,
-  "pred_aeon": [
-   1,
-   3,
-   3,
-   0,
-   1,
-   3,
-   0,
-   3,
-   0,
-   1,
-   1,
-   2,
-   1,
-   0,
-   0,
-   3,
-   3,
-   2
-  ],
-  "recorded": null,
-  "recorded_run_id": null,
-  "acc": {
-   "ours": 0.9444444444444444,
-   "aeon": 0.9444444444444444
-  },
-  "yho": [
-   1,
-   3,
-   3,
-   0,
-   1,
-   3,
-   0,
-   2,
-   0,
-   1,
-   1,
-   2,
-   1,
-   0,
-   0,
-   3,
-   3,
-   2
-  ]
- },
- {
-  "dataset": "Car",
-  "budget": "fraction_1.0",
-  "seed": 1,
-  "n_train": 42,
-  "n_heldout": 18,
-  "n_classes": 4,
-  "n_train_full": 60,
-  "length": 577,
-  "train_rows_equal_pool": true,
-  "wall_ours_s": 0.45,
+  "wall_ours_s": 0.47,
   "pred_ours": [
    1,
    3,
@@ -1063,8 +826,245 @@
    3,
    2
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 0.9444444444444444,
+  "recorded_run_id": "pilot-Car-per_class_5-minirocket_ridge-1-1796562052896",
+  "acc": {
+   "ours": 0.9444444444444444,
+   "aeon": 0.9444444444444444
+  },
+  "yho": [
+   1,
+   3,
+   3,
+   0,
+   1,
+   3,
+   0,
+   2,
+   0,
+   1,
+   1,
+   2,
+   1,
+   0,
+   0,
+   3,
+   3,
+   2
+  ]
+ },
+ {
+  "dataset": "Car",
+  "budget": "per_class_5",
+  "seed": 2,
+  "n_train": 20,
+  "n_heldout": 18,
+  "n_classes": 4,
+  "n_train_full": 60,
+  "length": 577,
+  "train_rows_equal_pool": false,
+  "wall_ours_s": 0.61,
+  "pred_ours": [
+   1,
+   3,
+   3,
+   0,
+   1,
+   3,
+   0,
+   2,
+   0,
+   1,
+   1,
+   2,
+   1,
+   0,
+   0,
+   3,
+   2,
+   2
+  ],
+  "wall_aeon_s": 0.59,
+  "pred_aeon": [
+   1,
+   3,
+   3,
+   0,
+   1,
+   3,
+   0,
+   2,
+   0,
+   1,
+   1,
+   2,
+   1,
+   0,
+   0,
+   3,
+   2,
+   2
+  ],
+  "recorded": 0.9444444444444444,
+  "recorded_run_id": "pilot-Car-per_class_5-minirocket_ridge-2-1796562052338",
+  "acc": {
+   "ours": 0.9444444444444444,
+   "aeon": 0.9444444444444444
+  },
+  "yho": [
+   1,
+   3,
+   3,
+   0,
+   1,
+   3,
+   0,
+   2,
+   0,
+   1,
+   1,
+   2,
+   1,
+   0,
+   0,
+   3,
+   3,
+   2
+  ]
+ },
+ {
+  "dataset": "Car",
+  "budget": "fraction_1.0",
+  "seed": 0,
+  "n_train": 42,
+  "n_heldout": 18,
+  "n_classes": 4,
+  "n_train_full": 60,
+  "length": 577,
+  "train_rows_equal_pool": true,
+  "wall_ours_s": 0.61,
+  "pred_ours": [
+   1,
+   3,
+   3,
+   0,
+   1,
+   3,
+   0,
+   3,
+   0,
+   1,
+   1,
+   2,
+   1,
+   0,
+   0,
+   3,
+   3,
+   2
+  ],
+  "wall_aeon_s": 0.64,
+  "pred_aeon": [
+   1,
+   3,
+   3,
+   0,
+   1,
+   3,
+   0,
+   3,
+   0,
+   1,
+   1,
+   2,
+   1,
+   0,
+   0,
+   3,
+   3,
+   2
+  ],
+  "recorded": 0.9444444444444444,
+  "recorded_run_id": "pilot-Car-fraction_1.0-minirocket_ridge-0-1796562065073",
+  "acc": {
+   "ours": 0.9444444444444444,
+   "aeon": 0.9444444444444444
+  },
+  "yho": [
+   1,
+   3,
+   3,
+   0,
+   1,
+   3,
+   0,
+   2,
+   0,
+   1,
+   1,
+   2,
+   1,
+   0,
+   0,
+   3,
+   3,
+   2
+  ]
+ },
+ {
+  "dataset": "Car",
+  "budget": "fraction_1.0",
+  "seed": 1,
+  "n_train": 42,
+  "n_heldout": 18,
+  "n_classes": 4,
+  "n_train_full": 60,
+  "length": 577,
+  "train_rows_equal_pool": true,
+  "wall_ours_s": 0.46,
+  "pred_ours": [
+   1,
+   3,
+   3,
+   0,
+   1,
+   3,
+   0,
+   3,
+   0,
+   1,
+   1,
+   2,
+   1,
+   0,
+   0,
+   3,
+   3,
+   2
+  ],
+  "wall_aeon_s": 0.53,
+  "pred_aeon": [
+   1,
+   3,
+   3,
+   0,
+   1,
+   3,
+   0,
+   3,
+   0,
+   1,
+   1,
+   2,
+   1,
+   0,
+   0,
+   3,
+   3,
+   2
+  ],
+  "recorded": 0.9444444444444444,
+  "recorded_run_id": "pilot-Car-fraction_1.0-minirocket_ridge-1-1796562065077",
   "acc": {
    "ours": 0.9444444444444444,
    "aeon": 0.9444444444444444
@@ -1100,7 +1100,7 @@
   "n_train_full": 60,
   "length": 577,
   "train_rows_equal_pool": true,
-  "wall_ours_s": 0.42,
+  "wall_ours_s": 0.49,
   "pred_ours": [
    1,
    3,
@@ -1121,7 +1121,7 @@
    3,
    2
   ],
-  "wall_aeon_s": 0.43,
+  "wall_aeon_s": 0.53,
   "pred_aeon": [
    1,
    3,
@@ -1142,8 +1142,8 @@
    3,
    2
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 0.9444444444444444,
+  "recorded_run_id": "pilot-Car-fraction_1.0-minirocket_ridge-2-1796562065343",
   "acc": {
    "ours": 0.9444444444444444,
    "aeon": 0.9444444444444444
@@ -1179,7 +1179,7 @@
   "n_train_full": 181,
   "length": 900,
   "train_rows_equal_pool": false,
-  "wall_ours_s": 0.5,
+  "wall_ours_s": 0.71,
   "pred_ours": [
    1,
    0,
@@ -1237,7 +1237,7 @@
    0,
    1
   ],
-  "wall_aeon_s": 0.6,
+  "wall_aeon_s": 0.64,
   "pred_aeon": [
    1,
    0,
@@ -1295,8 +1295,8 @@
    0,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 0.6,
+  "recorded_run_id": "pilot-WormsTwoClass-per_class_5-minirocket_ridge-0-1796563489536",
   "acc": {
    "ours": 0.6,
    "aeon": 0.6
@@ -1369,7 +1369,7 @@
   "n_train_full": 181,
   "length": 900,
   "train_rows_equal_pool": false,
-  "wall_ours_s": 0.56,
+  "wall_ours_s": 0.52,
   "pred_ours": [
    1,
    1,
@@ -1427,7 +1427,7 @@
    1,
    1
   ],
-  "wall_aeon_s": 0.53,
+  "wall_aeon_s": 0.56,
   "pred_aeon": [
    1,
    1,
@@ -1485,8 +1485,8 @@
    1,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 0.7272727272727273,
+  "recorded_run_id": "pilot-WormsTwoClass-per_class_5-minirocket_ridge-1-1796563485328",
   "acc": {
    "ours": 0.7272727272727273,
    "aeon": 0.7272727272727273
@@ -1559,7 +1559,7 @@
   "n_train_full": 181,
   "length": 900,
   "train_rows_equal_pool": false,
-  "wall_ours_s": 0.56,
+  "wall_ours_s": 0.61,
   "pred_ours": [
    1,
    1,
@@ -1617,7 +1617,7 @@
    0,
    1
   ],
-  "wall_aeon_s": 0.63,
+  "wall_aeon_s": 0.55,
   "pred_aeon": [
    1,
    1,
@@ -1675,8 +1675,8 @@
    0,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 0.6181818181818182,
+  "recorded_run_id": "pilot-WormsTwoClass-per_class_5-minirocket_ridge-2-1796563505767",
   "acc": {
    "ours": 0.6181818181818182,
    "aeon": 0.6181818181818182
@@ -1749,7 +1749,7 @@
   "n_train_full": 181,
   "length": 900,
   "train_rows_equal_pool": true,
-  "wall_ours_s": 1.74,
+  "wall_ours_s": 1.85,
   "pred_ours": [
    1,
    1,
@@ -1807,7 +1807,7 @@
    0,
    1
   ],
-  "wall_aeon_s": 1.96,
+  "wall_aeon_s": 1.92,
   "pred_aeon": [
    1,
    1,
@@ -1865,8 +1865,8 @@
    0,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 0.7090909090909091,
+  "recorded_run_id": "pilot-WormsTwoClass-fraction_1.0-minirocket_ridge-0-1796563506057",
   "acc": {
    "ours": 0.7090909090909091,
    "aeon": 0.7090909090909091
@@ -1997,7 +1997,7 @@
    0,
    1
   ],
-  "wall_aeon_s": 3.06,
+  "wall_aeon_s": 1.73,
   "pred_aeon": [
    1,
    1,
@@ -2055,8 +2055,8 @@
    0,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 0.7454545454545455,
+  "recorded_run_id": "pilot-WormsTwoClass-fraction_1.0-minirocket_ridge-1-1796563508479",
   "acc": {
    "ours": 0.7454545454545455,
    "aeon": 0.7454545454545455
@@ -2129,7 +2129,7 @@
   "n_train_full": 181,
   "length": 900,
   "train_rows_equal_pool": true,
-  "wall_ours_s": 1.62,
+  "wall_ours_s": 1.9,
   "pred_ours": [
    1,
    1,
@@ -2187,7 +2187,7 @@
    0,
    1
   ],
-  "wall_aeon_s": 2.71,
+  "wall_aeon_s": 1.78,
   "pred_aeon": [
    1,
    1,
@@ -2245,8 +2245,8 @@
    0,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 0.7090909090909091,
+  "recorded_run_id": "pilot-WormsTwoClass-fraction_1.0-minirocket_ridge-2-1796563526693",
   "acc": {
    "ours": 0.7090909090909091,
    "aeon": 0.7090909090909091
@@ -2319,7 +2319,7 @@
   "n_train_full": 300,
   "length": 1500,
   "train_rows_equal_pool": false,
-  "wall_ours_s": 0.73,
+  "wall_ours_s": 0.85,
   "pred_ours": [
    1,
    1,
@@ -2412,7 +2412,7 @@
    1,
    1
   ],
-  "wall_aeon_s": 0.88,
+  "wall_aeon_s": 0.74,
   "pred_aeon": [
    1,
    1,
@@ -2505,8 +2505,8 @@
    1,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 0.6888888888888889,
+  "recorded_run_id": "pilot-SemgHandGenderCh2-per_class_5-minirocket_ridge-0-1796562761294",
   "acc": {
    "ours": 0.6888888888888889,
    "aeon": 0.6888888888888889
@@ -2614,7 +2614,7 @@
   "n_train_full": 300,
   "length": 1500,
   "train_rows_equal_pool": false,
-  "wall_ours_s": 0.63,
+  "wall_ours_s": 0.71,
   "pred_ours": [
    1,
    0,
@@ -2707,7 +2707,7 @@
    1,
    1
   ],
-  "wall_aeon_s": 0.78,
+  "wall_aeon_s": 0.97,
   "pred_aeon": [
    1,
    0,
@@ -2800,8 +2800,8 @@
    1,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 0.6222222222222222,
+  "recorded_run_id": "pilot-SemgHandGenderCh2-per_class_5-minirocket_ridge-1-1796562765518",
   "acc": {
    "ours": 0.6222222222222222,
    "aeon": 0.6222222222222222
@@ -2909,7 +2909,7 @@
   "n_train_full": 300,
   "length": 1500,
   "train_rows_equal_pool": false,
-  "wall_ours_s": 0.78,
+  "wall_ours_s": 1.02,
   "pred_ours": [
    0,
    0,
@@ -3002,7 +3002,7 @@
    0,
    0
   ],
-  "wall_aeon_s": 1.01,
+  "wall_aeon_s": 1.1,
   "pred_aeon": [
    0,
    0,
@@ -3095,8 +3095,8 @@
    0,
    0
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 0.5555555555555556,
+  "recorded_run_id": "pilot-SemgHandGenderCh2-per_class_5-minirocket_ridge-2-1796562772622",
   "acc": {
    "ours": 0.5555555555555556,
    "aeon": 0.5555555555555556
@@ -3204,7 +3204,7 @@
   "n_train_full": 300,
   "length": 1500,
   "train_rows_equal_pool": true,
-  "wall_ours_s": 3.24,
+  "wall_ours_s": 3.22,
   "pred_ours": [
    0,
    0,
@@ -3297,7 +3297,7 @@
    1,
    1
   ],
-  "wall_aeon_s": 3.72,
+  "wall_aeon_s": 3.52,
   "pred_aeon": [
    0,
    0,
@@ -3390,8 +3390,8 @@
    1,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 0.8888888888888888,
+  "recorded_run_id": "pilot-SemgHandGenderCh2-fraction_1.0-minirocket_ridge-0-1796562774584",
   "acc": {
    "ours": 0.8888888888888888,
    "aeon": 0.8888888888888888
@@ -3499,7 +3499,7 @@
   "n_train_full": 300,
   "length": 1500,
   "train_rows_equal_pool": true,
-  "wall_ours_s": 3.94,
+  "wall_ours_s": 3.27,
   "pred_ours": [
    0,
    0,
@@ -3592,7 +3592,7 @@
    1,
    1
   ],
-  "wall_aeon_s": 4.75,
+  "wall_aeon_s": 3.26,
   "pred_aeon": [
    0,
    0,
@@ -3685,8 +3685,8 @@
    1,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 0.9444444444444444,
+  "recorded_run_id": "pilot-SemgHandGenderCh2-fraction_1.0-minirocket_ridge-1-1796562777079",
   "acc": {
    "ours": 0.9444444444444444,
    "aeon": 0.9444444444444444
@@ -3794,7 +3794,7 @@
   "n_train_full": 300,
   "length": 1500,
   "train_rows_equal_pool": true,
-  "wall_ours_s": 3.75,
+  "wall_ours_s": 3.25,
   "pred_ours": [
    0,
    0,
@@ -3887,7 +3887,7 @@
    1,
    1
   ],
-  "wall_aeon_s": 4.2,
+  "wall_aeon_s": 3.19,
   "pred_aeon": [
    0,
    0,
@@ -3980,8 +3980,8 @@
    1,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 0.9333333333333333,
+  "recorded_run_id": "pilot-SemgHandGenderCh2-fraction_1.0-minirocket_ridge-2-1796562785462",
   "acc": {
    "ours": 0.9333333333333333,
    "aeon": 0.9333333333333333
@@ -4089,7 +4089,7 @@
   "n_train_full": 375,
   "length": 720,
   "train_rows_equal_pool": false,
-  "wall_ours_s": 0.5,
+  "wall_ours_s": 0.53,
   "pred_ours": [
    2,
    2,
@@ -4206,7 +4206,7 @@
    1,
    0
   ],
-  "wall_aeon_s": 0.53,
+  "wall_aeon_s": 0.65,
   "pred_aeon": [
    2,
    2,
@@ -4323,8 +4323,8 @@
    1,
    0
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 0.30701754385964913,
+  "recorded_run_id": "pilot-ScreenType-per_class_5-minirocket_ridge-0-1796563092263",
   "acc": {
    "ours": 0.30701754385964913,
    "aeon": 0.30701754385964913
@@ -4456,7 +4456,7 @@
   "n_train_full": 375,
   "length": 720,
   "train_rows_equal_pool": false,
-  "wall_ours_s": 0.47,
+  "wall_ours_s": 0.7,
   "pred_ours": [
    2,
    2,
@@ -4573,7 +4573,7 @@
    1,
    1
   ],
-  "wall_aeon_s": 0.63,
+  "wall_aeon_s": 0.58,
   "pred_aeon": [
    2,
    2,
@@ -4690,8 +4690,8 @@
    1,
    1
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 0.5087719298245614,
+  "recorded_run_id": "pilot-ScreenType-per_class_5-minirocket_ridge-1-1796563098131",
   "acc": {
    "ours": 0.5087719298245614,
    "aeon": 0.5087719298245614
@@ -4823,7 +4823,7 @@
   "n_train_full": 375,
   "length": 720,
   "train_rows_equal_pool": false,
-  "wall_ours_s": 0.62,
+  "wall_ours_s": 0.59,
   "pred_ours": [
    2,
    2,
@@ -4940,7 +4940,7 @@
    2,
    2
   ],
-  "wall_aeon_s": 0.7,
+  "wall_aeon_s": 0.62,
   "pred_aeon": [
    2,
    2,
@@ -5057,8 +5057,8 @@
    2,
    2
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 0.4473684210526316,
+  "recorded_run_id": "pilot-ScreenType-per_class_5-minirocket_ridge-2-1796563109674",
   "acc": {
    "ours": 0.4473684210526316,
    "aeon": 0.4473684210526316
@@ -5190,7 +5190,7 @@
   "n_train_full": 375,
   "length": 720,
   "train_rows_equal_pool": true,
-  "wall_ours_s": 5.97,
+  "wall_ours_s": 4.73,
   "pred_ours": [
    2,
    0,
@@ -5307,7 +5307,7 @@
    0,
    2
   ],
-  "wall_aeon_s": 5.05,
+  "wall_aeon_s": 5.3,
   "pred_aeon": [
    2,
    0,
@@ -5424,8 +5424,8 @@
    0,
    2
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 0.6491228070175439,
+  "recorded_run_id": "pilot-ScreenType-fraction_1.0-minirocket_ridge-0-1796563112502",
   "acc": {
    "ours": 0.6491228070175439,
    "aeon": 0.6491228070175439
@@ -5557,7 +5557,7 @@
   "n_train_full": 375,
   "length": 720,
   "train_rows_equal_pool": true,
-  "wall_ours_s": 7.87,
+  "wall_ours_s": 5.3,
   "pred_ours": [
    2,
    0,
@@ -5674,7 +5674,7 @@
    0,
    0
   ],
-  "wall_aeon_s": 4.29,
+  "wall_aeon_s": 5.06,
   "pred_aeon": [
    2,
    0,
@@ -5791,8 +5791,8 @@
    0,
    0
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 0.6491228070175439,
+  "recorded_run_id": "pilot-ScreenType-fraction_1.0-minirocket_ridge-1-1796563115700",
   "acc": {
    "ours": 0.6491228070175439,
    "aeon": 0.6491228070175439
@@ -5924,7 +5924,7 @@
   "n_train_full": 375,
   "length": 720,
   "train_rows_equal_pool": true,
-  "wall_ours_s": 6.64,
+  "wall_ours_s": 5.27,
   "pred_ours": [
    2,
    0,
@@ -6041,7 +6041,7 @@
    0,
    2
   ],
-  "wall_aeon_s": 5.74,
+  "wall_aeon_s": 5.28,
   "pred_aeon": [
    2,
    0,
@@ -6158,8 +6158,8 @@
    0,
    2
   ],
-  "recorded": null,
-  "recorded_run_id": null,
+  "recorded": 0.6666666666666666,
+  "recorded_run_id": "pilot-ScreenType-fraction_1.0-minirocket_ridge-2-1796563131605",
   "acc": {
    "ours": 0.6666666666666666,
    "aeon": 0.6666666666666666
