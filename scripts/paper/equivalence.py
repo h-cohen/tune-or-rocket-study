@@ -21,6 +21,8 @@ Comparisons (families, Holm applied inside each family at each margin):
     probe_gain   MantisV2 and UniShape pretrained probe minus random probe, full data
     ladder       ROCKET ladder (E4): MiniRocket + ridge minus MR-Hydra and minus RocketPFN,
                  MR-Hydra minus RocketPFN, both budgets (present once those cells exist)
+    fm_minirocket each model's full fine-tune minus MiniRocket + ridge, both budgets (E4;
+                 present once the MiniRocket arm has cells)
 
 For every comparison and every margin delta in {0.01, 0.02, 0.03} two paired TOST versions are
 reported:
@@ -76,7 +78,7 @@ DEFAULT_OUT = Path("reports/equivalence")
 
 FULL = "fraction_1.0"
 
-FAMILIES = ("parity", "mantis_full", "probe_gain", "ladder")
+FAMILIES = ("parity", "mantis_full", "probe_gain", "ladder", "fm_minirocket")
 
 CSV_COLUMNS = [
     "family", "comparison", "key", "budget", "n_datasets",
@@ -160,6 +162,23 @@ def comparison_rows(cells: pd.DataFrame) -> list[dict]:
                     "key": f"ladder_{left}_{right}_{budget}",
                     "budget": budget,
                     "label": (f"{ma.REF_LABEL[left]} $-$ {ma.REF_LABEL[right]} "
+                              f"({ma.BUDGET_LABEL[budget]})"),
+                    "series": series,
+                })
+    # FM full fine-tune vs MiniRocket + ridge (E4): five models x two budgets, the same
+    # seed-mean pairing as the ladder pairs.  Joins with the ladder, only once E4 has cells.
+    if has_minirocket:
+        for model in ma.ALL_MODELS:
+            for budget in ma.BUDGETS:
+                series = ma.arm_reference_deltas(cells, "full", model, budget,
+                                                 "minirocket_ridge").sort_index()
+                if series.empty:
+                    continue
+                rows.append({
+                    "family": "fm_minirocket",
+                    "key": f"fm_minirocket_{model}_{budget}",
+                    "budget": budget,
+                    "label": (f"{ma.MODEL_LABEL[model]} full $-$ MiniRocket "
                               f"({ma.BUDGET_LABEL[budget]})"),
                     "series": series,
                 })
@@ -436,13 +455,18 @@ def render_markdown(frame: pd.DataFrame, counts: dict) -> str:
             f"{row['mde_t']:.3f}", f"{row['mde_signed_rank']:.3f}",
         ]) + " |")
 
+    family_sizes = (frame.drop_duplicates("key").groupby("family", observed=True).size()
+                    if not frame.empty else pd.Series(dtype=int))
+    family_text = (", ".join(f"{family} {count}" for family, count in family_sizes.items())
+                   or "no family")
     lines += [
         "",
         "## TOST at three margins",
         "",
         "`equivalent` = Holm-adjusted TOST p < 0.05; `not equivalent` = the 90% CI lies entirely "
-        "outside [-delta, +delta]; `inconclusive` = neither. Holm is applied across the two "
-        "comparisons of a family at each margin, separately for each test version. The outside-"
+        "outside [-delta, +delta]; `inconclusive` = neither. Holm is applied across the "
+        "comparisons of one family at each margin, separately for each test version (family "
+        f"sizes: {family_text}). The outside-"
         "the-margin check uses the same bootstrap 90% CI in both rows, so the two versions can "
         "only differ in the `equivalent` verdict.",
         "",
@@ -470,6 +494,7 @@ def render_markdown(frame: pd.DataFrame, counts: dict) -> str:
     below_two = int((wide["mde_t"] > 0.02).sum())
     ties = two[two["boot_verdict"] != two["wilcoxon_verdict"]]
     has_ladder = bool((frame["family"] == "ladder").any())
+    has_fm_pairs = bool((frame["family"] == "fm_minirocket").any())
     keyed = frame.drop_duplicates("key").set_index("key")
     skew_text = ""
     if "mantis_full_rocketpfn" in keyed.index:
@@ -518,6 +543,7 @@ def render_markdown(frame: pd.DataFrame, counts: dict) -> str:
         "- Holm adjustment is inside one comparison family (parity: two budgets; MantisV2 full: "
         "two references; probe gain: two models"
         + ("; ladder: three pairs x two budgets" if has_ladder else "")
+        + ("; FM vs MiniRocket: five models x two budgets" if has_fm_pairs else "")
         + ") at one margin. Margins are not corrected "
         "against each other: they are three separate sensitivity analyses of the same data, so "
         "the verdict at 0.03 is not evidence for the verdict at 0.01.",

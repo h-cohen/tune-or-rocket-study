@@ -13,6 +13,7 @@ Outputs (written to --out, default `paper/generated`):
     tab_stats_full.tex     paired tests: full fine-tune vs the two references
     tab_stats_bestfm.tex   paired test: best FM arm vs best training-free baseline
     tab_stats_pretrain.tex paired tests: pretraining and probe gains
+    tab_minirocket_pairs.tex paired tests: full fine-tune vs MiniRocket + ridge (E4)
     tab_oracle.tex   oracle delta and W/T/L per model and budget
     tab_equiv.tex    equivalence (TOST) and power per comparison, from scripts/paper/equivalence.py
     fig_delta.pdf    per-dataset delta of the best FM arm vs the best training-free arm
@@ -96,6 +97,11 @@ ROCKET_LADDER = ("minirocket_ridge", "mr_hydra", "rocketpfn")
 # Directed ladder comparisons for the paired test block: (left, right) reads left - right.
 LADDER_PAIRS = (("minirocket_ridge", "mr_hydra"), ("minirocket_ridge", "rocketpfn"),
                 ("mr_hydra", "rocketpfn"))
+# FM fine-tune vs MiniRocket (E4): each model's `full` arm minus MiniRocket + ridge, read
+# left - right (positive favours fine-tuning).  One family of 5 models x 2 budgets = 10 pairs,
+# Holm-adjusted inside it.  Separate from `FullStat*` (vs RocketPFN/MR-Hydra), so no existing
+# number moves when these cells appear.
+FM_MINIROCKET_REF = "minirocket_ridge"
 # CPU-only arms: reported as CPU core-hours (sum of cpu_cores x wall_s / 3600), never GPU-hours.
 CPU_COST_ARMS = ("mr_hydra", "minirocket_ridge")
 
@@ -341,6 +347,16 @@ def minirocket_present(cells: pd.DataFrame) -> bool:
 def table_free_arms(cells: pd.DataFrame) -> tuple[str, ...]:
     """Training-free rows of tab_main: MiniRocket (once E4 has cells), MR-Hydra, RocketPFN."""
     return ROCKET_LADDER if minirocket_present(cells) else ("mr_hydra", "rocketpfn")
+
+
+def fm_minirocket_stem(model: str, budget: str) -> str:
+    """Letters-only macro stem for one FM-vs-MiniRocket pair: ``FmVsMini`` + model + budget.
+
+    ``mantisv2`` / ``per_class_5`` -> ``FmVsMiniMantisFive``.  The same stem carries the paired
+    test macros (``\\numFmVsMini*Mean/CiLo/CiHi/P``) and the equivalence macros
+    (``\\numEquiv*FmVsMini*``), so one pair is one stem everywhere.
+    """
+    return f"FmVsMini{MODEL_MACRO[model]}{BUDGET_MACRO[budget]}"
 
 
 def reference_table(cells: pd.DataFrame) -> pd.DataFrame:
@@ -638,8 +654,8 @@ def oracle_table(cells: pd.DataFrame, refs: pd.DataFrame, model: str,
 def add_statistics(book: NumberBook, cells: pd.DataFrame, refs: pd.DataFrame,
                    info: dict) -> None:
     """Paired tests, bootstrap CIs and Holm adjustment (PI ruling R3)."""
-    stats: dict = {"full_refs": {}, "ladder": {}, "ft_scratch": {}, "probe_rand": {},
-                   "best_fm": {}, "oracle": info.get("oracle_all", {})}
+    stats: dict = {"full_refs": {}, "ladder": {}, "fm_minirocket": {}, "ft_scratch": {},
+                   "probe_rand": {}, "best_fm": {}, "oracle": info.get("oracle_all", {})}
 
     fm = best_fm_cells(cells, refs)
     raw = {}
@@ -703,6 +719,32 @@ def add_statistics(book: NumberBook, cells: pd.DataFrame, refs: pd.DataFrame,
         left, right, budget = key
         name = f"Ladder{REF_MACRO[left]}{BUDGET_MACRO[budget]}{REF_MACRO[right]}"
         reason = f"no paired {left}/{right} cells at {budget}"
+        book.delta(name + "Mean", entry["mean"], reason)
+        book.delta(name + "CiLo", entry["ci_low"], reason)
+        book.delta(name + "CiHi", entry["ci_high"], reason)
+        book.pvalue(name + "P", adjusted.get(key), reason)
+        entry["p"] = adjusted.get(key)
+
+    # FM full fine-tune minus MiniRocket + ridge (E4), one family over the 10 model x budget
+    # pairs.  Same seed-mean pairing, CI and two-sided test as every other reference comparison;
+    # Holm is inside this family only, so `FullStat*` (vs RocketPFN/MR-Hydra) is untouched.
+    raw = {}
+    if minirocket_present(cells):
+        for model in ALL_MODELS:
+            for budget in BUDGETS:
+                diffs = arm_reference_deltas(cells, "full", model, budget, FM_MINIROCKET_REF)
+                if len(diffs) == 0:
+                    continue
+                low, high = bootstrap_ci(diffs)
+                raw[(model, budget)] = wilcoxon_p(diffs)
+                stats["fm_minirocket"][(model, budget)] = {
+                    "mean": float(diffs.mean()), "ci_low": low, "ci_high": high,
+                    "p_raw": raw[(model, budget)], "n": int(len(diffs))}
+    adjusted = holm_adjust(raw)
+    for key, entry in stats["fm_minirocket"].items():
+        model, budget = key
+        name = fm_minirocket_stem(model, budget)
+        reason = f"no paired full/{FM_MINIROCKET_REF} cells for {model} at {budget}"
         book.delta(name + "Mean", entry["mean"], reason)
         book.delta(name + "CiLo", entry["ci_low"], reason)
         book.delta(name + "CiHi", entry["ci_high"], reason)
@@ -819,6 +861,7 @@ def equivalence_stem(key: str) -> str:
         mantis_full_rocketpfn      -> MantisFullRocketpfn
         probe_gain_unishape        -> UnishapeProbeFull
         ladder_minirocket_ridge_mr_hydra_per_class_5 -> LadderMiniRocketFiveMrhydra
+        fm_minirocket_mantisv2_fraction_1.0         -> FmVsMiniMantisFull
     """
     if key.startswith("parity_"):
         return "BestFm" + BUDGET_MACRO[key[len("parity_"):]]
@@ -835,6 +878,13 @@ def equivalence_stem(key: str) -> str:
                     if pair == f"{left}_{right}":
                         return ("Ladder" + REF_MACRO[left] + BUDGET_MACRO[budget]
                                 + REF_MACRO[right])
+    if key.startswith("fm_minirocket_"):
+        for budget in BUDGETS:
+            suffix = "_" + budget
+            if key.endswith(suffix):
+                model = key[len("fm_minirocket_"):-len(suffix)]
+                if model in ALL_MODELS:
+                    return fm_minirocket_stem(model, budget)
     raise KeyError(f"unregistered equivalence comparison {key!r}")
 
 
@@ -1345,6 +1395,41 @@ def table_stats_pretrain(info: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def table_minirocket_pairs(info: dict) -> str:
+    """Paired test: each model's full fine-tune arm vs MiniRocket + ridge (E4), both budgets."""
+    stats = info.get("stats", {})
+    lines = [
+        "% Generated by scripts/paper/make_assets.py -- do not edit by hand.",
+        "% Mean per-dataset differences (seeds averaged first), percentile bootstrap 95% CI",
+        "% (10000 resamples over datasets), paired two-sided Wilcoxon signed-rank p",
+        "% (Holm-adjusted over the 5 models x 2 budgets family).",
+        "",
+        "\\begin{table}[t]",
+        "\\centering",
+        "\\scriptsize",
+        "\\setlength{\\tabcolsep}{3pt}",
+        "\\caption{Full fine-tune of each model against MiniRocket + ridge. $\\Delta$ is the mean "
+        "per-dataset accuracy difference (95\\% bootstrap CI over datasets), positive when "
+        "fine-tuning is more accurate; $p$ is the paired two-sided Wilcoxon signed-rank test, "
+        "Holm-adjusted over the 5 models $\\times$ 2 budgets family.}",
+        "\\label{tab:minirocket-pairs}",
+        "\\begin{tabular}{@{}lrrrr@{}}",
+        "\\toprule",
+        " & \\multicolumn{2}{c}{5 per class} & \\multicolumn{2}{c}{Full data} \\\\",
+        "\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}",
+        "Model & $\\Delta$ [95\\% CI] & $p$ & $\\Delta$ [95\\% CI] & $p$ \\\\",
+        "\\midrule",
+    ]
+    for model in ALL_MODELS:
+        row = [MODEL_LABEL[model]]
+        for budget in BUDGETS:
+            entry = stats.get("fm_minirocket", {}).get((model, budget))
+            row += [_delta_ci(entry), fmt_p(entry.get("p")) if entry else "--"]
+        lines.append(" & ".join(row) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
+    return "\n".join(lines) + "\n"
+
+
 def table_oracle(stats: dict) -> str:
     """Compact oracle table: one row per model, one (delta [CI], W/T/L) block per budget."""
     oracle = stats.get("oracle", {})
@@ -1737,6 +1822,8 @@ def missing_cells(cells: pd.DataFrame) -> list[dict]:
             used_by.append("tab_main")
         if (model, arm) in stats_rows:
             used_by.append("tab_stats_full")
+        if (model, arm) == ("none", FM_MINIROCKET_REF) or (model, arm) in stats_rows:
+            used_by.append("tab_minirocket_pairs")
         if (model, arm) in pretrain_rows:
             used_by.append("tab_pretrain")
         for budget in BUDGETS:
@@ -1799,9 +1886,14 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         equiv_line = "- No equivalence comparison rows were available."
     equiv_ladder = (equiv_wide is not None
                     and any(str(key).startswith("ladder_") for key in equiv_wide["key"]))
-    equiv_families = "four" if equiv_ladder else "three"
+    equiv_fm_pairs = (equiv_wide is not None
+                      and any(str(key).startswith("fm_minirocket_") for key in equiv_wide["key"]))
+    equiv_family_count = (int(equiv_wide["family"].nunique()) if equiv_wide is not None else 3)
+    equiv_families = _count_word(equiv_family_count).lower()
     equiv_ladder_clause = (", MiniRocket vs MR-Hydra and vs RocketPFN (both budgets)"
                            if equiv_ladder else "")
+    equiv_fm_clause = (" and each of the five full fine-tunes vs MiniRocket (both budgets)"
+                       if equiv_fm_pairs else "")
     equiv_count = 0 if equiv_wide is None else len(equiv_wide)
     e4_cells = _sel(cells, arm="minirocket_ridge")
     if e4_cells.empty:
@@ -1914,6 +2006,11 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "joins the assets only once the MiniRocket arm has cells; it "
         "does not enter `best free`, so every best-FM number keeps its frozen definition. Paired "
         "ladder differences read left minus right after each side is averaged over its own seeds.",
+        "- FM fine-tune vs MiniRocket (E4): each model's `full` arm minus MiniRocket + ridge, "
+        "paired by dataset at the same budget after each side is averaged over its own seeds "
+        "(the same definition as `\\numFullDelta*` and the ladder pairs). Positive means "
+        "fine-tuning is more accurate. Holm is applied inside this ten-pair family only, so the "
+        "`FullStat*` family (vs RocketPFN/MR-Hydra) is unchanged.",
         "- Best FM = max over the seed means of {full, LoRA, FT-TabPFN} over all five models "
         "(MantisV2, MOMENT-base, Chronos-Bolt-base, MOMENT-large, UniShape) where they exist. "
         "Each candidate is scored by its mean over seeds before the maximum is taken, so the "
@@ -1982,7 +2079,13 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "- ROCKET ladder (MiniRocket + ridge vs MR-Hydra vs RocketPFN): per pair and budget, mean "
         "delta with its 95% CI and the paired two-sided Wilcoxon p, Holm-adjusted over the six "
         "pair x budget comparisons of the ladder family.",
+        "- FM fine-tune vs MiniRocket (E4): per model and budget, mean delta (full arm minus "
+        "MiniRocket) with its 95% CI and the paired two-sided Wilcoxon p, Holm-adjusted over the "
+        f"{len(infos['stats']['fm_minirocket'])} model x budget comparisons of that family.",
     ]
+    for (model, budget), entry in sorted(infos["stats"]["fm_minirocket"].items()):
+        lines.append(f"- FM vs MiniRocket {model} / {budget}: n={entry['n']}, "
+                     f"mean delta={fmt_delta(entry['mean'])}")
     for (model, budget), oracle in sorted(infos.get("oracle_all", {}).items()):
         lines.append(f"- Oracle {model} / {budget}: n={oracle['n_datasets']} datasets, "
                      f"mean delta={fmt_delta(oracle['mean_delta'])}, W/T/L="
@@ -2038,6 +2141,13 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "- Pretraining: full minus scratch (base models) and pretrained probe minus random probe "
         "(all models), one-sided Wilcoxon, Holm within each family.",
         "",
+        "### tab_minirocket_pairs.tex",
+        "",
+        commit_line,
+        "- Full fine-tune of each model vs MiniRocket + ridge: per-dataset seed-mean differences, "
+        "bootstrap CI, two-sided Wilcoxon p, Holm over the 5 models x 2 budgets family. Present "
+        "only once the MiniRocket arm has cells (E4); the macros are `\\numFmVsMini*`.",
+        "",
         "### tab_oracle.tex",
         "",
         commit_line,
@@ -2050,7 +2160,8 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "",
         commit_line,
         "- Computed by `scripts/paper/equivalence.py` (imported, not re-implemented) on the same "
-        "per-dataset differences as `\\numBestFmStat*`, `\\numFullDelta*`, `\\numLadder*` and "
+        "per-dataset differences as `\\numBestFmStat*`, `\\numFullDelta*`, `\\numLadder*`, "
+        "`\\numFmVsMini*` and "
         "`\\numProbeRand*`: "
         "seeds averaged first on each side, then paired by dataset, datasets the resampling unit "
         "(one value per dataset, `kinds` pilot and signal2 only, no oracle arm).",
@@ -2058,7 +2169,7 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "best free "
         "(two budgets), "
         "MantisV2 full vs RocketPFN and vs MR-Hydra (full data), MantisV2 and UniShape probe vs "
-        "probe-random (full data)" + equiv_ladder_clause + ".",
+        "probe-random (full data)" + equiv_ladder_clause + equiv_fm_clause + ".",
         f"- Mean difference and its 90% percentile bootstrap interval ({BOOTSTRAP_RESAMPLES} "
         "resamples over datasets, fixed seed; the same interval in both test versions); TOST at "
         "margins 0.02 and 0.03 by the bootstrap (the interval plus the matching one-sided tail "
@@ -2066,7 +2177,8 @@ def provenance(cells: pd.DataFrame, summary: dict, book: NumberBook, infos: dict
         "(greater) and d - delta (less), a test about the median shift.",
         "- Holm adjustment is inside one family at one margin, separately per test version "
         "(parity: two budgets; MantisV2 full: two references; probe gain: two models"
-        + ("; ladder: three pairs x two budgets" if equiv_ladder else "") + "). Margins "
+        + ("; ladder: three pairs x two budgets" if equiv_ladder else "")
+        + ("; FM vs MiniRocket: five models x two budgets" if equiv_fm_pairs else "") + "). Margins "
         "are not corrected against each other: they are three sensitivity analyses of the same "
         "data (0.01 is also computed but only shown in reports/equivalence/equivalence.md).",
         "- Verdicts: `equivalent` when the Holm-adjusted TOST p < 0.05, `not equivalent` when "
@@ -2183,6 +2295,8 @@ def main(argv: list[str] | None = None) -> int:
     (args.out / "tab_stats_full.tex").write_text(table_stats_full(infos), encoding="utf-8")
     (args.out / "tab_stats_bestfm.tex").write_text(table_stats_bestfm(infos), encoding="utf-8")
     (args.out / "tab_stats_pretrain.tex").write_text(table_stats_pretrain(infos), encoding="utf-8")
+    (args.out / "tab_minirocket_pairs.tex").write_text(table_minirocket_pairs(infos),
+                                                       encoding="utf-8")
     (args.out / "tab_oracle.tex").write_text(table_oracle(infos["stats"]), encoding="utf-8")
     (args.out / "tab_equiv.tex").write_text(table_equiv(infos), encoding="utf-8")
     infos["fig_delta"] = figure_delta(cells, refs, args.out / "fig_delta.pdf")

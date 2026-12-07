@@ -631,9 +631,9 @@ def test_deterministic_outputs(tmp_path):
     assert make_assets.main(["--out", str(second), "--runlog", str(runlog),
                              "--metadata", str(metadata)]) == 0
     for name in ("numbers.tex", "tab_main.tex", "tab_pretrain.tex", "tab_stats_full.tex",
-                 "tab_stats_bestfm.tex", "tab_stats_pretrain.tex", "tab_oracle.tex",
-                 "tab_equiv.tex", "provenance.md", "fig_delta.pdf", "fig_cost.pdf",
-                 "fig_cd.pdf"):
+                 "tab_stats_bestfm.tex", "tab_stats_pretrain.tex", "tab_minirocket_pairs.tex",
+                 "tab_oracle.tex", "tab_equiv.tex", "provenance.md", "fig_delta.pdf",
+                 "fig_cost.pdf", "fig_cd.pdf"):
         assert (first / name).exists(), name
         if name.endswith((".tex", ".md")):
             assert (first / name).read_text() == (second / name).read_text(), name
@@ -641,8 +641,8 @@ def test_deterministic_outputs(tmp_path):
     for name in ("fig_delta.pdf", "fig_cost.pdf", "fig_cd.pdf"):
         assert (first / name).read_bytes() == (second / name).read_bytes(), name
     for name in ("numbers.tex", "tab_main.tex", "tab_pretrain.tex", "tab_stats_full.tex",
-                 "tab_stats_bestfm.tex", "tab_stats_pretrain.tex", "tab_oracle.tex",
-                 "tab_equiv.tex", "provenance.md"):
+                 "tab_stats_bestfm.tex", "tab_stats_pretrain.tex", "tab_minirocket_pairs.tex",
+                 "tab_oracle.tex", "tab_equiv.tex", "provenance.md"):
         assert "p=<" not in (first / name).read_text(), name
 
 
@@ -913,3 +913,111 @@ def test_minirocket_cells_are_required_once_the_arm_has_data():
     assert {entry["budget"] for entry in entries} == set(make_assets.BUDGETS)
     assert entries[0]["datasets"] == ["B", "C"]
     assert "tab_main" in entries[0]["tables"]
+
+
+# ---------------------------------------------------------------- FM vs MiniRocket (E4)
+
+FM_PAIR_BASE = {"mantisv2": 0.66, "moment-base": 0.64, "chronos-bolt-base": 0.62,
+                "moment-large": 0.60, "unishape": 0.58}
+
+
+def fm_pair_records(datasets=("A", "B", "C"), minirocket=(0.70, 0.72, 0.68)):
+    """All five full fine-tune arms (one seed) plus MiniRocket + ridge (three seeds)."""
+    records = []
+    for budget in make_assets.BUDGETS:
+        for offset, dataset in enumerate(datasets):
+            for seed in (0, 1, 2):
+                records.append(record(dataset, budget, "none", "minirocket_ridge", seed,
+                                      minirocket[offset], gpu_model=None, device="cpu"))
+            for index, (model, base) in enumerate(FM_PAIR_BASE.items()):
+                records.append(record(dataset, budget, model, "full", 0,
+                                      base + 0.005 * offset - 0.01 * index))
+    return records
+
+
+def test_fm_minirocket_pairs_have_macros_and_holm_family_of_ten():
+    """Ten pairs (five models x two budgets), seeds averaged first, one Holm family."""
+    cells, _ = cells_of(fm_pair_records())
+    values, info, book = numbers(cells, meta(("A", 100.0), ("B", 200.0), ("C", 300.0)))
+
+    assert len(info["stats"]["fm_minirocket"]) == 10
+    raw = {}
+    for model in make_assets.ALL_MODELS:
+        for budget in make_assets.BUDGETS:
+            stem = make_assets.fm_minirocket_stem(model, budget)
+            series = make_assets.arm_reference_deltas(cells, "full", model, budget,
+                                                      "minirocket_ridge")
+            raw[(model, budget)] = make_assets.wilcoxon_p(series)
+            assert values[f"num{stem}Mean"] == make_assets.fmt_delta(series.mean())
+            # MiniRocket has three seeds, the full arm one: each side is averaged first.
+            assert info["stats"]["fm_minirocket"][(model, budget)]["n"] == 3
+            assert values[f"num{stem}CiLo"] != "--" and values[f"num{stem}CiHi"] != "--"
+    holm = make_assets.holm_adjust(raw)
+    for key, pvalue in holm.items():
+        stem = make_assets.fm_minirocket_stem(*key)
+        assert values[f"num{stem}P"] == make_assets.fmt_p(pvalue)
+    # mantisv2 is the most accurate full arm here, unishape the least: delta is FM - MiniRocket.
+    assert float(values["numFmVsMiniMantisFiveMean"]) > float(values["numFmVsMiniUnishapeFiveMean"])
+    # Hand check at 5 per class: A 0.660-0.700, B 0.665-0.720, C 0.670-0.680 -> mean -0.035.
+    assert values["numFmVsMiniMantisFiveMean"] == "-0.035"
+    assert not any(name.startswith("Ladder") for name, _ in book.missing)
+
+
+def test_minirocket_pairs_table_is_compact_and_matches_the_macros():
+    cells, _ = cells_of(fm_pair_records())
+    values, info, _ = numbers(cells, meta(("A", 100.0), ("B", 200.0), ("C", 300.0)))
+    tex = make_assets.table_minirocket_pairs(info)
+    assert "\\label{tab:minirocket-pairs}" in tex
+    assert "Holm-adjusted over the 5 models $\\times$ 2 budgets family" in tex
+    body = tex.split("\\midrule", 1)[1].split("\\bottomrule", 1)[0]
+    rows = [line for line in body.splitlines() if line.strip().endswith("\\\\")]
+    assert len(rows) == 5
+    for model, row in zip(make_assets.ALL_MODELS, rows):
+        columns = [part.strip() for part in row.rstrip(" \\").split("&")]
+        assert columns[0] == make_assets.MODEL_LABEL[model]
+        for budget, offset in (("per_class_5", 1), ("fraction_1.0", 3)):
+            entry = info["stats"]["fm_minirocket"][(model, budget)]
+            stem = make_assets.fm_minirocket_stem(model, budget)
+            assert columns[offset] == make_assets._delta_ci(entry)
+            assert columns[offset + 1] == values[f"num{stem}P"]
+
+
+def test_fm_minirocket_block_joins_only_when_e4_has_cells():
+    records = [item for item in fm_pair_records()
+               if item["config"]["arm"] != "minirocket_ridge"]
+    cells, _ = cells_of(records)
+    values, info, _ = numbers(cells, meta(("A", 100.0), ("B", 200.0), ("C", 300.0)))
+    assert info["stats"]["fm_minirocket"] == {}
+    assert not any(name.startswith("numFmVsMini") for name in values)
+    keys = list(info["equivalence"]["frame"]["key"].drop_duplicates())
+    assert len(keys) == 6 and not any(key.startswith("fm_minirocket_") for key in keys)
+
+    cells, _ = cells_of(fm_pair_records())
+    values, info, _ = numbers(cells, meta(("A", 100.0), ("B", 200.0), ("C", 300.0)))
+    frame = info["equivalence"]["frame"]
+    keys = list(frame["key"].drop_duplicates())
+    assert len(keys) == 16  # six existing comparisons + five models x two budgets
+    pairs = frame[frame["family"] == "fm_minirocket"]
+    assert len(pairs) == 10 * 3  # ten pairs x margins 0.01/0.02/0.03
+    assert set(pairs["n_datasets"]) == {3}
+    assert (pairs["boot_p_holm"] >= pairs["boot_p_raw"] - 1e-12).all()
+    for key in (key for key in keys if key.startswith("fm_minirocket_")):
+        stem = make_assets.equivalence_stem(key)
+        assert values[f"numEquivMde{stem}"] != "--"
+        assert values[f"numEquivBootstrapVerdict{stem}DTwo"] in (
+            "equivalent", "not equivalent", "inconclusive")
+        assert values[f"numEquivSignedRankVerdict{stem}DThree"] in (
+            "equivalent", "not equivalent", "inconclusive")
+
+
+def test_equivalence_stem_handles_fm_minirocket_keys():
+    stems = {key: make_assets.equivalence_stem(key) for key in (
+        "fm_minirocket_mantisv2_per_class_5",
+        "fm_minirocket_moment-base_fraction_1.0",
+        "fm_minirocket_chronos-bolt-base_fraction_1.0")}
+    assert stems == {
+        "fm_minirocket_mantisv2_per_class_5": "FmVsMiniMantisFive",
+        "fm_minirocket_moment-base_fraction_1.0": "FmVsMiniMomentbaseFull",
+        "fm_minirocket_chronos-bolt-base_fraction_1.0": "FmVsMiniChronosboltFull",
+    }
+    assert all(stem.isalpha() for stem in stems.values())
