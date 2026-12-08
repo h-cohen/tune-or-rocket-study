@@ -5,6 +5,8 @@
 \usepackage[hidelinks]{hyperref}
 \newcommand{\ci}[2]{$[#1,\,#2]$}
 \input{generated/numbers}
+% [NEEDS INPUT] replace with \cite{...} once paper 1 has an arXiv id (refs.bib entry to be added by an agent).
+\newcommand{\paperone}{\textbf{[PAPER1-ARXIV-ID]}}
 
 \title{Pretrained or Random? Fine-Tuning Time-Series Foundation Models\\Does Not Beat Random-Feature Classifiers}
 \author{Hadar Cohen \and Raja Giryes\\Tel Aviv University}
@@ -16,11 +18,15 @@
 \begin{abstract}
 Time-series foundation models are increasingly fine-tuned for downstream tasks, following the
 pretrain-then-adapt paradigm that succeeded in NLP and vision. We test whether this paradigm pays off
-for classification, where training-free ROCKET-family classifiers set a high bar. We fine-tune five
+for classification, where training-free ROCKET-family classifiers set a high bar. This continues our
+earlier study, which found that frozen foundation models do not beat MiniRocket~\paperone{}. Here we fine-tune five
 public foundation models (MantisV2, MOMENT-base, MOMENT-large, Chronos-Bolt, UniShape) on
-\numNDatasets{} univariate UCR datasets at two label budgets and compare them with MultiRocket-Hydra
-and RocketPFN. The result is clear: no fine-tuned model beats RocketPFN at either budget, and four of
-the five are significantly worse with full data. We systematically rule out under-tuning: an oracle
+\numNDatasets{} univariate UCR datasets at two label budgets and compare them with three ROCKET-family
+classifiers of increasing strength: MiniRocket with a ridge head, MultiRocket-Hydra and RocketPFN. No
+fine-tuned model beats RocketPFN at either budget, and four of
+the five are significantly worse with full data. Against MiniRocket with ridge, the simplest of the three, no
+fine-tuned model is significantly more accurate, and three of the five are significantly less accurate with full data;
+MiniRocket itself is not significantly different from the stronger two on these datasets. We systematically rule out under-tuning: an oracle
 hyperparameter sweep scored on the evaluation data --- an upper bound on what any tuning strategy
 could achieve --- still trails the baseline for every model. We then decompose the role of
 pretraining with two controls (random frozen weights and training from scratch) and find that its
@@ -45,9 +51,15 @@ pretraining, and yet among the most accurate methods on the UCR
 archive~\cite{middlehurst2024bakeoff}. RocketPFN~\cite{orourke2026rocketpfn} extends this by
 replacing the linear head with a tabular foundation model.
 
-Whether fine-tuning a foundation model beats these training-free classifiers is not settled. We
-provide a systematic answer. On \numNDatasets{} UCR datasets, we fine-tune five public foundation
-models at two label budgets and compare them with MultiRocket-Hydra and RocketPFN. We design the
+This paper continues our earlier study~\paperone{}, which tested \emph{frozen} foundation models
+against MiniRocket~\cite{dempster2021minirocket} with a ridge classifier on 96 UCR datasets at five
+labels per class. Eight frozen models were less accurate than MiniRocket, and fusing their embeddings with
+MiniRocket added at most about one point. Frozen use is, however, not how foundation models are
+usually deployed: practitioners fine-tune them. Whether fine-tuning a foundation model beats
+training-free classifiers is not settled. We provide a systematic answer, keeping MiniRocket with ridge
+as the anchor from the earlier study and adding the two stronger ROCKET-family methods. On
+\numNDatasets{} UCR datasets, we fine-tune five public foundation
+models at two label budgets and compare them with MiniRocket, MultiRocket-Hydra and RocketPFN. We design the
 comparison to tilt in favour of the foundation models, giving them an oracle hyperparameter sweep and
 a best-of-all-models oracle, and we decompose each model's accuracy into architectural and
 pretraining contributions. Our findings are:
@@ -56,6 +68,10 @@ pretraining contributions. Our findings are:
 either budget; four of five are significantly worse with full data. An oracle hyperparameter sweep
 that scores on the evaluation data --- an upper bound on what any tuning strategy could achieve ---
 still trails the baseline for every model.
+\item \textbf{The simplest ROCKET method is already hard to beat.} MiniRocket with ridge, the anchor of
+our earlier study, is not significantly different from MR-Hydra or RocketPFN on these datasets (we
+do not claim equivalence), and no fine-tuned model is significantly more accurate than it; with full data,
+three of the five are significantly less accurate.
 \item \textbf{The gap is not a model-selection problem.} Picking the best fine-tuned configuration per
 dataset, a generous post-hoc oracle, does not produce a significant advantage over the baselines.
 \item \textbf{Pretraining value varies sharply.} It is large for Chronos-Bolt and MOMENT and near zero
@@ -92,13 +108,22 @@ architecture from random initialisation with the full-training recipe (MantisV2,
 Chronos-Bolt). The \emph{random-probe} control fits the linear probe on the same architecture with
 random, frozen weights (all five models).
 
-\paragraph{Baselines and statistics.} MultiRocket-Hydra (MR-Hydra)~\cite{dempster2023hydra,tan2022multirocket} at the defaults of aeon
-1.6.0, and RocketPFN~\cite{orourke2026rocketpfn} with its published recipe (10 groups of 1{,}000
-kernels, TabPFN~v2.5, 8 estimators). Differences are paired by
+\paragraph{Baselines and statistics.} MiniRocket~\cite{dempster2021minirocket} with a ridge classifier
+(the method of our earlier study~\paperone{}), in the pipeline of aeon 1.6.0's
+\texttt{MiniRocketClassifier} (10{,}000 kernels, per-feature scaling, ridge penalty chosen by internal
+cross-validation on the training examples over a log-spaced grid from $10^{-3}$ to $10^{3}$);
+MultiRocket-Hydra (MR-Hydra)~\cite{dempster2023hydra,tan2022multirocket} at the defaults of aeon
+1.6.0; and RocketPFN~\cite{orourke2026rocketpfn} with its published recipe (10 groups of 1{,}000
+kernels, TabPFN~v2.5, 8 estimators). The MiniRocket arm uses the same splits, budgets and seeds as every
+other arm; its seed varies the kernel draw as well as the support draw. It follows the earlier study's
+method but is not its code, which is unavailable, so the two studies' numbers are not directly
+comparable (different datasets, scoring split, and ridge implementation). Differences are paired by
 dataset. We report means with 95\% bootstrap intervals over datasets (10{,}000 resamples) and Wilcoxon
 signed-rank tests, two-sided for comparisons with the baselines and one-sided for the pretraining
-controls, Holm-corrected within each family. Claims of a difference rest on the corrected test; the
-intervals show its size. Of the ROCKET family we test MR-Hydra, among the most accurate methods in a
+controls, Holm-corrected within each family. The comparisons with MiniRocket form two families: the
+three ROCKET-family methods against each other (both budgets), and the five fine-tuned models against
+MiniRocket (both budgets). Claims of a difference rest on the corrected test; the
+intervals show its size. Of the ROCKET family we test MiniRocket, MR-Hydra, among the most accurate methods in a
 recent large benchmark~\cite{middlehurst2024bakeoff}, and RocketPFN, which adds a tabular foundation
 model on top of random-convolution features, rather than every member.
 
@@ -131,11 +156,43 @@ five labels per class and \numBestFmStatFullMean{}
 \numWinsFull/\numTiesFull/\numLossesFull{} (Figure~\ref{fig:delta}, left; ties within $\pm0.01$). The
 difference is not significantly associated with training-set size (Spearman $\rho=\numSpearmanBestFmNTrainFive$,
 $p=\numSpearmanBestFmNTrainFiveP$, and $\rho=\numSpearmanBestFmNTrainFull$, $p=\numSpearmanBestFmNTrainFullP$). Ranked per dataset with full data (Figure~\ref{fig:delta}, right), RocketPFN comes
-first (average rank \numRankRocketpfnFull), followed by MantisV2 (\numRankMantisFull) and MR-Hydra
-(\numRankMrhydraFull); the other four models rank between \numRankChronosboltFull{} and
+first (average rank \numRankRocketpfnFull), followed by MantisV2 (\numRankMantisFull), MR-Hydra
+(\numRankMrhydraFull) and MiniRocket (\numRankMiniRocketFull); the other four models rank between \numRankChronosboltFull{} and
 \numRankUnishapeFull{} (Friedman $p\numFriedmanPFull$). MOMENT-base, MOMENT-large and UniShape are more
 than one critical difference behind RocketPFN (Nemenyi, $\text{CD}=\numCdValueFull$); Chronos-Bolt
-(\numRankChronosboltFull) is just inside it.
+(\numRankChronosboltFull) is just inside it. MiniRocket is within one critical difference of RocketPFN at both
+budgets (average ranks \numRankMiniRocketFive{} and \numRankMiniRocketFull).
+
+\paragraph{MiniRocket with ridge is already close to the stronger baselines.} The simplest ROCKET-family
+method, the anchor of our earlier study, trails the other two only slightly (all arms in
+Table~\ref{tab:main}). Its mean difference to RocketPFN is \numLadderMiniRocketFiveRocketpfnMean{}
+\ci{\numLadderMiniRocketFiveRocketpfnCiLo}{\numLadderMiniRocketFiveRocketpfnCiHi} with five labels per
+class ($p=\numLadderMiniRocketFiveRocketpfnP$) and \numLadderMiniRocketFullRocketpfnMean{}
+\ci{\numLadderMiniRocketFullRocketpfnCiLo}{\numLadderMiniRocketFullRocketpfnCiHi} with full data
+($p=\numLadderMiniRocketFullRocketpfnP$); to MR-Hydra it is \numLadderMiniRocketFiveMrhydraMean{}
+($p=\numLadderMiniRocketFiveMrhydraP$) and \numLadderMiniRocketFullMrhydraMean{}
+($p=\numLadderMiniRocketFullMrhydraP$). None of the four corrected tests is significant, although the
+full-data interval against RocketPFN excludes zero. This is not evidence of equivalence: at a margin of
+$\delta=0.02$ the equivalence tests against RocketPFN are inconclusive at both budgets, with a
+minimum detectable effect of \numEquivMdeLadderMiniRocketFullRocketpfn{} to
+\numEquivMdeLadderMiniRocketFiveRocketpfn{} (Appendix~\ref{app:equiv}). We therefore describe MiniRocket as
+not distinguishable from the stronger methods on these twenty datasets, not as their equal.
+
+\paragraph{Fine-tuning against MiniRocket.} Table~\ref{tab:minirocket-pairs} compares the full fine-tune of
+each model with MiniRocket. No model is significantly more accurate. With five labels per class only
+Chronos-Bolt is significantly less accurate (\numFmVsMiniChronosboltFiveMean{}, $p=\numFmVsMiniChronosboltFiveP$);
+with full data MOMENT-base (\numFmVsMiniMomentbaseFullMean{}, $p=\numFmVsMiniMomentbaseFullP$),
+MOMENT-large (\numFmVsMiniMomentlargeFullMean{}, $p=\numFmVsMiniMomentlargeFullP$) and UniShape
+(\numFmVsMiniUnishapeFullMean{}, $p=\numFmVsMiniUnishapeFullP$) are. MantisV2 with full data
+ties MiniRocket: \numFmVsMiniMantisFullMean{} \ci{\numFmVsMiniMantisFullCiLo}{\numFmVsMiniMantisFullCiHi},
+equivalent at $\delta=0.02$ in both tests. The five-label differences for MantisV2, MOMENT-base,
+MOMENT-large and UniShape are negative on average, but no corrected test separates them from
+MiniRocket. Fine-tuning a foundation model thus buys, at best, parity with a ridge classifier on random
+convolution features, and for four of five models less than that at one or both budgets.
+Consistently with our earlier study, the linear probes on frozen features of all five models also have lower
+mean accuracy than MiniRocket (Table~\ref{tab:main}); we do not test this difference here.
+
+\input{generated/tab_minirocket_pairs}
 
 \begin{figure}[t]
 \centering
@@ -190,8 +247,10 @@ transformer does not compensate.
 \paragraph{Fine-tuning costs more and delivers less.} Across all datasets, budgets and seeds, full
 fine-tuning of the five models took \numGpuHoursFull{} GPU-hours and the tuning sweep
 \numGpuHoursGrid{}. The training-free alternatives: RocketPFN \numGpuHoursRocketpfn{} GPU-hours;
-MR-Hydra at most \numMrhydraCpuCoreHours{} CPU core-hours, with no GPU (shared host, so an upper
-bound). Fine-tuning is an order of magnitude more expensive than the method it fails to beat.
+MR-Hydra at most \numMrhydraCpuCoreHours{} CPU core-hours and MiniRocket with ridge at most
+\numMiniRocketCpuCoreHours{}, with no GPU (shared host, so upper bounds). Fine-tuning is an order of
+magnitude more expensive than the methods it fails to beat, and the cheapest of them is not
+significantly less accurate than the dearest.
 
 \section{Related work}
 
@@ -215,17 +274,23 @@ foundation models in several domains do not beat well-tuned supervised baselines
 Twenty datasets give limited power. Every claimed accuracy difference between arms rests on the Holm-corrected
 tests, the rank comparisons rest on the Friedman and Nemenyi tests, and the intervals report effect sizes.
 Where we report a difference that is not significant we do not claim equivalence, and a non-significant result is not evidence of no difference: in an exploratory analysis
-(Appendix~\ref{app:equiv}) of six comparisons at a margin of $\delta = 0.02$, the bootstrap TOST is
-equivalent in \numEquivCountBootstrapDTwo{} of the six and the signed-rank TOST in \numEquivCountSignedRankDTwo{}, and the
-minimum detectable effect at 80\% power is \numEquivMdeSmallest{} to \numEquivMdeLargest{}.
+(Appendix~\ref{app:equiv}) of the comparisons listed there, at a margin of $\delta = 0.02$ the bootstrap TOST is
+equivalent in \numEquivCountBootstrapDTwo{} and the signed-rank TOST in \numEquivCountSignedRankDTwo{}, and the
+minimum detectable effect at 80\% power is \numEquivMdeSmallest{} to \numEquivMdeLargest{}. In particular, the
+statement that MiniRocket is not distinguishable from RocketPFN and MR-Hydra is a failure to detect a
+difference, not a demonstration of parity.
 Scores come from a held-out part of the training split; the official test splits are reserved for a
 preregistered confirmatory study on a larger set of datasets. The from-scratch control exists for three of
 the five models. MOMENT and UniShape were pretrained on data that include UCR training splits, which may
-favour them; MantisV2 was pretrained on synthetic data only. Both baselines are our own code:
+favour them; MantisV2 was pretrained on synthetic data only. All three baselines are our own code:
 the MR-Hydra arm matches aeon's \texttt{MultiRocketHydraClassifier} predictions exactly on six datasets and three
-seeds, and no official RocketPFN code exists to compare against. Only two ROCKET-family classifiers are
-tested; we make no claim about MiniRocket or MultiRocket alone, about multivariate data, or about the causes
-of the pretraining differences.
+seeds, the MiniRocket arm matches aeon's \texttt{MiniRocketClassifier} predictions exactly in our validation
+(Appendix~\ref{app:details}), and no official RocketPFN code exists to compare against. The MiniRocket arm follows the
+method of our earlier study but not its code (unavailable), so it was not validated against that study's
+numbers. Only three ROCKET-family classifiers are
+tested; we make no claim about MultiRocket alone, about multivariate data, or about the causes
+of the pretraining differences. The two studies also differ in scoring: the earlier one used the official
+test splits of 96 datasets, this one a held-out part of the training split of twenty.
 
 \section{Summary}
 
@@ -234,9 +299,13 @@ time-series classification. On \numNDatasets{} UCR datasets, the answer is no: n
 no oracle hyperparameter sweep, and no best-of-all-models oracle closes the gap to the strongest
 training-free baselines. We decomposed each model's accuracy and found that the value of pretraining
 splits sharply: large for Chronos-Bolt and MOMENT, near zero for MantisV2 and UniShape, whose
-random-weight features are already the strongest of the five. Fine-tuning costs an order of magnitude
-more compute than the methods it fails to beat. A practitioner with labelled time series should reach
-for a ROCKET-family classifier before investing in foundation-model fine-tuning.
+random-weight features are already the strongest of the five. Together with our earlier finding that
+frozen models do not beat MiniRocket~\paperone{}, the picture is consistent: frozen or fine-tuned, none
+of the foundation models we tested beats the ROCKET family, from MiniRocket with ridge to RocketPFN, and
+MiniRocket with ridge is not significantly less accurate than the two stronger methods here.
+Fine-tuning costs an order of magnitude more compute than the methods it fails to beat. A practitioner
+with labelled time series should reach for a ROCKET-family classifier, MiniRocket with ridge being the
+cheapest starting point, before investing in foundation-model fine-tuning.
 
 \section{Reproducibility}
 
@@ -272,7 +341,10 @@ normalisation for UniShape.
 \paragraph{Baselines.} MR-Hydra uses the feature construction and ridge head of aeon 1.6.0 at its
 defaults, re-assembled from aeon's \texttt{MultiRocketTransformer} and \texttt{HydraTransformer};
 only threading and per-seed kernel seeds differ from the upstream
-\texttt{MultiRocketHydraClassifier}.
+\texttt{MultiRocketHydraClassifier}. MiniRocket + ridge follows aeon 1.6.0's \texttt{MiniRocketClassifier}
+(10{,}000 kernels, scaling without centring, \texttt{RidgeClassifierCV} over ten log-spaced penalties from $10^{-3}$ to
+$10^{3}$); only threading and the per-seed kernel seed differ from upstream, and its predictions were
+identical to upstream's in our validation (\texttt{reports/baseline\_validation/minirocket/}).
 \paragraph{Training recipe.} The recipe constants are defined in \texttt{tor/signal/recipe.py} and used by
 \texttt{tor/train.py}; training runs a fixed number of epochs with no early stopping. All runs behind this paper used RTX 2080 Ti
 GPUs.
