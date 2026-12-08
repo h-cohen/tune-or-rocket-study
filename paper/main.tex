@@ -115,9 +115,7 @@ cross-validation on the training examples over a log-spaced grid from $10^{-3}$ 
 MultiRocket-Hydra (MR-Hydra)~\cite{dempster2023hydra,tan2022multirocket} at the defaults of aeon
 1.6.0; and RocketPFN~\cite{orourke2026rocketpfn} with its published recipe (10 groups of 1{,}000
 kernels, TabPFN~v2.5, 8 estimators). The MiniRocket arm uses the same splits, budgets and seeds as every
-other arm; its seed varies the kernel draw as well as the support draw. It follows the earlier study's
-method but is not its code, which is unavailable, so the two studies' numbers are not directly
-comparable (different datasets, scoring split, and ridge implementation). Differences are paired by
+other arm; its seed varies the kernel draw as well as the support draw. Differences are paired by
 dataset. We report means with 95\% bootstrap intervals over datasets (10{,}000 resamples) and Wilcoxon
 signed-rank tests, two-sided for comparisons with the baselines and one-sided for the pretraining
 controls, Holm-corrected within each family. The comparisons with MiniRocket form two families: the
@@ -285,9 +283,7 @@ the five models. MOMENT and UniShape were pretrained on data that include UCR tr
 favour them; MantisV2 was pretrained on synthetic data only. All three baselines are our own code:
 the MR-Hydra arm matches aeon's \texttt{MultiRocketHydraClassifier} predictions exactly on six datasets and three
 seeds, the MiniRocket arm matches aeon's \texttt{MiniRocketClassifier} predictions exactly in our validation
-(Appendix~\ref{app:details}), and no official RocketPFN code exists to compare against. The MiniRocket arm follows the
-method of our earlier study but not its code (unavailable), so it was not validated against that study's
-numbers. Only three ROCKET-family classifiers are
+(Appendix~\ref{app:details}), and no official RocketPFN code exists to compare against. Only three ROCKET-family classifiers are
 tested; we make no claim about MultiRocket alone, about multivariate data, or about the causes
 of the pretraining differences. The two studies also differ in scoring: the earlier one used the official
 test splits of 96 datasets, this one a held-out part of the training split of twenty.
