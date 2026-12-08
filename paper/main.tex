@@ -1,19 +1,21 @@
-\documentclass[10pt]{article}
-\usepackage[margin=1in]{geometry}
-\usepackage{booktabs,graphicx,amsmath,xcolor}
-\usepackage[numbers,sort&compress]{natbib}
-\usepackage[hidelinks]{hyperref}
+\documentclass{article}
+\makeatletter\IfFileExists{infwarerr.sty}{}{\@namedef{ver@epstopdf-base.sty}{2020/01/24}}\makeatother % local TeX trees lacking infwarerr; no-op on full TeX Live
+\usepackage{iclr2026_conference,times}
+\iclrfinalcopy
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,booktabs,url,graphicx,xcolor}
+\IfFileExists{pdftexcmds.sty}{\usepackage[hidelinks]{hyperref}}{} % minimal local TeX trees lack hyperref's dependencies
 \newcommand{\ci}[2]{$[#1,\,#2]$}
 \input{generated/numbers}
-% [NEEDS INPUT] replace with \cite{...} once paper 1 has an arXiv id (refs.bib entry to be added by an agent).
+% [NEEDS INPUT] replace with \citep{...} once paper 1 has an arXiv id (refs.bib entry to be added by an agent).
 \newcommand{\paperone}{\textbf{[PAPER1-ARXIV-ID]}}
 
-\title{Pretrained or Random? Fine-Tuning Time-Series Foundation Models\\Does Not Beat Random-Feature Classifiers}
-\author{Hadar Cohen \and Raja Giryes\\Tel Aviv University}
-\date{December 2026}
+\title{Fine-Tuning Time-Series Foundation Models\\Does Not Beat ROCKET Classifiers}
+\author{Hadar Cohen, Raja Giryes\\Tel Aviv University}
 
 \begin{document}
 \maketitle
+\lhead{Preprint}
 
 \begin{abstract}
 Time-series foundation models are increasingly fine-tuned for downstream tasks, following the
@@ -39,20 +41,20 @@ fails to beat.
 \section{Introduction}
 
 Pretraining a large model and fine-tuning it on each downstream task is now standard practice in
-NLP~\cite{devlin2019bert} and vision~\cite{dosovitskiy2021vit}. Time-series foundation
-models~\cite{goswami2024moment,feofanov2026mantis,ansari2024chronos,liu2026unishape} bring the same
+NLP~\citep{devlin2019bert} and vision~\citep{dosovitskiy2021vit}. Time-series foundation
+models~\citep{goswami2024moment,feofanov2026mantis,ansari2024chronos,liu2026unishape} bring the same
 recipe to temporal data, with the expectation that a model pretrained once and fine-tuned per task
 will outperform task-specific methods.
 
-For classification, that expectation meets a strong alternative. ROCKET~\cite{dempster2020rocket}
-and its successors~\cite{dempster2021minirocket,tan2022multirocket,dempster2023hydra} extract features
+For classification, that expectation meets a strong alternative. ROCKET~\citep{dempster2020rocket}
+and its successors~\citep{dempster2021minirocket,tan2022multirocket,dempster2023hydra} extract features
 with thousands of random convolution kernels and fit a linear head. They need neither gradient
 training nor pretraining, yet they are among the most accurate methods on the UCR
-archive~\cite{middlehurst2024bakeoff}. RocketPFN~\cite{orourke2026rocketpfn} extends this by
+archive~\citep{middlehurst2024bakeoff}. RocketPFN~\citep{orourke2026rocketpfn} extends this by
 replacing the linear head with a tabular foundation model.
 
 This paper continues our earlier study~\paperone{}, which tested \emph{frozen} foundation models
-against MiniRocket~\cite{dempster2021minirocket} with a ridge classifier on 96 UCR datasets at five
+against MiniRocket~\citep{dempster2021minirocket} with a ridge classifier on 96 UCR datasets at five
 labels per class. Eight frozen models were less accurate than MiniRocket, and fusing their embeddings with
 MiniRocket added at most about one point. Practitioners, however, usually fine-tune foundation models
 instead of using them frozen, and whether fine-tuning beats training-free classifiers is an open
@@ -80,7 +82,7 @@ these two, most of the accuracy comes from the architecture.
 
 \section{Setup}
 
-\paragraph{Data and protocol.} We use \numNDatasets{} univariate UCR datasets~\cite{dau2019ucr},
+\paragraph{Data and protocol.} We use \numNDatasets{} univariate UCR datasets~\citep{dau2019ucr},
 drawn by a fixed rule before any model was run: among equal-length datasets without missing values,
 of length at least 16 and with 2 to 10 classes, excluding the synthetic ShapeletSim, we order names by a hash and accept them in that order
 if every class has at least eight training examples after the split below, stopping at
@@ -90,12 +92,12 @@ method is trained on a stratified 70\% of the official training split and evalua
 class, and all of the 70\%. Every arm we report is run with \numNSeeds{} seeds; the tuning sweep below uses one. Accuracies are averaged over
 seeds and then compared per dataset.
 
-\paragraph{Foundation models.} MantisV2~\cite{feofanov2026mantisv2}, MOMENT-base and
-MOMENT-large~\cite{goswami2024moment}, Chronos-Bolt-base~\cite{ansari2024chronosbolt}, and
-UniShape~\cite{liu2026unishape}. For each we fit a linear probe (a standardised-feature logistic regression on
+\paragraph{Foundation models.} MantisV2~\citep{feofanov2026mantisv2}, MOMENT-base and
+MOMENT-large~\citep{goswami2024moment}, Chronos-Bolt-base~\citep{ansari2024chronosbolt}, and
+UniShape~\citep{liu2026unishape}. For each we fit a linear probe (a standardised-feature logistic regression on
 the frozen backbone's features, no gradient training), train a classification
-head on the frozen backbone, train LoRA adapters~\cite{hu2022lora} or the full network, and we fit
-TabPFN~\cite{hollmann2025tabpfn} on the features of the fully fine-tuned network (results for these arms in
+head on the frozen backbone, train LoRA adapters~\citep{hu2022lora} or the full network, and we fit
+TabPFN~\citep{hollmann2025tabpfn} on the features of the fully fine-tuned network (results for these arms in
 Table~\ref{tab:main}; checkpoints and per-model heads in Appendix~\ref{app:details}). The head, LoRA and full-training arms and the scratch control share
 one recipe fixed before any accuracy was observed: AdamW with weight decay 0.01, 10\% linear warm-up and
 cosine decay; learning rate $10^{-3}$ for the head, $5\times10^{-4}$ for LoRA and $10^{-4}$ for full
@@ -107,12 +109,12 @@ architecture from random initialisation with the full-training recipe (MantisV2,
 Chronos-Bolt). The \emph{random-probe} control fits the linear probe on the same architecture with
 random, frozen weights (all five models).
 
-\paragraph{Baselines and statistics.} MiniRocket~\cite{dempster2021minirocket} with a ridge classifier
+\paragraph{Baselines and statistics.} MiniRocket~\citep{dempster2021minirocket} with a ridge classifier
 (the method of our earlier study~\paperone{}), in the pipeline of aeon 1.6.0's
 \texttt{MiniRocketClassifier} (10{,}000 kernels, per-feature scaling, ridge penalty chosen by internal
 cross-validation on the training examples over a log-spaced grid from $10^{-3}$ to $10^{3}$);
-MultiRocket-Hydra (MR-Hydra)~\cite{dempster2023hydra,tan2022multirocket} at the defaults of aeon
-1.6.0; and RocketPFN~\cite{orourke2026rocketpfn} with its published recipe (10 groups of 1{,}000
+MultiRocket-Hydra (MR-Hydra)~\citep{dempster2023hydra,tan2022multirocket} at the defaults of aeon
+1.6.0; and RocketPFN~\citep{orourke2026rocketpfn} with its published recipe (10 groups of 1{,}000
 kernels, TabPFN~v2.5, 8 estimators). The MiniRocket arm uses the same splits, budgets and seeds as every
 other arm; its seed varies the kernel draw as well as the support draw. Differences are paired by
 dataset. We report means with 95\% bootstrap intervals over datasets (10{,}000 resamples) and Wilcoxon
@@ -121,7 +123,7 @@ controls, Holm-corrected within each family. The comparisons with MiniRocket for
 three ROCKET-family methods against each other (both budgets), and the five fine-tuned models against
 MiniRocket (both budgets). Claims of a difference rest on the corrected test; the
 intervals show its size. We test three members of the ROCKET family, not all of them: MiniRocket;
-MR-Hydra, among the most accurate methods in a recent large benchmark~\cite{middlehurst2024bakeoff};
+MR-Hydra, among the most accurate methods in a recent large benchmark~\citep{middlehurst2024bakeoff};
 and RocketPFN, which adds a tabular foundation model on top of random-convolution features.
 
 \section{Results}
@@ -247,11 +249,11 @@ MiniRocket with ridge at most \numMiniRocketCpuCoreHours{}, with no GPU (upper b
 was shared). Fine-tuning is an order of magnitude more expensive than the methods it fails to beat, and
 the cheapest of those is not significantly less accurate than the costliest.
 
-\section{Related work}
+\section{Related Work}
 
 Two concurrent studies apply the random-weight control to frozen time-series foundation models, on the
-UEA multivariate archive~\cite{isiacik2026random} and on large MONSTER
-datasets~\cite{jain2026bigmodels}. Both ask whether pretraining helps frozen representations. We ask
+UEA multivariate archive~\citep{isiacik2026random} and on large MONSTER
+datasets~\citep{jain2026bigmodels}. Both ask whether pretraining helps frozen representations. We ask
 whether \emph{fine-tuning}, the strongest adaptation in common use, beats a strong training-free
 baseline, and find that it does not at either label budget, even with an oracle tuning bound and a
 best-of-all-models oracle; we also add a from-scratch control.
@@ -306,7 +308,7 @@ the code, the dataset-selection rule and the fixed splits, the run records and t
 the repository accompanying this paper, \url{https://github.com/h-cohen/tune-or-rocket}, with the exact
 Python environment pinned in \texttt{requirements.lock}.
 
-\bibliographystyle{plainnat}
+\bibliographystyle{iclr2026_conference}
 \bibliography{refs}
 
 \clearpage
