@@ -9,8 +9,10 @@ Exploratory: accuracy on the held-out 30% of TRAIN; n=20 datasets, 3 seeds, both
 - 5 per class: 0.759 (Δ vs RocketPFN −0.012); full data: 0.892 (Δ −0.024) [tab_main].
 
 ## Position among the ROCKET ladder (fig_cd, k=8, N=20, CD=2.35, Friedman p<0.001 both budgets)
-- 5 per class: RocketPFN 3.00 < MR-Hydra 3.05 < MiniRocket 3.70 (MiniRocket outside the CD from RocketPFN/MR-Hydra).
-- Full data: RocketPFN 2.75 < MR-Hydra 3.27 = MantisV2-full 3.27 < MiniRocket 3.75.
+- 5 per class: RocketPFN 3.00 < MR-Hydra 3.05 < MiniRocket 3.70. MiniRocket is inside the CD of both
+  (mean rank gaps 0.70 and 0.65 < CD 2.35), so the three are not separated at this budget.
+- Full data: RocketPFN 2.75 < MR-Hydra 3.27 = MantisV2-full 3.27 < MiniRocket 3.75. MiniRocket is also
+  inside the CD of both references here (gaps 1.00 and 0.48 < CD 2.35).
 
 ## Paired differences (MiniRocket minus reference; seeds averaged first; Holm within the ladder family)
 - vs MR-Hydra: 5/class −0.009, 95% CI [−0.027, +0.009], Holm p 0.943; full −0.004, CI [−0.018, +0.016], p 0.669.

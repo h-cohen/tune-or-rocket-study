@@ -607,6 +607,51 @@ def test_equivalence_block_marks_missing_data_instead_of_verdicts():
     assert values["numEquivCountBootstrapDTwo"] == "0"
 
 
+def test_equiv_caption_lists_all_five_comparison_families():
+    """The caption must name every Holm family and its size, not the old single family."""
+    records = ladder_records()
+    for budget in make_assets.BUDGETS:
+        for offset, dataset in enumerate(("A", "B", "C")):
+            for index, (model, base) in enumerate(FM_PAIR_BASE.items()):
+                accuracy = base + 0.005 * offset - 0.01 * index
+                records.append(record(dataset, budget, model, "full", 0, accuracy))
+                records.append(record(dataset, budget, model, "probe", 0, accuracy - 0.02))
+                records.append(record(dataset, budget, model, "probe_random", 0, accuracy - 0.05))
+    cells, _ = cells_of(records)
+    _, info, _ = numbers(cells, meta(("A", 100.0), ("B", 200.0), ("C", 300.0)))
+    sizes = (info["equivalence"]["frame"].drop_duplicates("key")
+             .groupby("family", observed=True).size().to_dict())
+    assert sizes == {"parity": 2, "mantis_full": 2, "probe_gain": 2, "ladder": 6,
+                     "fm_minirocket": 10}
+    caption = make_assets.table_equiv(info).split("\\caption{", 1)[1].split(
+        "\\label{tab:equiv}", 1)[0]
+    for expected in ("best FM vs.\\ best free (2)",
+                     "MantisV2 full vs.\\ its two references (2)",
+                     "the two probe-gain models vs.\\ probe-random (2)",
+                     "the MiniRocket ladder (three pairs $\\times$ two budgets) (6)",
+                     "the five fine-tuned models vs.\\ MiniRocket "
+                     "(five models $\\times$ two budgets) (10)"):
+        assert expected in caption, expected
+
+
+def test_stats_full_caption_names_the_two_references():
+    records = [
+        record(ds, budget, model, "full", 0, 0.60)
+        for ds in ("A", "B", "C") for budget in make_assets.BUDGETS
+        for model in make_assets.ALL_MODELS
+    ] + [
+        record(ds, budget, "none", ref, 0, 0.58)
+        for ds in ("A", "B", "C") for budget in make_assets.BUDGETS
+        for ref in make_assets.REF_ARMS
+    ]
+    cells, _ = cells_of(records)
+    _, info, _ = numbers(cells, meta(("A", 100.0), ("B", 200.0), ("C", 300.0)))
+    caption = make_assets.table_stats_full(info).split("\\caption{", 1)[1].split(
+        "\\label{tab:stats-full}", 1)[0]
+    assert "two stronger training-free baselines, RocketPFN and MR-Hydra" in caption
+    assert "the two training-free baselines" not in caption
+
+
 def test_deterministic_outputs(tmp_path):
     datasets = ("A", "B", "C")
     records = [
