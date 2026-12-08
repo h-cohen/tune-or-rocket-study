@@ -73,7 +73,7 @@ our earlier study, is not significantly different from MR-Hydra or RocketPFN on 
 do not claim equivalence), and no fine-tuned model is significantly more accurate than it; with full data,
 three of the five are significantly less accurate.
 \item \textbf{The gap is not a model-selection problem.} Picking the best fine-tuned configuration per
-dataset, a generous post-hoc oracle, does not produce a significant advantage over the baselines.
+dataset, a generous post-hoc oracle, does not produce a significant advantage over RocketPFN and MR-Hydra.
 \item \textbf{Pretraining value varies sharply.} It is large for Chronos-Bolt and MOMENT and near zero
 for MantisV2 and UniShape, whose random-weight features are already the strongest. For these two, the
 architecture does the work, not the pretrained weights.
@@ -128,7 +128,7 @@ model on top of random-convolution features, rather than every member.
 \section{Results}
 
 \paragraph{Fine-tuning loses across the board.} Table~\ref{tab:stats-full} compares the
-full fine-tune of each model with both baselines. Every mean difference is negative. Against RocketPFN
+full fine-tune of each model with RocketPFN and MR-Hydra (the comparison with MiniRocket follows below). Every mean difference is negative. Against RocketPFN
 with full data, MOMENT-base (\numFullStatMomentbaseFullRocketpfnMean{}, $p=\numFullStatMomentbaseFullRocketpfnP$),
 MOMENT-large (\numFullStatMomentlargeFullRocketpfnMean{}, $p=\numFullStatMomentlargeFullRocketpfnP$),
 Chronos-Bolt (\numFullStatChronosboltFullRocketpfnMean{}, $p=\numFullStatChronosboltFullRocketpfnP$) and
@@ -137,16 +137,16 @@ significantly worse after correction. MantisV2 is the closest: \numFullStatManti
 \ci{\numFullStatMantisFullRocketpfnCiLo}{\numFullStatMantisFullRocketpfnCiHi} against RocketPFN and
 \numFullStatMantisFullMrhydraMean{}
 \ci{\numFullStatMantisFullMrhydraCiLo}{\numFullStatMantisFullMrhydraCiHi} against MR-Hydra. Its
-interval against RocketPFN excludes zero, but the corrected test separates MantisV2 from neither
-baseline; its mean gap to RocketPFN is about two points. At five labels per class the pattern is the
-same: all five models trail both baselines, and the mean gaps are at least as large
+interval against RocketPFN excludes zero, but the corrected test separates MantisV2 from neither RocketPFN nor
+MR-Hydra; its mean gap to RocketPFN is about two points. At five labels per class the pattern is the
+same: all five models trail RocketPFN and MR-Hydra
 (Table~\ref{tab:stats-full}).
 
 \input{generated/tab_stats_full}
 
 The most favourable comparison we can construct picks, for every dataset, the best of all fine-tuned
 configurations (full, LoRA, and TabPFN on fine-tuned features, across all five models) and sets it
-against the better of the two baselines. Even with perfect model and configuration selection after the
+against the better of RocketPFN and MR-Hydra. Even with perfect model and configuration selection after the
 fact, the fine-tuned models do not achieve a significant advantage (this is not a test of equivalence;
 see Limitations): \numBestFmStatFiveMean{} \ci{\numBestFmStatFiveCiLo}{\numBestFmStatFiveCiHi} with
 five labels per class and \numBestFmStatFullMean{}
