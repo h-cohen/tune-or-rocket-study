@@ -1,7 +1,6 @@
 \documentclass{article}
 \makeatletter\IfFileExists{infwarerr.sty}{}{\@namedef{ver@epstopdf-base.sty}{2020/01/24}}\makeatother % local TeX trees lacking infwarerr; no-op on full TeX Live
-\usepackage{iclr2026_conference,times}
-\iclrfinalcopy
+\usepackage[preprint]{tmlr}
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,amssymb,booktabs,url,graphicx,xcolor}
 \IfFileExists{pdftexcmds.sty}{\usepackage[hidelinks]{hyperref}}{} % minimal local TeX trees lack hyperref's dependencies
@@ -13,9 +12,12 @@
 \title{Fine-Tuning Time-Series Foundation Models\\Does Not Beat ROCKET Classifiers}
 \author{Hadar Cohen, Raja Giryes\\Tel Aviv University}
 
+\def\month{12}  % Insert correct month for camera-ready version
+\def\year{2026} % Insert correct year for camera-ready version
+\def\openreview{\url{https://openreview.net/forum?id=XXXX}} % Insert correct link to OpenReview for camera-ready version
+
 \begin{document}
 \maketitle
-\lhead{Preprint}
 
 \begin{abstract}
 Time-series foundation models are increasingly fine-tuned for downstream tasks, following the
@@ -308,7 +310,7 @@ the code, the dataset-selection rule and the fixed splits, the run records and t
 the repository accompanying this paper, \url{https://github.com/h-cohen/tune-or-rocket}, with the exact
 Python environment pinned in \texttt{requirements.lock}.
 
-\bibliographystyle{iclr2026_conference}
+\bibliographystyle{tmlr}
 \bibliography{refs}
 
 \clearpage
